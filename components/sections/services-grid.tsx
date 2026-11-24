@@ -7,6 +7,14 @@ const homeServices = services.filter(({ slug }) =>
   slug === "marketing-websites" || slug === "landing-pages" || slug === "ongoing-support",
 );
 
+const serviceFit: Readonly<Partial<Record<string, string>>> = {
+  "marketing-websites": "Build or redesign your website",
+  "landing-pages": "Launch a campaign or promotion",
+  ecommerce: "Sell products online",
+  "web-apps": "Build a tool for a specific task",
+  "ongoing-support": "Update or fix your existing site",
+};
+
 export default function ServicesGrid({ items, isHome }: { items?: Service[]; isHome?: boolean }) {
   if (isHome || items === undefined) {
     return (
@@ -53,29 +61,26 @@ export default function ServicesGrid({ items, isHome }: { items?: Service[]; isH
   }
 
   return (
-    <section id="services" className="cp-section bg-bg" aria-labelledby="services-title">
+    <section id="services" className="border-t border-outline bg-surface-lowest py-6 sm:py-10 lg:py-12" aria-labelledby="services-title">
       <div className="cp-container">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-primary">How we can help</p>
         <h2 id="services-title" className="cp-heading-2">Start with what your website needs to do.</h2>
-        <p className="cp-intro mt-6">
-          A new website, a focused landing page, or improvements to an existing site. Start with the problem you want to solve.
-        </p>
 
         {items.length > 0 && (
-          <ul role="list" className="mt-8 list-none divide-y divide-outline border-y border-outline sm:mt-12">
+          <ul role="list" className="mt-4 list-none divide-y divide-outline border-y border-outline sm:mt-6">
             {items.map((service) => {
               const heading = service.label || service.title || service.slug;
+              const fit = Object.hasOwn(serviceFit, service.slug) ? serviceFit[service.slug] : undefined;
               return (
-                <li key={service.slug} className="cp-grid items-center gap-y-2 py-6 sm:py-8">
-                  <div className="col-span-full min-w-0 lg:col-span-8">
-                    <h3 className="wrap-break-word text-xl font-semibold lg:text-2xl">{heading}</h3>
-                    <p className="mt-3 max-w-[68ch] text-muted">{service.summary}</p>
-                  </div>
-                  {service.slug && (
-                    <Link href={`/services/${service.slug}`} className="cp-text-link col-span-full justify-self-start lg:col-span-4 lg:justify-self-end">
-                      Explore service<span className="sr-only">: {heading}</span>
-                    </Link>
-                  )}
+                <li key={service.slug} className="cp-grid items-center gap-y-1 py-4 sm:py-5">
+                  <h3 className="col-span-full min-w-0 wrap-break-word text-xl font-semibold lg:col-span-5">
+                    {fit && <span className="block">{fit}</span>}
+                    {service.slug ? (
+                      <Link href={`/services/${service.slug}`} className="cp-text-link font-body text-base">
+                        {heading}
+                      </Link>
+                    ) : heading}
+                  </h3>
+                  <p className="col-span-full min-w-0 max-w-[68ch] text-muted lg:col-span-7">{service.summary}</p>
                 </li>
               );
             })}
