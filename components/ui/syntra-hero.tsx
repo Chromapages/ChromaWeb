@@ -2675,7 +2675,7 @@ const Navbar = () => {
             aria-label='Primary'
             className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-24'
           >
-            <Link href='/' aria-label='Chromapages home' className='inline-flex min-h-11 items-center font-display text-xl font-bold tracking-tight text-primary'>
+            <Link href='/' aria-label='Chromapages home' className='inline-flex min-h-11 items-center font-display text-2xl font-bold tracking-tight text-primary'>
               <span><span className='text-accent'>Chroma</span>pages</span>
             </Link>
 
