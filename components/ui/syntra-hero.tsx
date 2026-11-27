@@ -2453,7 +2453,7 @@ const HeroCopy = () => {
         A website that reflects <span className='text-primary'>the quality</span> of your business.
       </h1>
 
-      <p {...rise(0.3)} className='n3-rise text-(color:--color-n3-grey) mt-7 max-w-[30rem] text-[17px] leading-[1.6] lg:text-[19px]'>
+      <p {...rise(0.3)} className='n3-rise text-(color:--color-n3-grey) mt-7 max-w-[30rem] font-body text-[17px] leading-[1.6] lg:text-[19px]'>
         {COPY.body}
       </p>
 
@@ -2483,14 +2483,11 @@ const HeroCopy = () => {
         </Button>
       </div>
 
-      <p className='text-(color:--color-n3-grey) mt-2 max-w-[48ch] text-sm'>
-        After a successful submission, you’ll see a reference number.
-      </p>
-      <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-10 lg:mt-14'>
+      <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-8'>
         <h2 id='n3-standards-title' className='text-sm font-semibold text-primary'>Our standard</h2>
-        <ol role='list' className='mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-3 border-y border-outline px-0 py-3 sm:grid-cols-5'>
+        <ol role='list' className='mt-2 flex list-none flex-wrap gap-x-4 gap-y-2 border-y border-outline px-0 py-2'>
           {STANDARDS.map(({ title, Icon }) => (
-            <li key={title} className='flex items-center gap-2 text-sm leading-tight font-semibold text-ink sm:flex-col sm:items-start'>
+            <li key={title} className='flex items-center gap-1.5 text-sm leading-tight font-semibold text-ink sm:flex-col sm:items-start'>
               <Icon aria-hidden className='size-4 shrink-0 text-primary' strokeWidth={1.7} />
               <span className='text-pretty'>{title}</span>
             </li>
