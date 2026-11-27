@@ -51,7 +51,7 @@ export default async function WorkPage() {
         primaryAction={{ label: 'Send an inquiry', href: '/contact' }}
         secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
-      <section className="cp-section border-t border-outline bg-bg pt-6 sm:pt-8 lg:pt-10">
+      <section className="cp-section border-t border-outline bg-bg pt-2">
         {projects.length > 0 && (
           <div className="cp-container">
             <SectionHeading title={deck.length ? 'Selected client projects' : 'Context, decisions, and work completed.'} />
