@@ -45,6 +45,7 @@ export default async function WorkPage() {
   return (
     <>
       <Hero
+        compact
         eyebrow="Work"
         title={projects.length ? "See the work behind the website." : "Looking for examples of our work?"}
         description={projects.length ? "Explore the project context, the work completed, and the decisions behind it." : "Explore our services or tell us about the website you want to improve."}
