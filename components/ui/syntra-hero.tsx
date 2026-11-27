@@ -8,7 +8,7 @@ import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, CircleCheck, FilePen, M
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/button'
-import { navigation, site } from '@/lib/site'
+import { navigation, services, site } from '@/lib/site'
 
 // Block stylesheet (was components/motionuikit/sections/syntra/index.css). Inlined because a published component is a single file.
 const BLOCK_CSS = `
@@ -220,9 +220,15 @@ const BLOCK_CSS = `
   transform: rotateX(-90deg) translateZ(var(--d));
 }
 
-.n3-flip:hover .n3-flip-box,
-.n3-flip:focus-visible .n3-flip-box {
-  transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+.n3-service-flip .n3-flip-face {
+  justify-content: flex-start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .n3-flip:not(.n3-service-flip):is(:hover, :focus-visible) .n3-flip-box,
+  .n3-service-flip[data-service-hover] .n3-flip-box {
+    transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -230,9 +236,12 @@ const BLOCK_CSS = `
     transition: none;
   }
 
-  .n3-flip:hover .n3-flip-box,
-  .n3-flip:focus-visible .n3-flip-box {
-    transform: translateZ(calc(var(--d) * -1));
+  .n3-service-flip[data-service-hover] .n3-flip-face:not(.n3-flip-back) {
+    visibility: hidden;
+  }
+
+  .n3-service-flip[data-service-hover] .n3-flip-back {
+    transform: translateZ(var(--d));
   }
 }
 
@@ -842,6 +851,7 @@ const COPY = {
 
 const NAV_LINKS = navigation.filter(({ href }) => href !== site.bookingHref)
 const INQUIRY_HOVER = 'Tell us what you need'
+const SERVICE_HOVER_LABELS = services.map(({ label }) => `Explore ${label}`)
 
 const STANDARDS = [
   { title: 'Look Premium', Icon: PanelsTopLeft },
@@ -2417,9 +2427,12 @@ const CoreVisual = () => {
 // Third-party Imports
 
 /** The visual back face never contributes a second accessible label. */
-const FlipLabel = ({ children, back = children, className }: { children: ReactNode; back?: ReactNode; className?: string }) => {
+const FlipLabel = ({ children, back = children, className, reserve }: {
+  children: ReactNode; back?: ReactNode; className?: string; reserve?: readonly string[]
+}) => {
   return (
     <span className='n3-flip-box'>
+      {reserve?.map(label => <span key={label} aria-hidden className='invisible [grid-area:1/1]'>{label}</span>)}
       <span className={cn('n3-flip-face', className)}>{children}</span>
       <span aria-hidden className={cn('n3-flip-face n3-flip-back', className)}>
         {back}
@@ -2436,6 +2449,34 @@ const FlipLabel = ({ children, back = children, className }: { children: ReactNo
  * rather than after hydration.
  */
 const rise = (delay: number) => ({ style: { animationDelay: `${delay}s` } })
+
+const ExploreServicesLink = () => {
+  const [hover, setHover] = useState({ index: -1, active: false })
+
+  const endHover = () => setHover(previous => previous.active ? { ...previous, active: false } : previous)
+
+  return (
+    <Button
+      href='/#services'
+      variant='tertiary'
+      analyticsLabel='Hero secondary CTA'
+      analyticsLocation='syntra-demo'
+      aria-label={COPY.secondaryCta}
+      data-service-hover={hover.active || undefined}
+      onPointerEnter={event => {
+        if ((event.pointerType !== 'mouse' && event.pointerType !== 'pen') || event.buttons !== 0) return
+        setHover(previous => ({ index: (previous.index + 1) % SERVICE_HOVER_LABELS.length, active: true }))
+      }}
+      onPointerLeave={endHover}
+      onPointerCancel={endHover}
+      className='n3-flip n3-service-flip h-14 px-3 text-[16px] sm:px-6'
+    >
+      <FlipLabel back={SERVICE_HOVER_LABELS[hover.index]} reserve={SERVICE_HOVER_LABELS}>
+        {COPY.secondaryCta}
+      </FlipLabel>
+    </Button>
+  )
+}
 
 const HeroCopy = () => {
   return (
@@ -2469,17 +2510,7 @@ const HeroCopy = () => {
             <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
           </FlipLabel>
         </Button>
-        <Button
-          href='/#services'
-          variant='tertiary'
-          analyticsLabel='Hero secondary CTA'
-          analyticsLocation='syntra-demo'
-          className='n3-flip h-14 rounded-full px-6 text-[16px]'
-        >
-          <FlipLabel className='gap-3'>
-            {COPY.secondaryCta}
-          </FlipLabel>
-        </Button>
+        <ExploreServicesLink />
       </div>
 
       <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-8'>

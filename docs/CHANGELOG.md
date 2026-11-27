@@ -52,6 +52,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Applied the site’s Inter body font to the demo’s standards and navigation links.
 - Used the site’s Montserrat heading font on both faces of the demo navbar inquiry label.
 - Enlarged the demo navbar wordmark without changing the homepage header.
+- Made the demo’s “Explore services” hover label cycle through the five services while keeping the original destination.
 
 ---
 
