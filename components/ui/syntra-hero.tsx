@@ -2701,7 +2701,7 @@ const Navbar = () => {
                 analyticsLocation='syntra-demo'
                 className='n3-flip hidden h-13 rounded-full px-6 text-[16px] sm:inline-flex'
               >
-                <FlipLabel className='gap-2' back={<>{INQUIRY_HOVER}<ArrowRight className='size-4' strokeWidth={1.8} aria-hidden /></>}>
+                <FlipLabel className='gap-2 font-display' back={<>{INQUIRY_HOVER}<ArrowRight className='size-4' strokeWidth={1.8} aria-hidden /></>}>
                   {COPY.primaryCta}
                   <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
                 </FlipLabel>
