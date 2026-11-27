@@ -59,6 +59,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Trimmed the bottom spacing of the homepage hero.
 - Added a screenshot-led, scroll-stacking project deck to Work for approved client projects. Non-deck case studies remain listed, and the reference examples stay in the no-index Work deck preview.
 - Work now shows clearly labelled reference sites until the first approved client case study is available.
+- Removed the Work deck intro and list toggle. Project cards retain their reference labels, and the deck switches to the list automatically for keyboard navigation.
 
 ---
 

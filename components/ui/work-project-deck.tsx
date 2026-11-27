@@ -79,34 +79,26 @@ export default function WorkProjectDeck({ projects, sample = false }: {
 }) {
   const track = useRef<HTMLDivElement>(null);
   const jumpTo = useRef<HTMLElement>(null);
-  const [listView, setListView] = useState(false);
-  const interactive = useSyncExternalStore(subscribe, canStack, staticOnServer) && projects.length > 1;
-  const stacked = interactive && !listView;
+  const [keyboardList, setKeyboardList] = useState(false);
+  const stacked = useSyncExternalStore(subscribe, canStack, staticOnServer) && projects.length > 1 && !keyboardList;
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const progress = useSpring(scrollYProgress, { stiffness: 380, damping: 48, mass: 0.35 });
 
   function showFocusedLink(event: FocusEvent<HTMLOListElement>) {
     if (stacked && event.target.matches("a:focus-visible")) {
       jumpTo.current = event.target;
-      setListView(true);
+      setKeyboardList(true);
     }
   }
 
   useLayoutEffect(() => {
-    if (!listView || !jumpTo.current) return;
+    if (!keyboardList || !jumpTo.current) return;
     jumpTo.current.scrollIntoView({ block: "center", behavior: "instant" });
     jumpTo.current = null;
-  }, [listView]);
+  }, [keyboardList]);
 
   return (
     <div className={styles.deck} data-stacked={stacked || undefined}>
-      {interactive && (
-        <div className="cp-container">
-          <button type="button" className="cp-text-link" onClick={() => setListView((value) => !value)}>
-            {listView ? "Show scroll stack" : "View projects as a list"}
-          </button>
-        </div>
-      )}
       <div ref={track} className={styles.track} style={{ "--card-count": projects.length } as CSSProperties}>
         <ol role="list" className={styles.stage} onFocusCapture={showFocusedLink}>
           {projects.map((project, index) => (

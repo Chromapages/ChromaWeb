@@ -70,15 +70,7 @@ export default async function WorkPage() {
             </ul>
           </div>
         )}
-        {showReferences && (
-          <>
-            <div className={`cp-container${projects.length ? ' mt-12' : ''}`}>
-              <SectionHeading title="Website examples" />
-              <p className="cp-intro mt-4">Temporary examples from Aakash Mehra’s Project Deck. These are reference sites, not Chromapages client work.</p>
-            </div>
-            <WorkProjectDeck projects={referenceProjects} sample />
-          </>
-        )}
+        {showReferences && <WorkProjectDeck projects={referenceProjects} sample />}
       </section>
       <CtaBlock
         title="What needs to change on your website?"
