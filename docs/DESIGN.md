@@ -31,7 +31,7 @@ Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px
 
 ## Homepage bands
 
-1. **Hero** — the Syntra-inspired layout pairs the headline, inquiry link, rotating Services label, and five standards with the interactive Chromapages delivery stack. The stack itself reveals the stages; without JavaScript they are listed below it. Automatic decorative motion stops within five seconds, and reduced motion disables it. Link to Work only when eligible projects are present.
+1. **Hero** — the Syntra-inspired layout pairs the headline, inquiry link, rotating Services label, and five standards with the interactive Chromapages delivery stack. The stack itself reveals the stages; without JavaScript they are listed below it. Ambient motion loops while the illustration is visible, pauses in hidden tabs, and respects reduced motion. Link to Work only when eligible projects are present.
 2. **Services** — three featured rows with direct links, not a grid of promotional cards. The service index remains the full catalog.
 3. **Work** — only approved, explicitly classified projects. Omit the band when empty; the dedicated Work page still explains the empty state. Keep project text and its link visible with or without media. Render a responsive image only with valid media and useful alt text.
 4. **Process** — four concrete stages on the low surface, with a stronger inset for key questions. No guarantees about scope, price, or schedule.

@@ -1626,7 +1626,6 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
   const [preview, setPreview] = useState(false)
   const open = pinned || (preview && !motionOff)
   const [hovered, setHovered] = useState< number | null>(null)
-  const [introFinished, setIntroFinished] = useState(false)
 
   // Refs
   const visualRef = useRef< HTMLDivElement>(null)
@@ -1663,15 +1662,8 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
   // Vars
 
   // The beads hold still while the stack is open, off screen or in a hidden tab; both halves share it, so they stay in step
-  const ambientPaused = motionOff || !onScreen || !pageVisible || (home && introFinished && !open)
+  const ambientPaused = motionOff || !onScreen || !pageVisible
   const beadsPaused = open || ambientPaused
-
-  // Home has no pause control: stop the automatic motion within five seconds.
-  useEffect(() => {
-    if (!home || motionOff) return
-    const timeout = window.setTimeout(() => setIntroFinished(true), 4500)
-    return () => window.clearTimeout(timeout)
-  }, [home, motionOff])
 
   useEffect(() => {
     target.set(open ? 1 : 0)
