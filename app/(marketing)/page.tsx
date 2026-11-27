@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Hero from "@/components/sections/hero";
+import SyntraHero from "@/components/ui/syntra-hero";
 import FeaturedWork from "@/components/sections/featured-work";
 import ServicesGrid from "@/components/sections/services-grid";
 import ProcessSteps from "@/components/sections/process-steps";
@@ -45,7 +45,7 @@ export default async function HomePage() {
   }));
   return (
     <>
-      <Hero isHome hasApprovedWork={projects.length > 0} />
+      <SyntraHero home hasApprovedWork={projects.length > 0} />
       <ServicesGrid isHome />
       <FeaturedWork projects={projects} />
       <ProcessSteps />

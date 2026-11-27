@@ -1,11 +1,16 @@
 "use client";
 
+import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import Button from "@/components/ui/button";
+import FlipLabel from "@/components/ui/flip-label";
 import { cn } from "@/lib/utils";
 import { navigation as staticNavigation, site } from "@/lib/site";
+import styles from "./header.module.css";
+
+const inquiryHover = "Tell us what you need";
 
 type HeaderProps = {
   items?: typeof staticNavigation;
@@ -16,12 +21,11 @@ export default function Header({ items = staticNavigation }: HeaderProps) {
   const menu = useRef<HTMLDetailsElement>(null);
   const links = items.filter((item) => item.href !== site.bookingHref);
 
-  const closeMenu = () => {
+  const closeMenu = (restoreFocus = false) => {
     const disclosure = menu.current;
-    if (disclosure?.open) {
-      disclosure.querySelector("summary")?.focus();
-      disclosure.open = false;
-    }
+    if (!disclosure?.open) return;
+    if (restoreFocus) disclosure.querySelector("summary")?.focus();
+    disclosure.open = false;
   };
 
   function navigationLinks(mobile = false) {
@@ -30,77 +34,89 @@ export default function Header({ items = staticNavigation }: HeaderProps) {
       const active = current || pathname.startsWith(`${href}/`);
 
       return (
-        <Link
-          key={href}
-          href={href}
-          aria-current={current ? "page" : undefined}
-          onNavigate={mobile ? closeMenu : undefined}
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-functional text-sm font-semibold text-ink underline-offset-4 hover:underline",
-            active && "text-primary underline",
-          )}
-        >
-          {label}
-        </Link>
+        <li key={href}>
+          <Link
+            href={href}
+            aria-current={current ? "page" : undefined}
+            onNavigate={mobile ? () => closeMenu() : undefined}
+            className={cn(
+              "flex min-h-11 min-w-11 items-center rounded-functional px-1 text-base text-ink underline-offset-4 hover:text-accent focus-visible:text-accent",
+              active && "text-primary underline",
+            )}
+          >
+            {label}
+          </Link>
+        </li>
       );
     });
   }
 
   return (
-    <header className="border-b border-outline bg-bg text-ink">
-      <div className="cp-container flex min-h-20 flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
-        <Link href="/" className="inline-flex min-h-11 items-center font-display text-xl font-bold tracking-tight text-primary">
+    <header className={styles.header}>
+      <nav aria-label="Primary" className={cn(styles.frame, "relative mx-auto flex max-w-360 items-center justify-between gap-4 font-body")}>
+        <Link href="/" aria-label="Chromapages home" className="inline-flex min-h-11 items-center font-display text-2xl font-bold tracking-tight text-primary">
           <span><span className="text-accent">Chroma</span>pages</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden flex-wrap items-center gap-x-6 lg:flex">
+        <ul className="hidden flex-wrap items-center justify-center gap-x-6 xl:gap-x-9 lg:flex">
           {navigationLinks()}
-        </nav>
+        </ul>
 
-        <Button
-          href={site.bookingHref}
-          prefetch={false}
-          analyticsLabel={site.bookingLabel}
-          analyticsLocation="header"
-          aria-current={pathname === site.bookingHref ? "page" : undefined}
-          className="hidden lg:inline-flex"
-        >
-          {site.bookingLabel}
-        </Button>
-
-        <details
-          ref={menu}
-          className="ms-auto open:basis-full lg:hidden"
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && event.currentTarget.open) {
-              event.preventDefault();
-              closeMenu();
-            }
-          }}
-        >
-          <summary className="ms-auto min-h-11 w-fit cursor-pointer rounded-functional border border-control px-4 py-2 text-sm font-semibold">
-            Menu
-          </summary>
-          <nav aria-label="Primary" className="flex flex-col gap-1 pt-2">
-            {navigationLinks(true)}
-            <Button
-              href={site.bookingHref}
-              prefetch={false}
-              analyticsLabel={site.bookingLabel}
-              analyticsLocation="mobile-menu"
-              aria-current={pathname === site.bookingHref ? "page" : undefined}
-              onClick={(event) => {
-                if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                  closeMenu();
-                }
-              }}
-              className="self-start"
-            >
+        <div className="flex shrink-0 items-center gap-4">
+          <Button
+            href={site.bookingHref}
+            prefetch={false}
+            analyticsLabel={site.bookingLabel}
+            analyticsLocation="header"
+            aria-current={pathname === site.bookingHref ? "page" : undefined}
+            aria-label={`${site.bookingLabel} — ${inquiryHover}`}
+            className="n3-flip hidden h-13 px-6 text-base sm:inline-flex"
+          >
+            <FlipLabel className="gap-2 font-display" back={<>{inquiryHover}<ArrowRight className="size-4" aria-hidden /></>}>
               {site.bookingLabel}
-            </Button>
-          </nav>
-        </details>
-      </div>
+              <ArrowRight className="size-4" aria-hidden />
+            </FlipLabel>
+          </Button>
+
+          <details
+            ref={menu}
+            className={cn(styles.disclosure, "lg:hidden")}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.preventDefault();
+                closeMenu(true);
+              }
+            }}
+          >
+            <summary aria-label="Menu" className="grid size-11 cursor-pointer list-none place-items-center rounded-functional text-ink">
+              <Menu className={cn(styles.menuIcon, "size-5")} strokeWidth={1.6} aria-hidden />
+              <X className={cn(styles.closeIcon, "size-5")} strokeWidth={1.6} aria-hidden />
+            </summary>
+            <ul className={cn(styles.menu, styles.frame, "absolute inset-x-0 top-full border-b border-outline bg-bg py-3")}>
+              {navigationLinks(true)}
+              <li className="pt-2 sm:hidden">
+                <Button
+                  href={site.bookingHref}
+                  prefetch={false}
+                  analyticsLabel={site.bookingLabel}
+                  analyticsLocation="mobile-menu"
+                  aria-current={pathname === site.bookingHref ? "page" : undefined}
+                  onClick={(event) => {
+                    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                      closeMenu();
+                    }
+                  }}
+                >
+                  {site.bookingLabel}
+                </Button>
+              </li>
+            </ul>
+          </details>
+        </div>
+      </nav>
     </header>
   );
 }

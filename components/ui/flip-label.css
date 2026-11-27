@@ -1,0 +1,37 @@
+/* The hitbox stays fixed while the two faces rotate. */
+.n3-flip { perspective: 600px; }
+
+.n3-flip-box {
+  --d: .75em;
+  display: inline-grid;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--d) * -1));
+  transition: transform 550ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.n3-flip-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  height: 1.5em;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.5em;
+  backface-visibility: hidden;
+  transform: translateZ(var(--d));
+}
+
+.n3-flip-back { transform: rotateX(-90deg) translateZ(var(--d)); }
+.n3-service-flip .n3-flip-face { justify-content: flex-start; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .n3-flip:not(.n3-service-flip):is(:hover, :focus-visible) .n3-flip-box,
+  .n3-service-flip[data-service-hover] .n3-flip-box {
+    transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3-flip-box { transition: none; }
+  .n3-service-flip[data-service-hover] .n3-flip-face:not(.n3-flip-back) { visibility: hidden; }
+  .n3-service-flip[data-service-hover] .n3-flip-back { transform: translateZ(var(--d)); }
+}

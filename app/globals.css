@@ -121,13 +121,6 @@
     color: var(--color-bg);
   }
 
-  .cp-page-stack {
-    padding: 1.25rem;
-    border: 1px solid var(--color-outline);
-    border-radius: var(--radius-structural);
-    background: var(--color-surface-lowest);
-  }
-
   @media (min-width: 40rem) {
     :root {
       --cp-gutter: 32px;
@@ -144,34 +137,6 @@
       --cp-columns: 12;
       --cp-section-space: 96px;
       --cp-major-space: 128px;
-    }
-
-    .cp-page-stack {
-      position: relative;
-      margin: 12px 12px 0 0;
-      padding: 2rem;
-    }
-
-    .cp-page-stack::before,
-    .cp-page-stack::after {
-      position: absolute;
-      inset: -1px;
-      border: 1px solid var(--stack-color);
-      border-radius: inherit;
-      clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--stack-offset)) 100%, calc(100% - var(--stack-offset)) var(--stack-offset), 0 var(--stack-offset));
-      transform: translate(var(--stack-offset), calc(-1 * var(--stack-offset)));
-      pointer-events: none;
-      content: "";
-    }
-
-    .cp-page-stack::before {
-      --stack-offset: 6px;
-      --stack-color: var(--color-primary);
-    }
-
-    .cp-page-stack::after {
-      --stack-offset: 12px;
-      --stack-color: var(--color-accent);
     }
   }
 

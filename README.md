@@ -22,12 +22,11 @@ This project uses `next/font/local` with the checked-in Montserrat and Inter Lat
 
 ## Syntra component preview
 
-Open `/syntra-demo` after `npm run dev`. This isolated, no-index demo does not
-replace the Chromapages homepage or add a signup, billing, or authentication flow.
-It uses the homepage hero copy and shared Chromapages brand colors. The workflow
-artwork and third-party app logos remain illustrative; no SaaS metrics are shown.
+The marketing site uses the Syntra-inspired header and homepage hero.
+Open `/syntra-demo` for a no-index preview of those same components.
 
-- Component: `components/ui/syntra-hero.tsx` (default export `CoreHero`).
+- Hero: `components/ui/syntra-hero.tsx` (default export `SyntraHero`).
+- Marketing navigation: `components/global/header.tsx`, fed by the existing navigation source.
 - Shared styles: `app/globals.css`; the component also includes scoped `n3-*` CSS.
 - Class utility: `cn` from `@/lib/utils`; do not install the unrelated `cn` package.
 - Runtime dependencies: `motion` and the existing `lucide-react`.
@@ -35,10 +34,10 @@ artwork and third-party app logos remain illustrative; no SaaS metrics are shown
   Fonts are self-hosted; builds and browsers need no Google Fonts access.
 
 ```tsx
-import CoreHero from '@/components/ui/syntra-hero'
+import SyntraHero from '@/components/ui/syntra-hero'
 
 export default function Demo() {
-  return <CoreHero />
+  return <SyntraHero />
 }
 ```
 
@@ -51,11 +50,11 @@ its proposed CSS changes before accepting them so the existing Chroma tokens
 and custom UI components are preserved. Keeping reusable primitives in
 `components/ui` makes CLI-generated imports and shared component locations agree.
 
-Use one `CoreHero` per page: the supplied artwork uses fixed SVG IDs. The demo
-CTAs link to the existing inquiry form and homepage Services section. Artwork
-controls stay in-page, while the demo header uses Chromapages’ site navigation.
-Hover reveals the layers; touch and keyboard toggle them. Reduced motion disables decorative
-animation and hover activation while preserving click/keyboard exploration.
+Use one `SyntraHero` per page: the artwork uses fixed SVG IDs. On Home, Explore
+services jumps to the Services section; the demo links to the same section.
+Hover previews the stack; tap or press Enter to hold it open. The native
+“How we build websites” disclosure works without JavaScript. The illustration
+has a local pause control and respects reduced motion.
 
 ## Learn More
 

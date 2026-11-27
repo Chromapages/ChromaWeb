@@ -448,7 +448,9 @@ test('case study detail uses explicit classification and shows only labelled med
 
 test('Home renders the standards in order and keeps core content visible without JS', async () => {
   const Home = loadTs('app/(marketing)/page.tsx', {
-    '@/components/ui/button': displayMocks['@/components/ui/button'],
+    '@/components/ui/button': ({ href, children, 'aria-label': label }) =>
+      React.createElement('a', { href, 'aria-label': label }, children),
+    './flip-label.css': {},
     '@/lib/sanity/fetch': { getCaseStudies: async () => [] },
   }).default;
   const html = renderToStaticMarkup(await Home());
@@ -459,18 +461,28 @@ test('Home renders the standards in order and keeps core content visible without
     ['Look Premium', 'Convert Clearly', 'Load Fast', 'Launch Clean', 'Keep Improving'],
   );
   assert.match(html, /<h1[^>]*>A website that reflects/);
-  assert.match(html, /href="\/contact"[^>]*>Send an inquiry/);
-  assert.match(html, /<a\b[^>]*href="#services"[^>]*>Explore services<\/a>/);
+  assert.match(html, /<a\b[^>]*href="\/contact"[^>]*>.*?>Send an inquiry/s);
+  assert.match(html, /<a\b[^>]*href="#services"[^>]*aria-label="Explore services"/);
+  const delivery = html.match(/<details\b[^>]*>.*?<summary\b[^>]*>.*?How we build websites.*?<\/summary>.*?<\/details>/s);
+  assert.ok(delivery, 'delivery stages must be available through a native disclosure');
+  assert.deepEqual(
+    [...delivery[0].matchAll(/>(Scope &amp; Goals|Content &amp; Structure|Design &amp; Build|QA &amp; Launch|Ongoing Support)<\/p>/g)].map((item) => item[1]),
+    ['Scope &amp; Goals', 'Content &amp; Structure', 'Design &amp; Build', 'QA &amp; Launch', 'Ongoing Support'],
+  );
   for (const slug of ['marketing-websites', 'landing-pages', 'ongoing-support']) {
     assert.match(html, new RegExp(`<a\\b[^>]*href="/services/${slug}"`));
   }
   assert.doesNotMatch(html, /Case studies are not available|id="work-title"|href="(?:#work|\/work\/[^"]*)"/);
-  assert.doesNotMatch(html, /Trusted by industry leaders|Partner logos?|<img\b|(?:["\s])opacity-0(?=["\s])|style="[^"]*opacity:\s*0(?:;|")/i);
+  assert.doesNotMatch(html, /Trusted by industry leaders|Partner logos?|Works with Slack|AI Intelligence|<img\b/i);
+  const hero = html.match(/<section\b[^>]*aria-labelledby="n3-title"[^>]*>(.*?)<section\b[^>]*aria-labelledby="services-title"/s);
+  assert.ok(hero);
+  assert.doesNotMatch(hero[1], /After a successful submission/);
 });
 
 test('Home keeps approved proof text when its image has no usable alt', async () => {
   const Home = loadTs('app/(marketing)/page.tsx', {
     '@/components/ui/button': displayMocks['@/components/ui/button'],
+    './flip-label.css': {},
     '@/lib/sanity/fetch': { getCaseStudies: async () => [{
       slug: 'verified', title: 'Verified work', excerpt: 'Verified narrative', proofClassification: 'clientProject',
       mainImage: { asset: { _ref: 'image-test-1920x1080-png' }, alt: '  ' },

@@ -1,0 +1,54 @@
+.header, .header + main {
+  --nav-height: 4.5rem;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--color-outline);
+  background: var(--color-bg);
+}
+
+.frame {
+  min-height: var(--nav-height);
+  padding-inline: 20px;
+}
+
+.menu {
+  max-height: calc(100dvh - var(--nav-height) - 1px);
+  overflow: auto;
+}
+
+.disclosure[open] .menuIcon,
+.disclosure:not([open]) .closeIcon {
+  display: none;
+}
+
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.header + main,
+.header + main :global(:is(#services, #work, #process, :focus-visible)) {
+  scroll-margin-top: calc(var(--nav-height) + 1rem);
+}
+
+@supports ((backdrop-filter: blur(14px)) or (-webkit-backdrop-filter: blur(14px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .header {
+      background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+}
+
+@media (min-width: 40rem) {
+  .frame { padding-inline: 32px; }
+}
+
+@media (min-width: 64rem) {
+  .header, .header + main { --nav-height: 6rem; }
+  .frame { padding-inline: 56px; }
+}
