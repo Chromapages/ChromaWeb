@@ -1535,19 +1535,23 @@ const StageConnectors = ({ progress, active, hovered }: StageConnectorsProps) =>
 // ───── components/motionuikit/sections/syntra/stage-list.tsx ─────
 // Third-party Imports
 
+const DeliveryStages = () => (
+  <ol role='list' aria-label={deliveryStageLabel} className='m-0 grid list-none gap-2.5 p-0 text-[13px] sm:grid-cols-2'>
+    {STAGES.map((stage, i) => (
+      <li key={stage.title} className='n3-stage-card px-[1.05em] py-[0.95em]'>
+        <StageCardBody index={i} />
+      </li>
+    ))}
+  </ol>
+)
+
 const StageList = ({ disclosure }: { disclosure: Ref<HTMLDetailsElement> }) => (
   <details ref={disclosure} className='group mx-auto w-full max-w-120 font-body'>
     <summary className='flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-semibold text-primary underline underline-offset-4 [&::-webkit-details-marker]:hidden'>
       <span>{deliveryStageLabel}</span>
       <ChevronDown aria-hidden className='size-4 group-open:rotate-180' />
     </summary>
-    <ol role='list' className='m-0 grid list-none gap-2.5 p-0 text-[13px] sm:grid-cols-2'>
-      {STAGES.map((stage, i) => (
-        <li key={stage.title} className='n3-stage-card px-[1.05em] py-[0.95em]'>
-          <StageCardBody index={i} />
-        </li>
-      ))}
-    </ol>
+    <DeliveryStages />
   </details>
 )
 
@@ -1617,11 +1621,12 @@ const Tilted = ({ rotateX, rotateY, children }: TiltedProps) => {
   )
 }
 
-const CoreVisual = ({ motionOff, enhanced }: { motionOff: boolean; enhanced: boolean }) => {
+const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhanced: boolean; home: boolean }) => {
   const [pinned, setPinned] = useState(false)
   const [preview, setPreview] = useState(false)
   const open = pinned || (preview && !motionOff)
   const [hovered, setHovered] = useState< number | null>(null)
+  const [introFinished, setIntroFinished] = useState(false)
 
   // Refs
   const visualRef = useRef< HTMLDivElement>(null)
@@ -1658,8 +1663,15 @@ const CoreVisual = ({ motionOff, enhanced }: { motionOff: boolean; enhanced: boo
   // Vars
 
   // The beads hold still while the stack is open, off screen or in a hidden tab; both halves share it, so they stay in step
-  const ambientPaused = motionOff || !onScreen || !pageVisible
+  const ambientPaused = motionOff || !onScreen || !pageVisible || (home && introFinished && !open)
   const beadsPaused = open || ambientPaused
+
+  // Home has no pause control: stop the automatic motion within five seconds.
+  useEffect(() => {
+    if (!home || motionOff) return
+    const timeout = window.setTimeout(() => setIntroFinished(true), 4500)
+    return () => window.clearTimeout(timeout)
+  }, [home, motionOff])
 
   useEffect(() => {
     target.set(open ? 1 : 0)
@@ -1781,6 +1793,7 @@ const CoreVisual = ({ motionOff, enhanced }: { motionOff: boolean; enhanced: boo
               type='button'
               id='how-it-works'
               aria-expanded={open}
+              aria-controls={home ? 'hero-delivery-stages' : undefined}
               aria-label={open ? 'Hide how the stack works' : 'Show how the stack works'}
               onPointerEnter={handleCorePointerEnter}
               onClick={() => {
@@ -1801,7 +1814,14 @@ const CoreVisual = ({ motionOff, enhanced }: { motionOff: boolean; enhanced: boo
             />
           )}
         </div>
-        <StageList disclosure={stageDisclosure} />
+        {home ? (
+          <>
+            <div id='hero-delivery-stages' hidden={!open} className='mx-auto w-full max-w-120 font-body md:sr-only'>
+              {open && <DeliveryStages />}
+            </div>
+            <noscript><DeliveryStages /></noscript>
+          </>
+        ) : <StageList disclosure={stageDisclosure} />}
       </>
     </LazyMotion>
   )
@@ -2019,8 +2039,8 @@ const Hero = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boole
       <div className='n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 pb-12 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20'>
         <HeroCopy home={home} hasApprovedWork={hasApprovedWork} />
         <div className='min-w-0'>
-          <CoreVisual motionOff={motionOff} enhanced={enhanced} />
-          {enhanced && !reduced && (
+          <CoreVisual motionOff={motionOff} enhanced={enhanced} home={home} />
+          {!home && enhanced && !reduced && (
             <button
               type='button'
               onClick={() => setPaused(value => !value)}

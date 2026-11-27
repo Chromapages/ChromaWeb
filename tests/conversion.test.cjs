@@ -463,10 +463,10 @@ test('Home renders the standards in order and keeps core content visible without
   assert.match(html, /<h1[^>]*>A website that reflects/);
   assert.match(html, /<a\b[^>]*href="\/contact"[^>]*>.*?>Send an inquiry/s);
   assert.match(html, /<a\b[^>]*href="#services"[^>]*aria-label="Explore services"/);
-  const delivery = html.match(/<details\b[^>]*>.*?<summary\b[^>]*>.*?How we build websites.*?<\/summary>.*?<\/details>/s);
-  assert.ok(delivery, 'delivery stages must be available through a native disclosure');
+  const delivery = html.match(/<noscript>\s*<ol\b[^>]*aria-label="How we build websites"[^>]*>(.*?)<\/ol>\s*<\/noscript>/s);
+  assert.ok(delivery, 'delivery stages must be readable without JavaScript');
   assert.deepEqual(
-    [...delivery[0].matchAll(/>(Scope &amp; Goals|Content &amp; Structure|Design &amp; Build|QA &amp; Launch|Ongoing Support)<\/p>/g)].map((item) => item[1]),
+    [...delivery[1].matchAll(/>(Scope &amp; Goals|Content &amp; Structure|Design &amp; Build|QA &amp; Launch|Ongoing Support)<\/p>/g)].map((item) => item[1]),
     ['Scope &amp; Goals', 'Content &amp; Structure', 'Design &amp; Build', 'QA &amp; Launch', 'Ongoing Support'],
   );
   for (const slug of ['marketing-websites', 'landing-pages', 'ongoing-support']) {
@@ -476,7 +476,7 @@ test('Home renders the standards in order and keeps core content visible without
   assert.doesNotMatch(html, /Trusted by industry leaders|Partner logos?|Works with Slack|AI Intelligence|<img\b/i);
   const hero = html.match(/<section\b[^>]*aria-labelledby="n3-title"[^>]*>(.*?)<section\b[^>]*aria-labelledby="services-title"/s);
   assert.ok(hero);
-  assert.doesNotMatch(hero[1], /After a successful submission/);
+  assert.doesNotMatch(hero[1], /After a successful submission|<summary\b|Pause illustration motion/);
 });
 
 test('Home keeps approved proof text when its image has no usable alt', async () => {
