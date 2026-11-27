@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { motion, useMotionTemplate, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { motion, useInView, useMotionTemplate, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent } from "react";
 import styles from "./sticky-services-stack.module.css";
 
@@ -16,27 +16,62 @@ function subscribe(notify: () => void) {
   return () => query.removeEventListener("change", notify);
 }
 
-type ServiceStackItem = { slug: string; label: string; headline?: string; summary: string };
+type ServiceStackItem = { slug: string; label: string; headline?: string; summary: string; fit?: string };
 
 type Layout = { ends: number[]; height: number; stickyTop: number };
 
 function ServicePreview({ slug }: { slug: string }) {
+  const preview = useRef<SVGSVGElement>(null);
+  const seen = useInView(preview, { once: true, amount: 0.6, margin: "-112px 0px 0px" });
+
   return (
-    <svg className={styles.preview} viewBox="0 0 228 112" aria-hidden="true" focusable="false">
+    <svg ref={preview} className={styles.preview} viewBox="0 0 228 112" aria-hidden="true" focusable="false" data-preview={slug} data-entered={seen || undefined}>
       <rect x=".5" y=".5" width="227" height="111" rx="8" className={styles.previewFrame} />
       <path d="M1 19h226" />
       <circle cx="13" cy="10" r="1.5" /><circle cx="20" cy="10" r="1.5" /><circle cx="27" cy="10" r="1.5" />
       <g className={styles.previewInk}>
         {slug === "marketing-websites" ? (
-          <><path d="M18 38h75m-75 9h59m-59 9h43m-43 32h48m10 0h48m10 0h48" /><rect x="118" y="33" width="91" height="43" rx="3" /><path d="m119 66 25-18 20 15 17-12 28 17" /><rect x="18" y="65" width="36" height="9" rx="2" className={styles.signal} /></>
+          <>
+            <g className={styles.desktop}>
+              <path d="M18 38h75m-75 9h59m-59 9h43m-43 32h48m10 0h48m10 0h48" /><rect x="118" y="33" width="91" height="43" rx="3" /><path d="m119 66 25-18 20 15 17-12 28 17" /><rect x="18" y="65" width="36" height="9" rx="2" className={styles.signal} />
+            </g>
+            <g className={styles.phone}>
+              <rect x="165" y="29" width="38" height="71" rx="5" className={styles.previewFrame} />
+              <path d="M179 34h10m-16 9h22m-22 6h16m-16 6h12m-12 31h22" /><path d="m173 76 7-6 5 4 5-6 5 4" />
+              <rect x="173" y="61" width="14" height="5" rx="1" className={styles.signal} />
+            </g>
+          </>
         ) : slug === "landing-pages" ? (
-          <><rect x="52" y="30" width="124" height="68" rx="4" /><path d="M77 48h74m-62 11h50m-42 8h34M25 64h20m138 0h20" /><rect x="94" y="76" width="40" height="12" rx="3" className={styles.signal} /></>
+          <>
+            <rect x="52" y="30" width="124" height="68" rx="4" /><path d="M77 48h74m-62 11h50m-42 8h34M25 64h20m138 0h20" />
+            <rect x="89" y="71" width="50" height="22" rx="6" className={styles.actionRing} />
+            <rect x="94" y="76" width="40" height="12" rx="3" className={styles.action} />
+          </>
         ) : slug === "ecommerce" ? (
-          <><rect x="17" y="34" width="51" height="40" rx="3" /><rect x="78" y="34" width="51" height="40" rx="3" /><rect x="139" y="34" width="71" height="59" rx="3" /><path d="M17 84h25m36 0h25m45-35h48m-48 10h32m-32 10h40" /><rect x="149" y="77" width="51" height="7" rx="2" className={styles.signal} /></>
+          <>
+            <rect x="17" y="34" width="44" height="39" rx="3" /><path d="m21 67 11-12 8 7 8-10 10 12M18 79h25M19 84h15" />
+            <rect x="86" y="34" width="44" height="39" rx="3" /><path d="M95 48h4l4 12h13l4-9H101" /><circle cx="106" cy="65" r="1.5" /><circle cx="115" cy="65" r="1.5" />
+            <rect x="155" y="34" width="55" height="39" rx="3" /><path d="M165 46h34m-34 7h26m-26 7h21" /><path d="m192 61 3 3 6-7" className={styles.signal} />
+            <path d="M39 94h144" className={styles.track} /><path d="M39 94h144" pathLength="1" className={styles.trace} />
+            <circle cx="39" cy="94" r="3" className={styles.stop} /><circle cx="108" cy="94" r="3" className={styles.stop} /><circle cx="183" cy="94" r="3" className={styles.stop} />
+          </>
         ) : slug === "web-apps" ? (
-          <><path d="M52 19v92M17 37h22m-22 12h18m-18 12h24" /><rect x="65" y="34" width="141" height="57" rx="3" /><path d="M65 49h141M81 60h94m-94 10h75m-75 10h85" /><path d="M187 60h8m-8 10h8m-8 10h8" className={styles.signal} /></>
+          <>
+            <path d="M23 50h33M17 59h39M27 68h29" className={styles.track} />
+            <path d="M65 59h27m-6-6 6 6-6 6" />
+            <rect x="103" y="35" width="105" height="59" rx="4" />
+            <g className={styles.workflowRow}><path d="M129 49h59" /><path d="m112 48 3 3 6-6" className={styles.signal} /></g>
+            <g className={styles.workflowRow}><path d="M129 64h48" /><path d="m112 63 3 3 6-6" className={styles.signal} /></g>
+            <g className={styles.workflowRow}><path d="M129 79h64" /><path d="m112 78 3 3 6-6" className={styles.signal} /></g>
+          </>
         ) : slug === "ongoing-support" ? (
-          <><rect x="22" y="35" width="184" height="59" rx="4" /><path d="M58 49h125m-125 15h94m-94 15h114" /><path d="m34 48 4 4 8-8m-12 19 4 4 8-8m-12 19 4 4 8-8" className={styles.signal} /></>
+          <>
+            <rect x="21" y="35" width="186" height="59" rx="4" /><path d="M34 49h61m-61 25h79m-79 7h63" />
+            <path d="M34 61h111" className={styles.issue} />
+            <path d="M34 61h76" pathLength="1" className={styles.trace} />
+            <circle cx="183" cy="65" r="12" className={styles.track} />
+            <path d="m177 65 4 4 8-9" pathLength="1" className={styles.trace} />
+          </>
         ) : (
           <><rect x="22" y="35" width="184" height="59" rx="4" /><path d="M35 50h151m-151 14h127m-127 14h88" /><path d="M181 78h12" className={styles.signal} /></>
         )}
@@ -87,6 +122,7 @@ function ServiceCard({ item, index, last, stacked, progress, layout }: {
             <h2 id={`service-stack-${item.slug}`} className={styles.headline}>{item.headline ?? item.label}</h2>
             <ServicePreview slug={item.slug} />
             <p className={styles.summary}>{item.summary}</p>
+            {item.fit && <p className={styles.fit}><strong>Good fit if:</strong> {item.fit}</p>}
             <Link href={`/services/${item.slug}`} prefetch={false} className="cp-text-link gap-2">
               Explore {item.label}<ArrowUpRight aria-hidden="true" size={16} />
             </Link>

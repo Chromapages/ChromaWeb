@@ -63,6 +63,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Removed the Work hero so the page opens directly on the projects.
 - Redesigned the Services catalog as a scroll-linked stack with numbered panels and service diagrams. The five canonical service links remain available when CMS data is partial.
 - Removed the Services intro so the page opens directly on the numbered panels.
+- Added a short, service-specific diagram animation and a “Good fit if” line to each of the five core Services panels.
 
 ---
 

@@ -41,6 +41,8 @@ Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px
 
 The Services page uses a numbered, full-width stack in Ink, Indigo, and Teal. Each band pairs an existing service with a schematic preview and a direct detail link. On wide displays with motion enabled, the panels overlap as visitors scroll; the outgoing panel recedes and a progress rule tracks the stack. The same content stays in normal document flow on narrow or short screens, with reduced motion or forced colors, without JavaScript, and when keyboard focus enters the deck.
 
+The five core services include a “Good fit if” line and a short diagram sequence that plays once as the illustration enters view. With reduced motion, forced colors, or JavaScript off, the diagrams show their finished state.
+
 ## Interaction and verification
 
 Keep navigation native, including the mobile disclosure. Aim for 44px or taller controls, keep a visible keyboard focus ring, and let the skip link focus the main landmark without adding an extra Tab stop. Make all content and core links usable before hydration. Respect reduced motion; no reveal state should be required to read or engage. Check narrow mobile through wide desktop, text/background contrast, keyboard order, and both populated and empty Work. Never substitute testimonials, client logos, or results for approved proof.

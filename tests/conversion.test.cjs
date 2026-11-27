@@ -415,6 +415,11 @@ test('Services keeps canonical destinations, merges published copy, and retains 
   assert.match(html, /A published campaign summary/);
   assert.match(html, /Explore Advisory Audit/);
   assert.doesNotMatch(html, /Renamed in CMS/);
+  const panels = html.split("<article").slice(1);
+  assert.deepEqual(panels.map((panel) => panel.includes("Good fit if:")),
+    [true, true, true, true, true, false]);
+  assert.match(panels[1], /one audience.*one clear action/);
+  assert.match(panels[4], /key pages are outdated or hard to use/);
 });
 
 test('Work labels temporary reference sites and removes them once approved client work is available', async () => {

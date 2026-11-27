@@ -11,12 +11,27 @@ export const metadata: Metadata = {
   alternates: { canonical: "/services" },
 };
 
-const serviceGoals: Readonly<Partial<Record<string, string>>> = {
-  "marketing-websites": "Build or redesign your website.",
-  "landing-pages": "Launch a campaign or promotion.",
-  ecommerce: "Sell products online.",
-  "web-apps": "Build a tool for a specific task.",
-  "ongoing-support": "Update or fix your existing site.",
+const serviceGuidance: Readonly<Partial<Record<string, { headline: string; fit: string }>>> = {
+  "marketing-websites": {
+    headline: "Build or redesign your website.",
+    fit: "You need a first site or your current site no longer explains what you offer.",
+  },
+  "landing-pages": {
+    headline: "Launch a campaign or promotion.",
+    fit: "You’re sending one audience to a page built around one clear action.",
+  },
+  ecommerce: {
+    headline: "Sell products online.",
+    fit: "You’re launching a store or want to make it easier for shoppers to go from browsing to checkout.",
+  },
+  "web-apps": {
+    headline: "Build a tool for a specific task.",
+    fit: "Your team or customers repeat a task that’s hard to manage with spreadsheets or email.",
+  },
+  "ongoing-support": {
+    headline: "Update or fix your existing site.",
+    fit: "Your site still works, but key pages are outdated or hard to use.",
+  },
 };
 
 export default async function ServicesPage() {
@@ -24,13 +39,13 @@ export default async function ServicesPage() {
   const items = services.map(({ slug, label, summary }) => {
     const record = published.get(slug);
     published.delete(slug);
-    return { slug, label, headline: serviceGoals[slug], summary: record?.summary?.trim() || summary };
+    return { slug, label, ...serviceGuidance[slug], summary: record?.summary?.trim() || summary };
   });
   published.forEach((record, slug) => {
     const label = record.label?.trim() || record.title?.trim();
     const summary = record.summary?.trim();
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && label && summary) {
-      items.push({ slug, label, headline: undefined, summary });
+      items.push({ slug, label, summary });
     }
   });
 
