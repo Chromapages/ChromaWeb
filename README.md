@@ -53,8 +53,8 @@ and custom UI components are preserved. Keeping reusable primitives in
 
 Use one `CoreHero` per page: the supplied artwork uses fixed SVG IDs. The demo
 CTAs link to the existing inquiry form and homepage Services section. Artwork
-controls and demo navigation remain in-page. Hover reveals the
-layers; touch and keyboard toggle them. Reduced motion disables decorative
+controls stay in-page, while the demo header uses Chromapages’ site navigation.
+Hover reveals the layers; touch and keyboard toggle them. Reduced motion disables decorative
 animation and hover activation while preserving click/keyboard exploration.
 
 ## Learn More

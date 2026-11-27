@@ -4,9 +4,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement, ReactNode, SVGProps } from 'react'
 import { AnimatePresence, LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
 import type { MotionValue } from 'motion/react'
-import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, FilePen, Menu, MousePointer2, Workflow, X } from 'lucide-react'
+import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, CircleCheck, FilePen, Menu, MousePointer2, PanelsTopLeft, Route, TrendingUp, Workflow, X, Zap } from 'lucide-react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/button'
+import { navigation, site } from '@/lib/site'
 
 // Block stylesheet (was components/motionuikit/sections/syntra/index.css). Inlined because a published component is a single file.
 const BLOCK_CSS = `
@@ -189,7 +192,7 @@ const BLOCK_CSS = `
 }
 
 /* ---------- Label flip: every button's label turns over like a cube on hover ---------- */
-/* Two identical faces of a cube --d deep: the label in front, its twin on the bottom face.
+/* Two faces of a cube --d deep: the resting label in front, the hover label below.
    The button never moves; only the cube rotates about its horizontal axis. */
 .n3-flip {
   perspective: 600px;
@@ -498,33 +501,16 @@ const ringPath = (rx: number) => {
   return `M${CX + rx} ${CY}A${rx} ${ry} 0 1 1 ${CX - rx} ${CY}A${rx} ${ry} 0 1 1 ${CX + rx} ${CY}Z`
 }
 
-// ───── assets/motionuikit/svg/syntra-leaves.tsx ─────
-// One leaf: a square with two opposite corners fully round.
-const LEAF = 'M11 0H19A3 3 0 0 1 22 3V11A11 11 0 0 1 11 22H3A3 3 0 0 1 0 19V11A11 11 0 0 1 11 0Z'
+// Balanced Chroma Register master: 88-unit corner radius, 104-unit frame,
+// with the second frame rotated around the center of the 1000-unit artboard.
+const REGISTER_FRAME = 'M268 180H668a52 52 0 0 1 0 104H284v384a52 52 0 0 1-104 0V268a88 88 0 0 1 88-88Z'
 
-const TURNS = [0, 90, 180, 270]
-const OPACITY = [1, 0.9, 0.8, 0.9]
-
-type SyntraLeavesProps = { fill: string; fades?: boolean; stroke?: string }
-
-// The four leaves on their own, for drawing the mark inside another SVG (the core's top plate).
-const SyntraLeaves = ({ fill, fades = false, stroke }: SyntraLeavesProps) => {
-  return (
-    <>
-      {TURNS.map((turn, i) => (
-        <path
-          key={turn}
-          d={LEAF}
-          transform={`rotate(${turn}) translate(-25 -25)`}
-          fill={fill}
-          stroke={stroke}
-          strokeWidth={stroke ? 0.6 : undefined}
-          opacity={fades ? OPACITY[i] : 1}
-        />
-      ))}
-    </>
-  )
-}
+const ChromapagesRegister = ({ indigo, teal = indigo, stroke }: { indigo: string; teal?: string; stroke?: string }) => (
+  <g transform='scale(0.084375) translate(-500 -500)' stroke={stroke} strokeWidth='6'>
+    <path d={REGISTER_FRAME} fill={indigo} />
+    <path d={REGISTER_FRAME} transform='rotate(180 500 500)' fill={teal} />
+  </g>
+)
 
 // ───── assets/motionuikit/svg/syntra-core-parts.tsx ─────
 /**
@@ -637,16 +623,15 @@ const CoreLogo = ({ x, y }: { x: number; y: number }) => {
   return (
     <g>
       <g transform={`${plane(0)} translate(2.4 2.4)`} opacity='0.22' filter='url(#n3-blur-sm)'>
-        <SyntraLeaves fill='#6E6556' />
+        <ChromapagesRegister indigo='#6E6556' />
       </g>
       {LOGO_SIDE.map((fill, k) => (
         <g key={fill} transform={plane(k)}>
-          <SyntraLeaves fill={fill} />
+          <ChromapagesRegister indigo={fill} />
         </g>
       ))}
       <g transform={plane(top)}>
-        <rect x='-27' y='-27' width='54' height='54' fill='url(#n3-logo-top)' clipPath='url(#n3-mark-clip)' />
-        <SyntraLeaves fill='none' stroke='var(--color-indigo-wash)' />
+        <ChromapagesRegister indigo='url(#n3-logo-top)' teal='url(#n3-logo-teal)' stroke='var(--color-indigo-wash)' />
       </g>
     </g>
   )
@@ -687,13 +672,13 @@ const CoreDefs = () => {
         <stop offset='1' stopColor='#8E897F' />
       </linearGradient>
       <linearGradient id='n3-logo-top' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='var(--color-accent-bright)' />
-        <stop offset='0.55' stopColor='var(--color-primary)' />
+        <stop offset='0' stopColor='var(--color-focus)' />
         <stop offset='1' stopColor='var(--color-primary)' />
       </linearGradient>
-      <clipPath id='n3-mark-clip'>
-        <SyntraLeaves fill='#000' />
-      </clipPath>
+      <linearGradient id='n3-logo-teal' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0' stopColor='var(--color-accent-bright)' />
+        <stop offset='1' stopColor='var(--color-accent)' />
+      </linearGradient>
       <radialGradient id='n3-hole' cx='0.5' cy='0.4' r='0.7'>
         <stop offset='0' stopColor='#D9D5CC' />
         <stop offset='1' stopColor='#F3F1EB' />
@@ -856,13 +841,16 @@ const COPY = {
   secondaryCta: 'Explore services'
 }
 
-const NAV_LINKS = [
-  { label: 'Home', href: '#top' },
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Integration', href: '#integration' }
-]
+const NAV_LINKS = navigation.filter(({ href }) => href !== site.bookingHref)
+const INQUIRY_HOVER = 'Tell us what you need'
 
-const STANDARDS = ['Look Premium', 'Convert Clearly', 'Load Fast', 'Launch Clean', 'Keep Improving'] as const
+const STANDARDS = [
+  { title: 'Look Premium', Icon: PanelsTopLeft },
+  { title: 'Convert Clearly', Icon: Route },
+  { title: 'Load Fast', Icon: Zap },
+  { title: 'Launch Clean', Icon: CircleCheck },
+  { title: 'Keep Improving', Icon: TrendingUp }
+] as const
 
 const MOTION = {
   // Vertical drift of the core, in px of the 1000-unit artboard. Larger = more bob.
@@ -2412,7 +2400,7 @@ const CoreVisual = () => {
             type='button'
             id='how-it-works'
             aria-expanded={open}
-            aria-label={open ? 'Hide how syntra works inside' : 'Show how syntra works inside'}
+            aria-label={open ? 'Hide how the stack works' : 'Show how the stack works'}
             onPointerEnter={handleCorePointerEnter}
             onClick={() => setOpen(v => !v)}
             onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}
@@ -2429,16 +2417,13 @@ const CoreVisual = () => {
 // ───── components/motionuikit/sections/syntra/flip-label.tsx ─────
 // Third-party Imports
 
-/**
- * A button label drawn as two identical faces of a small cube. Put `n3-flip` on the button and
- * hovering it turns the cube over; the twin face is hidden from screen readers.
- */
-const FlipLabel = ({ children, className }: { children: ReactNode; className?: string }) => {
+/** The visual back face never contributes a second accessible label. */
+const FlipLabel = ({ children, back = children, className }: { children: ReactNode; back?: ReactNode; className?: string }) => {
   return (
     <span className='n3-flip-box'>
       <span className={cn('n3-flip-face', className)}>{children}</span>
       <span aria-hidden className={cn('n3-flip-face n3-flip-back', className)}>
-        {children}
+        {back}
       </span>
     </span>
   )
@@ -2502,9 +2487,14 @@ const HeroCopy = () => {
         After a successful submission, you’ll see a reference number.
       </p>
       <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-10 lg:mt-14'>
-        <h2 id='n3-standards-title' className='font-(family-name:--font-n3-sans) text-sm font-semibold text-primary'>Our standard</h2>
-        <ol className='mt-3 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-sm font-medium'>
-          {STANDARDS.map(title => <li key={title}>{title}</li>)}
+        <h2 id='n3-standards-title' className='text-sm font-semibold text-primary'>Our standard</h2>
+        <ol role='list' className='mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-3 border-y border-outline px-0 py-3 sm:grid-cols-5'>
+          {STANDARDS.map(({ title, Icon }) => (
+            <li key={title} className='flex items-center gap-2 text-sm leading-tight font-semibold text-ink sm:flex-col sm:items-start'>
+              <Icon aria-hidden className='size-4 shrink-0 text-primary' strokeWidth={1.7} />
+              <span className='text-pretty'>{title}</span>
+            </li>
+          ))}
         </ol>
       </section>
     </div>
@@ -2630,26 +2620,6 @@ const Hero = () => {
   )
 }
 
-// ───── assets/motionuikit/svg/syntra-mark.tsx ─────
-/**
- * The syntra mark: four leaves turned a quarter each around one centre. Each leaf is a square
- * with two opposite corners fully round, so the whole reads as a pinwheel of workflows meeting
- * in the middle. Drawn once, used flat in the nav and laid onto the core's top plane.
- */
-const SyntraMark = (props: SVGProps< SVGSVGElement>) => {
-  return (
-    <svg viewBox='-27 -27 54 54' aria-hidden {...props}>
-      <defs>
-        <linearGradient id='n3-mark' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0' stopColor='var(--color-accent-bright)' />
-          <stop offset='1' stopColor='var(--color-n3-accent)' />
-        </linearGradient>
-      </defs>
-      <SyntraLeaves fill='url(#n3-mark)' fades />
-    </svg>
-  )
-}
-
 // ───── components/motionuikit/sections/syntra/navbar.tsx ─────
 // Third-party Imports
 
@@ -2709,33 +2679,40 @@ const Navbar = () => {
             aria-label='Primary'
             className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-24'
           >
-            <a href='#top' aria-label='Chromapages home' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
-              <SyntraMark className='size-9' />
-              <span className='text-[22px] font-medium tracking-[-0.04em] sm:text-[26px]'>Chromapages</span>
-            </a>
+            <Link href='/' aria-label='Chromapages home' className='inline-flex min-h-11 shrink-0 items-center'>
+              <Image
+                src='/images/chromapages-primary-lockup-light.svg'
+                width={3300}
+                height={600}
+                alt=''
+                unoptimized
+                className='h-auto w-48 sm:w-56'
+              />
+            </Link>
 
-            <ul className='hidden items-center gap-10 lg:flex'>
+            <ul className='hidden items-center gap-6 lg:flex xl:gap-9'>
               {NAV_LINKS.map(({ label, href }) => (
                 <li key={label}>
-                  <a
+                  <Link
                     href={href}
-                    className='text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) focus-visible:text-(color:--color-n3-accent) inline-flex items-center py-2 text-[16px] transition-colors duration-200 focus-visible:outline-none'
+                    className='text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) focus-visible:text-(color:--color-n3-accent) inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-[16px] transition-colors duration-200 motion-reduce:transition-none'
                   >
                     {label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
 
             <div className='flex items-center gap-2 sm:gap-4'>
               <Button
-                href='/contact'
+                href={site.bookingHref}
+                aria-label={`${COPY.primaryCta} — ${INQUIRY_HOVER}`}
                 prefetch={false}
                 analyticsLabel='Header inquiry CTA'
                 analyticsLocation='syntra-demo'
                 className='n3-flip hidden h-13 rounded-full px-6 text-[16px] sm:inline-flex'
               >
-                <FlipLabel className='gap-2'>
+                <FlipLabel className='gap-2' back={<>{INQUIRY_HOVER}<ArrowRight className='size-4' strokeWidth={1.8} aria-hidden /></>}>
                   {COPY.primaryCta}
                   <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
                 </FlipLabel>
@@ -2765,15 +2742,15 @@ const Navbar = () => {
                 className='n3-frame pb-5 lg:hidden'
               >
                 <ul className='border-(color:--color-n3-ink)/8 flex flex-col border-t pt-2'>
-                  {NAV_LINKS.map(({ label, href }) => (
+                  {navigation.map(({ label, href }) => (
                     <li key={label}>
-                      <a
+                      <Link
                         href={href}
                         onClick={handleMenuClose}
                         className='text-(color:--color-n3-ink) flex h-12 items-center text-[16px]'
                       >
                         {label}
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>
