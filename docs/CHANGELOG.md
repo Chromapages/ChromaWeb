@@ -36,6 +36,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 
 ## [Unreleased]
 
+- Added the supplied Syntra hero in `components/ui/syntra-hero.tsx` and an isolated, no-index `/syntra-demo` preview with working in-page navigation, illustrative-metric labels, keyboard/touch exploration, reduced-motion support, and self-hosted Onest fonts. The existing homepage is unchanged.
 ### Planned
 - content refinements based on final homepage and service messaging
 - updates to analytics event plan after real form and booking flow implementation

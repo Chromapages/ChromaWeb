@@ -20,6 +20,42 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses `next/font/local` with the checked-in Montserrat and Inter Latin variable fonts. Builds do not fetch fonts from Google.
 
+## Syntra component preview
+
+Open `/syntra-demo` after `npm run dev`. This isolated, no-index demo does not
+replace the Chromapages homepage or add a signup, billing, or authentication flow.
+Its supplied product copy, app logos, and metrics are illustrative.
+
+- Component: `components/ui/syntra-hero.tsx` (default export `CoreHero`).
+- Shared styles: `app/globals.css`; the component also includes scoped `n3-*` CSS.
+- Class utility: `cn` from `@/lib/utils`; do not install the unrelated `cn` package.
+- Runtime dependencies: `motion` and the existing `lucide-react`.
+- Onest font files and their SIL Open Font License: `public/fonts/onest/`.
+  Fonts are self-hosted; builds and browsers need no Google Fonts access.
+
+```tsx
+import CoreHero from '@/components/ui/syntra-hero'
+
+export default function Demo() {
+  return <CoreHero />
+}
+```
+
+TypeScript, Tailwind CSS 4, the `@/*` alias, `components/ui`, and `lib/utils.ts`
+are already configured. No TypeScript or Tailwind setup is needed. This is a
+shadcn-compatible directory structure, not a shadcn CLI-initialized project.
+For future CLI-managed shadcn components, run `npx shadcn@latest init` and select
+`@/components`, `@/components/ui`, `@/lib/utils`, and `app/globals.css`; review
+its proposed CSS changes before accepting them so the existing Chroma tokens
+and custom UI components are preserved. Keeping reusable primitives in
+`components/ui` makes CLI-generated imports and shared component locations agree.
+
+Use one `CoreHero` per page: the supplied artwork uses fixed SVG IDs. The demo
+links target the core and integration guide; configure `COPY`, `NAV_LINKS`, and
+the hero action links before using it for a real product. Hover reveals the
+layers; touch and keyboard toggle them. Reduced motion disables decorative
+animation and hover activation while preserving click/keyboard exploration.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
