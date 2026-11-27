@@ -2484,7 +2484,7 @@ const HeroCopy = () => {
 
       <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-8'>
         <h2 id='n3-standards-title' className='text-sm font-semibold text-primary'>Our standard</h2>
-        <ol role='list' className='mt-2 flex list-none flex-wrap gap-x-4 gap-y-2 border-y border-outline px-0 py-2'>
+        <ol role='list' className='mt-2 flex list-none flex-wrap gap-x-4 gap-y-2 border-y border-outline px-0 py-2 font-body'>
           {STANDARDS.map(({ title, Icon }) => (
             <li key={title} className='flex items-center gap-1.5 text-sm leading-tight font-semibold text-ink sm:flex-col sm:items-start'>
               <Icon aria-hidden className='size-4 shrink-0 text-primary' strokeWidth={1.7} />
@@ -2679,7 +2679,7 @@ const Navbar = () => {
               <span><span className='text-accent'>Chroma</span>pages</span>
             </Link>
 
-            <ul className='hidden items-center gap-6 lg:flex xl:gap-9'>
+            <ul className='hidden items-center gap-6 font-body lg:flex xl:gap-9'>
               {NAV_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <Link
@@ -2730,7 +2730,7 @@ const Navbar = () => {
                 transition={{ duration: 0.22, ease: EASE }}
                 className='n3-frame pb-5 lg:hidden'
               >
-                <ul className='border-(color:--color-n3-ink)/8 flex flex-col border-t pt-2'>
+                <ul className='border-(color:--color-n3-ink)/8 flex flex-col border-t pt-2 font-body'>
                   {navigation.map(({ label, href }) => (
                     <li key={label}>
                       <Link

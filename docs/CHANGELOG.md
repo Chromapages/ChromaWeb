@@ -49,6 +49,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Updated `/syntra-demo` with the production Chromapages lockup and an isometric register mark, canonical site navigation, a distinct inquiry hover label, and illustrated standards. The homepage is unchanged.
 - Removed the demo’s receipt note, used the site’s Inter body font for the intro, and tightened the standards list spacing.
 - Matched the demo navbar wordmark to the homepage header; the isometric stack keeps its register mark.
+- Applied the site’s Inter body font to the demo’s standards and navigation links.
 
 ---
 
