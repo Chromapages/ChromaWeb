@@ -4,7 +4,10 @@ import Hero from '@/components/sections/hero'
 import ProjectCard from '@/components/cards/project-card'
 import CtaBlock from '@/components/sections/cta-block'
 import SectionHeading from '@/components/ui/section-heading'
+import WorkProjectDeck, { type WorkDeckProject } from '@/components/ui/work-project-deck'
 import { getCaseStudies } from '@/lib/sanity/fetch'
+import { projectPreview } from '@/lib/sanity/project-preview'
+import type { CaseStudy } from '@/types/sanity'
 
 const getWorkProjects = cache(getCaseStudies)
 
@@ -21,6 +24,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WorkPage() {
   const projects = await getWorkProjects()
+  const deck: WorkDeckProject[] = []
+  const otherProjects: CaseStudy[] = []
+  for (const project of projects) {
+    const image = project.proofClassification === 'clientProject' ? projectPreview(project) : undefined
+    if (!image) {
+      otherProjects.push(project)
+      continue
+    }
+    deck.push({
+      title: project.label || project.title || 'Client project',
+      caption: project.client ? `${project.client} · View case study` : 'View case study',
+      href: `/work/${project.slug}`,
+      image,
+    })
+  }
 
   return (
     <>
@@ -34,23 +52,26 @@ export default async function WorkPage() {
       <section className="cp-section border-t border-outline bg-bg">
         <div className="cp-container">
           {projects.length ? (
-            <SectionHeading eyebrow="Projects" title="Context, decisions, and work completed." description="Read what the project needed, what Chromapages contributed, and any documented results." />
+            <SectionHeading title={deck.length ? 'Selected client projects' : 'Context, decisions, and work completed.'} />
           ) : (
             <SectionHeading eyebrow="Work" title="Case studies" />
           )}
-          {projects.length > 0 ? (
-            <ul role="list" className="mt-8 list-none divide-y divide-outline border-y border-outline sm:mt-12">
-              {projects.map((project) => (
-                <li key={project.slug}>
-                  <ProjectCard project={project} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-6 text-muted">
-              <p role="status">Case studies are not available here right now.</p>
-            </div>
+        </div>
+        {deck.length > 0 && <WorkProjectDeck projects={deck} />}
+        <div className="cp-container">
+          {otherProjects.length > 0 && (
+            <>
+              {deck.length > 0 && <h2 className="cp-heading-2 mt-12">More projects</h2>}
+              <ul role="list" className="mt-8 list-none divide-y divide-outline border-y border-outline sm:mt-12">
+                {otherProjects.map((project) => (
+                  <li key={project.slug}>
+                    <ProjectCard project={project} />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
+          {!projects.length && <p role="status" className="mt-6 text-muted">Case studies are not available here right now.</p>}
         </div>
       </section>
       <CtaBlock

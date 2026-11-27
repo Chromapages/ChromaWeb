@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Button from "@/components/ui/button";
 import type { CaseStudy } from "@/types/sanity";
-import { urlFor } from "@/lib/sanity/image";
+import { projectPreview } from "@/lib/sanity/project-preview";
 import { cn } from "@/lib/utils";
 
 type ProjectCardProps = {
@@ -10,23 +10,11 @@ type ProjectCardProps = {
 };
 
 export default function ProjectCard({ project, className }: ProjectCardProps) {
-  const { mainImage, proofClassification } = project;
+  const { proofClassification } = project;
   const classification = proofClassification === "internalConcept"
     ? "Internal concept"
     : proofClassification === "clientProject" ? "Client project" : null;
-  const alt = typeof mainImage?.alt === "string" ? mainImage.alt.trim() : "";
-  let image: string | undefined;
-  if (mainImage?.asset?._ref && alt) {
-    try {
-      image = urlFor({
-        asset: mainImage.asset,
-        crop: mainImage.crop ?? undefined,
-        hotspot: mainImage.hotspot ?? undefined,
-      }).width(1600).height(900).url();
-    } catch {
-      // Malformed media should not hide an otherwise approved project.
-    }
-  }
+  const image = projectPreview(project);
   const title = project.label || project.title || "Project";
   const summary = project.summary || project.excerpt;
 
@@ -34,8 +22,8 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
     <article className={cn("cp-grid items-start gap-y-5 py-6 sm:py-8", className)}>
       {image ? (
         <Image
-          src={image}
-          alt={alt}
+          src={image.src}
+          alt={image.alt}
           width={1600}
           height={900}
           sizes="(min-width: 1376px) 845px, (min-width: 1024px) calc(66.67vw - 72px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 40px)"

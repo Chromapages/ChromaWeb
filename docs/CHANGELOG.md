@@ -57,6 +57,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Removed the standalone stage disclosure and pause button from Home. The stack still expands, with a static stage list when JavaScript is off.
 - Kept the Home illustration’s ambient motion looping while visible, without an idle timeout.
 - Trimmed the bottom spacing of the homepage hero.
+- Added a screenshot-led, scroll-stacking project deck to Work for approved client projects. Non-deck case studies remain listed, and the reference examples stay in the no-index Work deck preview.
 
 ---
 

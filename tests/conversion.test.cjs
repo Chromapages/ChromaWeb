@@ -401,11 +401,50 @@ const displayMocks = {
 
 test('empty Work listing intentionally offers no unavailable example links', async () => {
   const Work = loadTs('app/(marketing)/work/page.tsx', {
+    './work-project-deck.module.css': {},
     ...displayMocks, '@/lib/sanity/fetch': { getCaseStudies: async () => [] },
   }).default;
   const html = renderToStaticMarkup(await Work());
   assert.match(html, /Case studies are not available here right now/);
   assert.doesNotMatch(html, /href="\/work\//);
+});
+
+test('Work stacks only eligible client screenshots and retains other case studies', async () => {
+  const makeProject = (slug, proofClassification, alt) => ({
+    slug, title: slug, proofClassification, excerpt: `Project notes for ${slug}`,
+    mainImage: { asset: { _ref: `image-${slug}-1600x900-png` }, alt },
+  });
+  const image = (asset) => ({
+    width() { return this; },
+    height() { return this; },
+    url() {
+      if (asset._ref.includes('broken')) throw Error('Invalid image reference');
+      return `https://cdn.sanity.io/images/${asset._ref}.png`;
+    },
+  });
+  const Work = loadTs('app/(marketing)/work/page.tsx', {
+    ...displayMocks,
+    './work-project-deck.module.css': {},
+    'next/image': ({ src, alt }) => React.createElement('img', { src, alt }),
+    '@/lib/sanity/image': { urlFor: ({ asset }) => image(asset) },
+    '@/lib/sanity/fetch': { getCaseStudies: async () => [
+      makeProject('client-website', 'clientProject', 'Client website screenshot'),
+      makeProject('internal-concept', 'internalConcept', 'Concept screenshot'),
+      makeProject('no-alt', 'clientProject', ' '),
+      makeProject('broken', 'clientProject', 'Invalid screenshot reference'),
+    ] },
+  }).default;
+  const html = renderToStaticMarkup(await Work());
+  assert.match(html, /Selected client projects/);
+  const [stack, listing] = html.split('More projects');
+  assert.match(stack, /alt="Client website screenshot"/);
+  assert.match(stack, /href="\/work\/client-website"/);
+  assert.doesNotMatch(stack, /\/work\/(?:internal-concept|no-alt|broken)"/);
+  assert.match(listing, /Internal concept/);
+  for (const slug of ['internal-concept', 'no-alt', 'broken']) {
+    assert.match(listing, new RegExp(`href="/work/${slug}"`));
+  }
+  assert.doesNotMatch(listing, /alt="Invalid screenshot reference"|\/work\/client-website"/);
 });
 
 test('pricing passes empty offers and suppresses unapproved offer cards', async () => {

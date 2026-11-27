@@ -56,6 +56,15 @@ Hover previews the stack; tap or press Enter to hold it open. The native
 “How we build websites” disclosure works without JavaScript. The illustration
 has a local pause control and respects reduced motion.
 
+## Work deck preview
+
+Open `/work-deck-demo` for the isolated, no-index preview. Its credited
+reference screenshots are not Chromapages projects. `/work` uses the deck for
+approved client projects with labelled screenshots and links to their internal
+case studies. Internal concepts and projects without usable media remain in
+the regular listing. The deck is a static list on small screens, in reduced
+motion, and without JavaScript.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
