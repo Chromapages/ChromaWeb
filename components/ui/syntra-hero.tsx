@@ -85,7 +85,7 @@ const BLOCK_CSS = `
 
 @media (min-width: 1024px) {
   .n3-hero-home {
-    min-height: calc(100dvh - var(--n3-nav-space) - 12px);
+    min-height: calc(100dvh - var(--n3-nav-space) - 24px);
   }
 }
 
@@ -2036,7 +2036,7 @@ const Hero = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boole
       <HeroFloor motionOff={motionOff} />
       <div className={cn(
         'n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
-        home ? 'pb-10 lg:pb-7' : 'pb-12 lg:pb-10'
+        home ? 'pb-8 lg:pb-4' : 'pb-12 lg:pb-10'
       )}>
         <HeroCopy home={home} hasApprovedWork={hasApprovedWork} />
         <div className='min-w-0'>
