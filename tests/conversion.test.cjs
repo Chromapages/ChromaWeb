@@ -399,6 +399,24 @@ const displayMocks = {
   '@/components/ui/button': ({ href, children }) => React.createElement('a', { href }, children),
 };
 
+test('Services keeps canonical destinations, merges published copy, and retains published extras', async () => {
+  const Services = loadTs('app/(marketing)/services/page.tsx', {
+    ...displayMocks,
+    './sticky-services-stack.module.css': {},
+    '@/lib/sanity/fetch': { getServices: async () => [
+      { slug: 'landing-pages', title: 'Renamed in CMS', summary: 'A published campaign summary.' },
+      { slug: 'advisory-audit', title: 'Advisory Audit', summary: 'Review your existing website.' },
+    ] },
+  }).default;
+  const html = renderToStaticMarkup(await Services());
+  assert.deepEqual([...html.matchAll(/href="\/services\/([^"]+)"/g)].map((match) => match[1]),
+    ['marketing-websites', 'landing-pages', 'ecommerce', 'web-apps', 'ongoing-support', 'advisory-audit']);
+  assert.match(html, /Explore Landing Pages/);
+  assert.match(html, /A published campaign summary/);
+  assert.match(html, /Explore Advisory Audit/);
+  assert.doesNotMatch(html, /Renamed in CMS/);
+});
+
 test('Work labels temporary reference sites and removes them once approved client work is available', async () => {
   let projects = [];
   const Work = loadTs('app/(marketing)/work/page.tsx', {

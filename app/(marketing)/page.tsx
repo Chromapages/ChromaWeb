@@ -46,7 +46,7 @@ export default async function HomePage() {
   return (
     <>
       <SyntraHero home hasApprovedWork={projects.length > 0} />
-      <ServicesGrid isHome />
+      <ServicesGrid />
       <FeaturedWork projects={projects} />
       <ProcessSteps />
       <CtaBlock showPrepChecklist />
