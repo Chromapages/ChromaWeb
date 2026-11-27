@@ -65,6 +65,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Removed the Services intro so the page opens directly on the numbered panels.
 - Added a short, service-specific diagram animation and a “Good fit if” line to each of the five core Services panels.
 - Added three example deliverables and a related-service link to each core Services panel.
+- Tightened the 1024–1279px navbar: 80px height, smaller inquiry action, and narrower gutters and link spacing while preserving 44px targets.
 
 ---
 

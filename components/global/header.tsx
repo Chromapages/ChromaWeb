@@ -58,7 +58,7 @@ export default function Header({ items = staticNavigation }: HeaderProps) {
           <span><span className="text-accent">Chroma</span>pages</span>
         </Link>
 
-        <ul className="hidden flex-wrap items-center justify-center gap-x-6 xl:gap-x-9 lg:flex">
+        <ul className={cn(styles.desktopLinks, "hidden flex-wrap items-center justify-center gap-x-6 xl:gap-x-9 lg:flex")}>
           {navigationLinks()}
         </ul>
 
@@ -70,7 +70,7 @@ export default function Header({ items = staticNavigation }: HeaderProps) {
             analyticsLocation="header"
             aria-current={pathname === site.bookingHref ? "page" : undefined}
             aria-label={`${site.bookingLabel} — ${inquiryHover}`}
-            className="n3-flip hidden h-13 px-6 text-base sm:inline-flex"
+            className={cn(styles.inquiry, "n3-flip hidden h-13 px-6 text-base sm:inline-flex")}
           >
             <FlipLabel className="gap-2 font-display" back={<>{inquiryHover}<ArrowRight className="size-4" aria-hidden /></>}>
               {site.bookingLabel}
