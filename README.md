@@ -24,7 +24,8 @@ This project uses `next/font/local` with the checked-in Montserrat and Inter Lat
 
 Open `/syntra-demo` after `npm run dev`. This isolated, no-index demo does not
 replace the Chromapages homepage or add a signup, billing, or authentication flow.
-Its supplied product copy, app logos, and metrics are illustrative.
+It uses the homepage hero copy and shared Chromapages brand colors. The workflow
+artwork and third-party app logos remain illustrative; no SaaS metrics are shown.
 
 - Component: `components/ui/syntra-hero.tsx` (default export `CoreHero`).
 - Shared styles: `app/globals.css`; the component also includes scoped `n3-*` CSS.
@@ -51,8 +52,8 @@ and custom UI components are preserved. Keeping reusable primitives in
 `components/ui` makes CLI-generated imports and shared component locations agree.
 
 Use one `CoreHero` per page: the supplied artwork uses fixed SVG IDs. The demo
-links target the core and integration guide; configure `COPY`, `NAV_LINKS`, and
-the hero action links before using it for a real product. Hover reveals the
+CTAs link to the existing inquiry form and homepage Services section. Artwork
+controls and demo navigation remain in-page. Hover reveals the
 layers; touch and keyboard toggle them. Reduced motion disables decorative
 animation and hover activation while preserving click/keyboard exploration.
 

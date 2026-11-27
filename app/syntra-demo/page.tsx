@@ -4,7 +4,7 @@ import CoreHero from '@/components/ui/syntra-hero'
 
 export const metadata: Metadata = {
   title: 'Syntra component demo',
-  description: 'Interactive preview of the supplied Syntra hero component.',
+  description: 'Chromapages hero copy and brand colors in the interactive Syntra layout.',
   robots: { index: false, follow: false },
   alternates: { canonical: '/syntra-demo' },
 }
@@ -14,7 +14,7 @@ export default function Demo() {
     <main id="main-content">
       <CoreHero />
       <section id="integration" aria-labelledby="integration-title" className="cp-container cp-section scroll-mt-28">
-        <p className="mb-4 text-sm text-muted">Component demo · All product copy, app logos, and metrics above are illustrative, not Chromapages service claims.</p>
+        <p className="mb-4 text-sm text-muted">Chromapages component preview · Hero copy matches the homepage. The interactive workflow artwork and app logos remain illustrative.</p>
         <h2 id="integration-title" className="cp-heading-2">Integration guide</h2>
         <p className="mt-6 max-w-2xl">Import the client component into a Next.js page. It includes its own scoped styles and uses the project’s existing Tailwind CSS 4 setup.</p>
         <pre className="mt-6 overflow-x-auto rounded-panel border border-outline bg-surface-lowest p-5 text-sm"><code>{`import CoreHero from '@/components/ui/syntra-hero'\n\nexport default function Demo() {\n  return <CoreHero />\n}`}</code></pre>

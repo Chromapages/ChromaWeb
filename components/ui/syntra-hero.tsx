@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement, ReactNode, SVGProps } from 'react'
 import { AnimatePresence, LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
 import type { MotionValue } from 'motion/react'
-import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, FilePen, Menu, MousePointer2, Play, ShieldCheck, Star, Users, Workflow, X } from 'lucide-react'
+import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, FilePen, Menu, MousePointer2, Workflow, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import Button from '@/components/ui/button'
 
 // Block stylesheet (was components/motionuikit/sections/syntra/index.css). Inlined because a published component is a single file.
 const BLOCK_CSS = `
@@ -32,11 +33,11 @@ const BLOCK_CSS = `
   src: url('/fonts/onest/onest-600.ttf') format('truetype');
 }
 .n3-root {
-  --color-n3-page: #f8f7f3;
-  --color-n3-ink: #171717;
-  --color-n3-grey: #6b6863;
-  --color-n3-line: #d9d6d0;
-  --color-n3-accent: #ff7a2f;
+  --color-n3-page: var(--color-bg);
+  --color-n3-ink: var(--color-ink);
+  --color-n3-grey: var(--color-muted);
+  --color-n3-line: var(--color-outline);
+  --color-n3-accent: var(--color-accent);
 
   --font-n3-sans: 'Syntra Onest', ui-sans-serif, system-ui, sans-serif;
 }
@@ -93,12 +94,12 @@ const BLOCK_CSS = `
   letter-spacing: -0.035em;
 }
 
-/* ---------- Background: warm paper, one soft light behind the visual ---------- */
+/* ---------- Background: brand canvas, one soft light behind the visual ---------- */
 .n3-bg {
   background:
     radial-gradient(ellipse 60% 70% at 74% 52%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 70%),
-    radial-gradient(ellipse 40% 45% at 78% 58%, rgb(255 122 47 / 0.07) 0%, rgb(255 122 47 / 0) 70%),
-    radial-gradient(ellipse 50% 40% at 100% 0%, rgb(233 230 223 / 0.7) 0%, rgb(233 230 223 / 0) 70%),
+    radial-gradient(ellipse 40% 45% at 78% 58%, color-mix(in srgb, var(--color-accent-bright) 7%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, color-mix(in srgb, var(--color-indigo-wash) 70%, transparent) 0%, transparent 70%),
     var(--color-n3-page);
 }
 
@@ -181,8 +182,8 @@ const BLOCK_CSS = `
 }
 
 .n3-nav-bar-scrolled {
-  background-color: rgb(248 247 243 / 0.78);
-  border-bottom-color: rgb(23 23 23 / 0.06);
+  background-color: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -235,7 +236,7 @@ const BLOCK_CSS = `
 
 /* ---------- Eyebrow dot ---------- */
 .n3-dot {
-  box-shadow: 0 0 0 4px rgb(255 122 47 / 0.14);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 /* ---------- Intro ---------- */
@@ -335,10 +336,10 @@ const BLOCK_CSS = `
 }
 
 .n3-stage-card-lit {
-  border-color: rgb(255 122 47 / 0.35);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
   box-shadow:
     0 1px 2px rgb(60 50 40 / 0.04),
-    0 18px 38px -18px rgb(255 122 47 / 0.4),
+    0 18px 38px -18px color-mix(in srgb, var(--color-accent) 40%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
 
@@ -532,7 +533,7 @@ const SyntraLeaves = ({ fill, fades = false, stroke }: SyntraLeavesProps) => {
  * that assume light from the upper left.
  */
 
-const ORANGE = '#FF7A2F'
+const CORE_ACCENT = 'var(--color-n3-accent)'
 
 type FaceProps = { slab: SlabType; side: 'left' | 'right'; u: number; v: number }
 
@@ -620,7 +621,7 @@ const SlabTop = ({ slab, groove }: { slab: SlabType; groove?: number }) => {
 }
 
 // Side colours of the mark's extrusion, bottom layer first: darker where it meets the plate.
-const LOGO_SIDE = ['#B24C19', '#C3531C', '#D15A1F', '#DC6022', '#E46525', '#EA6A28']
+const LOGO_SIDE = [72, 78, 84, 90, 96, 100].map(percent => `color-mix(in srgb, var(--color-primary) ${percent}%, var(--color-ink))`)
 const LOGO_SCALE = 1.42
 
 /**
@@ -645,7 +646,7 @@ const CoreLogo = ({ x, y }: { x: number; y: number }) => {
       ))}
       <g transform={plane(top)}>
         <rect x='-27' y='-27' width='54' height='54' fill='url(#n3-logo-top)' clipPath='url(#n3-mark-clip)' />
-        <SyntraLeaves fill='none' stroke='#FFD3B4' />
+        <SyntraLeaves fill='none' stroke='var(--color-indigo-wash)' />
       </g>
     </g>
   )
@@ -677,18 +678,18 @@ const CoreDefs = () => {
         <stop offset='1' stopColor='#FFFFFF' />
       </linearGradient>
       <linearGradient id='n3-seam' x1='0' y1='0' x2='1' y2='0'>
-        <stop offset='0' stopColor='#FFC59F' />
-        <stop offset='0.5' stopColor={ORANGE} />
-        <stop offset='1' stopColor='#FFA470' />
+        <stop offset='0' stopColor='var(--color-accent-bright)' />
+        <stop offset='0.5' stopColor={CORE_ACCENT} />
+        <stop offset='1' stopColor='var(--color-accent)' />
       </linearGradient>
       <linearGradient id='n3-slot' x1='0' y1='0' x2='0' y2='1'>
         <stop offset='0' stopColor='#5F5A52' />
         <stop offset='1' stopColor='#8E897F' />
       </linearGradient>
       <linearGradient id='n3-logo-top' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#FFB07C' />
-        <stop offset='0.55' stopColor='#FF8442' />
-        <stop offset='1' stopColor='#FF6E24' />
+        <stop offset='0' stopColor='var(--color-accent-bright)' />
+        <stop offset='0.55' stopColor='var(--color-primary)' />
+        <stop offset='1' stopColor='var(--color-primary)' />
       </linearGradient>
       <clipPath id='n3-mark-clip'>
         <SyntraLeaves fill='#000' />
@@ -711,7 +712,6 @@ const CoreDefs = () => {
 }
 
 // ───── assets/motionuikit/svg/syntra-core-object.tsx ─────
-const ORANGE2 = '#FF7A2F'
 
 /**
  * The core at rest: three ceramic slabs (base, mid, cap), each a rounded square laid in an isometric
@@ -746,8 +746,8 @@ const SyntraCoreObject = (props: SVGProps< SVGSVGElement>) => {
 
       {/* Light from the seam spills onto the tray and out along its own edge. */}
       <g className='n3-seam-pulse'>
-        <path d={topPath(MID, 4, CX, spillDy)} fill={ORANGE2} opacity='0.24' filter='url(#n3-blur-spill)' />
-        <path d={bodyPath(seam)} fill={ORANGE2} opacity='0.6' filter='url(#n3-blur-glow)' />
+        <path d={topPath(MID, 4, CX, spillDy)} fill={CORE_ACCENT} opacity='0.24' filter='url(#n3-blur-spill)' />
+        <path d={bodyPath(seam)} fill={CORE_ACCENT} opacity='0.6' filter='url(#n3-blur-glow)' />
       </g>
       <path d={bodyPath(seam)} fill='url(#n3-seam)' />
 
@@ -763,7 +763,7 @@ const SyntraCoreObject = (props: SVGProps< SVGSVGElement>) => {
       <FaceMark slab={MID} side='right' u={0.52} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
       <FaceMark slab={MID} side='right' u={0.68} v={0.42} w={22} h={4.5} fill='url(#n3-slot)' />
       <g className='n3-seam-pulse'>
-        <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={ORANGE2} glow />
+        <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={CORE_ACCENT} glow />
       </g>
 
       <Fastener slab={MID} x={0} y={-MID.half + 28} />
@@ -850,25 +850,19 @@ const SyntraDepthBackdrop = (props: SVGProps< SVGSVGElement>) => {
 const EASE = [0.22, 1, 0.36, 1] as const
 
 const COPY = {
-  eyebrow: 'The intelligent workflow platform',
-  headline: ['Build, automate', 'and scale your', 'workflows with'],
-  accentWord: 'AI.',
-  body: 'Connect your tools, automate repetitive work, and give your team a single intelligent system for everything that matters.',
-  primaryCta: 'Explore layers',
-  secondaryCta: 'Integration guide'
+  eyebrow: 'Websites for service businesses',
+  body: 'We design and build websites that explain your services, work well on phones, and make it easy to get in touch.',
+  primaryCta: 'Send an inquiry',
+  secondaryCta: 'Explore services'
 }
 
 const NAV_LINKS = [
-  { label: 'Product', href: '#top' },
+  { label: 'Home', href: '#top' },
   { label: 'How it works', href: '#how-it-works' },
   { label: 'Integration', href: '#integration' }
 ]
 
-const METRICS = [
-  { value: '10K+', label: 'Active teams', icon: 'users' },
-  { value: '4.9/5', label: 'Customer rating', icon: 'star' },
-  { value: '99.9%', label: 'Uptime', icon: 'shield' }
-] as const
+const STANDARDS = ['Look Premium', 'Convert Clearly', 'Load Fast', 'Launch Clean', 'Keep Improving'] as const
 
 const MOTION = {
   // Vertical drift of the core, in px of the 1000-unit artboard. Larger = more bob.
@@ -1034,7 +1028,6 @@ const cornerY = (i: number) => TARGET_TOPS[i] + PLATE_SLABS[i].depth / 2
 // ───── assets/motionuikit/svg/syntra-exploded-core.tsx ─────
 // Third-party Imports
 
-const ORANGE3 = '#FF7A2F'
 
 const clamp2 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -1108,7 +1101,7 @@ const PlateNumber = ({ slab, n, main = false }: PlateNumberProps) => {
       <text {...text} transform={`translate(0 0.9) ${plane}`} fill='#FFFFFF' opacity='0.95'>
         {label}
       </text>
-      <text {...text} transform={plane} fill={main ? '#FF8C4D' : '#CBC6BC'}>
+      <text {...text} transform={plane} fill={main ? 'var(--color-primary)' : '#CBC6BC'}>
         {label}
       </text>
     </g>
@@ -1125,10 +1118,10 @@ const AiEmphasis = ({ progress }: { progress: MotionValue< number> }) => {
 
   return (
     <g transform={`translate(${CX} ${MID.top}) matrix(${FACE_MATRIX.top} 0 0)`}>
-      <m.circle r='86' fill={ORANGE3} filter='url(#n3-blur-spill)' style={{ opacity: spill }} />
-      <m.circle r='56' fill='none' stroke={ORANGE3} strokeWidth='1.4' style={{ opacity: rim }} />
-      <m.circle r='38' fill='none' stroke={ORANGE3} strokeWidth='1' strokeDasharray='3 6' style={{ opacity: halo }} />
-      <m.circle r='9' fill={ORANGE3} style={{ opacity: rim }} />
+      <m.circle r='86' fill={CORE_ACCENT} filter='url(#n3-blur-spill)' style={{ opacity: spill }} />
+      <m.circle r='56' fill='none' stroke={CORE_ACCENT} strokeWidth='1.4' style={{ opacity: rim }} />
+      <m.circle r='38' fill='none' stroke={CORE_ACCENT} strokeWidth='1' strokeDasharray='3 6' style={{ opacity: halo }} />
+      <m.circle r='9' fill={CORE_ACCENT} style={{ opacity: rim }} />
     </g>
   )
 }
@@ -1178,10 +1171,10 @@ const SyntraExplodedCore = ({ progress, ...props }: SyntraExplodedCoreProps) => 
 
       <Plate index={AI_PLATE} progress={progress}>
         <g className='n3-seam-pulse'>
-          <path d={topPath(MID, 4, CX, BASE.top - MID.top)} fill={ORANGE3} opacity='0.24' filter='url(#n3-blur-spill)' />
-          <path d={bodyPath(seam)} fill={ORANGE3} opacity='0.6' filter='url(#n3-blur-glow)' />
+          <path d={topPath(MID, 4, CX, BASE.top - MID.top)} fill={CORE_ACCENT} opacity='0.24' filter='url(#n3-blur-spill)' />
+          <path d={bodyPath(seam)} fill={CORE_ACCENT} opacity='0.6' filter='url(#n3-blur-glow)' />
         </g>
-        <m.path d={bodyPath(seam)} fill={ORANGE3} filter='url(#n3-blur-glow)' style={{ opacity: strongGlow }} />
+        <m.path d={bodyPath(seam)} fill={CORE_ACCENT} filter='url(#n3-blur-glow)' style={{ opacity: strongGlow }} />
         <path d={bodyPath(seam)} fill='url(#n3-seam)' />
         <SlabBody slab={MID} />
         <SlabTop slab={MID} groove={11} />
@@ -1195,7 +1188,7 @@ const SyntraExplodedCore = ({ progress, ...props }: SyntraExplodedCoreProps) => 
         <FaceMark slab={MID} side='right' u={0.52} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
         <FaceMark slab={MID} side='right' u={0.68} v={0.42} w={22} h={4.5} fill='url(#n3-slot)' />
         <g className='n3-seam-pulse'>
-          <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={ORANGE3} glow />
+          <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={CORE_ACCENT} glow />
         </g>
         <Fastener slab={MID} x={0} y={-MID.half + 28} />
         <Fastener slab={MID} x={-MID.half + 28} y={0} />
@@ -1315,24 +1308,24 @@ const SyntraParticles = ({ half, animate, paused = false, ...props }: SyntraPart
           )}
         </clipPath>
         <linearGradient id='n3-crystal-body' x1='0.15' y1='0.1' x2='0.85' y2='0.95'>
-          <stop offset='0' stopColor='#FFE7D8' stopOpacity='0.9' />
-          <stop offset='0.5' stopColor='#FFA56E' stopOpacity='0.88' />
-          <stop offset='1' stopColor='#F2661F' stopOpacity='0.95' />
+          <stop offset='0' stopColor='var(--color-indigo-wash)' stopOpacity='0.9' />
+          <stop offset='0.5' stopColor='var(--color-accent-bright)' stopOpacity='0.88' />
+          <stop offset='1' stopColor='var(--color-accent)' stopOpacity='0.95' />
         </linearGradient>
         <radialGradient id='n3-crystal-refract' cx='0.6' cy='0.78' r='0.45'>
-          <stop offset='0' stopColor='#FFF4EC' stopOpacity='0.85' />
-          <stop offset='1' stopColor='#FFF4EC' stopOpacity='0' />
+          <stop offset='0' stopColor='var(--color-surface-lowest)' stopOpacity='0.85' />
+          <stop offset='1' stopColor='var(--color-surface-lowest)' stopOpacity='0' />
         </radialGradient>
         <linearGradient id='n3-crystal-rim' x1='0' y1='0' x2='0' y2='1'>
           <stop offset='0' stopColor='#FFFFFF' stopOpacity='0.95' />
-          <stop offset='1' stopColor='#C94F12' stopOpacity='0.55' />
+          <stop offset='1' stopColor='var(--color-primary)' stopOpacity='0.55' />
         </linearGradient>
         <radialGradient id='n3-crystal-halo' cx='0.5' cy='0.5' r='0.5'>
-          <stop offset='0.5' stopColor='#FF7A2F' stopOpacity='0.12' />
-          <stop offset='1' stopColor='#FF7A2F' stopOpacity='0' />
+          <stop offset='0.5' stopColor='var(--color-n3-accent)' stopOpacity='0.12' />
+          <stop offset='1' stopColor='var(--color-n3-accent)' stopOpacity='0' />
         </radialGradient>
         <filter id='n3-crystal-shadow' x='-80%' y='-80%' width='260%' height='260%'>
-          <feDropShadow dx='0' dy='2.5' stdDeviation='2.5' floodColor='#9A4A1E' floodOpacity='0.25' />
+          <feDropShadow dx='0' dy='2.5' stdDeviation='2.5' floodColor='var(--color-primary)' floodOpacity='0.25' />
         </filter>
       </defs>
 
@@ -2041,7 +2034,6 @@ const StageCards = ({ progress, open, hovered, onHover }: StageCardsProps) => {
 // ───── assets/motionuikit/svg/syntra-stage-connector.tsx ─────
 // Third-party Imports
 
-const ORANGE4 = '#FF7A2F'
 
 /**
  * plate: x of the plate's corner tip; card: x of the card's inner edge; y: the line's height.
@@ -2120,7 +2112,7 @@ const SyntraStageConnector = ({
         x2={nodeX}
         y1={y}
         y2={y}
-        stroke={ORANGE4}
+        stroke={CORE_ACCENT}
         strokeWidth='1.2'
         initial={false}
         animate={{ opacity: lit ? 0.9 : 0 }}
@@ -2131,13 +2123,13 @@ const SyntraStageConnector = ({
         cx={nodeX}
         cy={y}
         r={main ? 10 : 8}
-        fill={ORANGE4}
+        fill={CORE_ACCENT}
         initial={false}
         animate={{ opacity: lit || main ? 0.22 : 0.12 }}
         transition={{ duration: 0.25 }}
       />
-      <circle cx={nodeX} cy={y} r='3.6' fill={ORANGE4} />
-      <m.circle cx={beadX} cy={y} r='2.6' fill={ORANGE4} style={{ opacity: beadOpacity }} />
+      <circle cx={nodeX} cy={y} r='3.6' fill={CORE_ACCENT} />
+      <m.circle cx={beadX} cy={y} r='2.6' fill={CORE_ACCENT} style={{ opacity: beadOpacity }} />
     </m.svg>
   )
 }
@@ -2455,8 +2447,6 @@ const FlipLabel = ({ children, className }: { children: ReactNode; className?: s
 // ───── components/motionuikit/sections/syntra/hero-copy.tsx ─────
 // Third-party Imports
 
-const ICONS = { users: Users, star: Star, shield: ShieldCheck }
-
 /**
  * The rise is a CSS animation (n3-rise in index.css), so the copy plays in from the first paint
  * rather than after hydration.
@@ -2475,12 +2465,7 @@ const HeroCopy = () => {
       </p>
 
       <h1 id='n3-title' {...rise(0.18)} className='n3-rise n3-h1 text-(color:--color-n3-ink) mt-7 font-normal'>
-        {COPY.headline.map((line, i) => (
-          <span key={line} className='block'>
-            {line}
-            {i === COPY.headline.length - 1 && <span className='text-(color:--color-n3-accent)'> {COPY.accentWord}</span>}
-          </span>
-        ))}
+        A website that reflects <span className='text-primary'>the quality</span> of your business.
       </h1>
 
       <p {...rise(0.3)} className='n3-rise text-(color:--color-n3-grey) mt-7 max-w-[30rem] text-[17px] leading-[1.6] lg:text-[19px]'>
@@ -2488,51 +2473,40 @@ const HeroCopy = () => {
       </p>
 
       <div {...rise(0.4)} className='n3-rise mt-9 flex flex-wrap items-center gap-3'>
-        <a
-          href='#how-it-works'
-          className='n3-flip bg-(color:--color-n3-accent) focus-visible:outline-(color:--color-n3-ink) inline-flex h-13 items-center rounded-full px-7 text-[16px] font-medium text-(color:--color-n3-ink) focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14'
+        <Button
+          href='/contact'
+          prefetch={false}
+          analyticsLabel='Hero primary CTA'
+          analyticsLocation='syntra-demo'
+          className='n3-flip h-14 rounded-full px-7 text-[16px] font-medium'
         >
           <FlipLabel className='gap-2.5'>
             {COPY.primaryCta}
             <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
           </FlipLabel>
-        </a>
-        <a
-          href='#integration'
-          className='n3-flip border-(color:--color-n3-line) text-(color:--color-n3-ink) focus-visible:outline-(color:--color-n3-accent) inline-flex h-13 items-center rounded-full border bg-white/50 px-6 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14'
+        </Button>
+        <Button
+          href='/#services'
+          variant='tertiary'
+          analyticsLabel='Hero secondary CTA'
+          analyticsLocation='syntra-demo'
+          className='n3-flip h-14 rounded-full px-6 text-[16px]'
         >
           <FlipLabel className='gap-3'>
-            <span className='border-(color:--color-n3-ink) grid size-5 place-items-center rounded-full border'>
-              <Play className='size-2.5 fill-current' strokeWidth={0} aria-hidden />
-            </span>
             {COPY.secondaryCta}
           </FlipLabel>
-        </a>
+        </Button>
       </div>
 
-      <dl aria-label='Illustrative demo metrics' {...rise(0.58)} className='n3-rise mt-12 grid grid-cols-3 sm:flex sm:items-stretch lg:mt-20'>
-        {METRICS.map(({ value, label, icon }, i) => {
-          const Icon = ICONS[icon]
-
-          return (
-            <div
-              key={label}
-              className={cn(
-                'flex flex-col items-start gap-2 pr-3 sm:flex-row sm:items-center sm:gap-3 sm:pr-8',
-                i > 0 && 'border-(color:--color-n3-line) border-l pl-4 sm:pl-8'
-              )}
-            >
-              {/* 32px, centred on the two 20px lines beside it. */}
-              <Icon className='text-(color:--color-n3-ink) size-8 shrink-0' strokeWidth={1.25} aria-hidden />
-              <div>
-                <dd className='text-(color:--color-n3-ink) text-[14px] leading-5 font-medium'>{value}</dd>
-                <dt className='text-(color:--color-n3-grey) text-[13px] leading-5'>{label}</dt>
-              </div>
-            </div>
-          )
-        })}
-      </dl>
-      <p className='text-(color:--color-n3-grey) mt-4 text-xs'>Illustrative demo metrics · not live service results</p>
+      <p className='text-(color:--color-n3-grey) mt-2 max-w-[48ch] text-sm'>
+        After a successful submission, you’ll see a reference number.
+      </p>
+      <section {...rise(0.58)} aria-labelledby='n3-standards-title' className='n3-rise mt-10 lg:mt-14'>
+        <h2 id='n3-standards-title' className='font-(family-name:--font-n3-sans) text-sm font-semibold text-primary'>Our standard</h2>
+        <ol className='mt-3 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-sm font-medium'>
+          {STANDARDS.map(title => <li key={title}>{title}</li>)}
+        </ol>
+      </section>
     </div>
   )
 }
@@ -2636,7 +2610,7 @@ const HeroFloor = () => {
       <SyntraFloorGrid id='n3-floor-cell' className='n3-floor absolute inset-0' />
       <div ref={spotRef} style={{ width: SPOT, height: SPOT }} className='n3-floor-spot'>
         <div ref={litRef} className='n3-floor-lit'>
-          <SyntraFloorGrid id='n3-floor-cell-lit' stroke='#FF7A2F' strokeWidth={1} className='block size-full' />
+          <SyntraFloorGrid id='n3-floor-cell-lit' stroke='var(--color-n3-accent)' strokeWidth={1} className='block size-full' />
         </div>
       </div>
     </div>
@@ -2667,8 +2641,8 @@ const SyntraMark = (props: SVGProps< SVGSVGElement>) => {
     <svg viewBox='-27 -27 54 54' aria-hidden {...props}>
       <defs>
         <linearGradient id='n3-mark' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0' stopColor='#FF9A5C' />
-          <stop offset='1' stopColor='#FF7A2F' />
+          <stop offset='0' stopColor='var(--color-accent-bright)' />
+          <stop offset='1' stopColor='var(--color-n3-accent)' />
         </linearGradient>
       </defs>
       <SyntraLeaves fill='url(#n3-mark)' fades />
@@ -2735,9 +2709,9 @@ const Navbar = () => {
             aria-label='Primary'
             className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-24'
           >
-            <a href='#top' aria-label='syntra home' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
+            <a href='#top' aria-label='Chromapages home' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
               <SyntraMark className='size-9' />
-              <span className='text-[26px] font-medium tracking-[-0.04em]'>syntra</span>
+              <span className='text-[22px] font-medium tracking-[-0.04em] sm:text-[26px]'>Chromapages</span>
             </a>
 
             <ul className='hidden items-center gap-10 lg:flex'>
@@ -2754,15 +2728,18 @@ const Navbar = () => {
             </ul>
 
             <div className='flex items-center gap-2 sm:gap-4'>
-              <a
-                href='#how-it-works'
-                className='n3-flip bg-(color:--color-n3-ink) focus-visible:outline-(color:--color-n3-accent) hidden h-11 items-center rounded-full px-5 text-[15px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex sm:h-13 sm:px-6 sm:text-[16px]'
+              <Button
+                href='/contact'
+                prefetch={false}
+                analyticsLabel='Header inquiry CTA'
+                analyticsLocation='syntra-demo'
+                className='n3-flip hidden h-13 rounded-full px-6 text-[16px] sm:inline-flex'
               >
                 <FlipLabel className='gap-2'>
-                  Explore layers
+                  {COPY.primaryCta}
                   <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
                 </FlipLabel>
-              </a>
+              </Button>
               <button
                 type='button'
                 aria-label={open ? 'Close menu' : 'Open menu'}
