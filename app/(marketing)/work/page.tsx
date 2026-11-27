@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
-import Hero from '@/components/sections/hero'
 import ProjectCard from '@/components/cards/project-card'
 import CtaBlock from '@/components/sections/cta-block'
 import SectionHeading from '@/components/ui/section-heading'
@@ -44,14 +43,7 @@ export default async function WorkPage() {
 
   return (
     <>
-      <Hero
-        compact
-        eyebrow="Work"
-        title={projects.length ? "See the work behind the website." : "Looking for examples of our work?"}
-        description={projects.length ? "Explore the project context, the work completed, and the decisions behind it." : "Explore our services or tell us about the website you want to improve."}
-        primaryAction={{ label: 'Send an inquiry', href: '/contact' }}
-        secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
-      />
+      <h1 className="sr-only">Work</h1>
       <section className="cp-section border-t border-outline bg-bg pt-2">
         {projects.length > 0 && (
           <div className="cp-container">

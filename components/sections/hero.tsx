@@ -4,7 +4,6 @@ type HeroProps = {
   eyebrow?: string;
   title?: string;
   description?: string;
-  compact?: boolean;
   primaryAction?: { label: string; href: string };
   secondaryAction?: { label: string; href: string; variant?: "primary" | "secondary" | "tertiary" };
 };
@@ -15,22 +14,21 @@ export default function Hero({
   eyebrow = "Websites for service businesses",
   title,
   description = "Your business has moved forward. Your website should show it. Chromapages designs and builds websites that explain what you offer and make the next step clear.",
-  compact = false,
   primaryAction = inquiryAction,
   secondaryAction = { label: "View work", href: "/work" },
 }: HeroProps) {
   return (
-    <section className={`bg-bg cp-section${compact ? " py-8 sm:py-10 lg:py-12" : ""}`} aria-labelledby="hero-title">
+    <section className="bg-bg cp-section" aria-labelledby="hero-title">
       <div className="cp-container">
         <div className="max-w-3xl">
           {eyebrow && <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-primary">{eyebrow}</p>}
-          <h1 id="hero-title" className={`cp-heading-1 wrap-break-word font-extrabold${compact ? " text-[length:var(--text-section)] leading-tight" : ""}`}>
+          <h1 id="hero-title" className="cp-heading-1 wrap-break-word font-extrabold">
             {title ?? (
               <>A website that reflects the quality of your business.</>
             )}
           </h1>
-          <p className={`cp-intro ${compact ? "mt-4 text-base sm:text-lg" : "mt-6"}`}>{description}</p>
-          <div className={`flex flex-wrap items-center gap-3 ${compact ? "mt-5" : "mt-8"}`}>
+          <p className="cp-intro mt-6">{description}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button
               href={primaryAction.href}
               analyticsLabel="Hero primary CTA"
