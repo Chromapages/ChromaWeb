@@ -56,6 +56,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Adopted the Syntra navbar across marketing pages and the animated hero on Home. The no-index demo uses the same components; the stack describes Chromapages delivery stages without third-party logos.
 - Removed the standalone stage disclosure and pause button from Home. The stack still expands, with a static stage list when JavaScript is off.
 - Kept the Home illustration’s ambient motion looping while visible, without an idle timeout.
+- Trimmed the bottom spacing of the homepage hero.
 
 ---
 

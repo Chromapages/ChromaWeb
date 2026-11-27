@@ -83,6 +83,12 @@ const BLOCK_CSS = `
   min-height: calc(100dvh - var(--n3-nav-space));
 }
 
+@media (min-width: 1024px) {
+  .n3-hero-home {
+    min-height: calc(100dvh - var(--n3-nav-space) - 12px);
+  }
+}
+
 @media (max-width: 1023px) {
   .n3-hero {
     min-height: 0;
@@ -2026,9 +2032,12 @@ const Hero = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boole
   const motionOff = !enhanced || reduced || paused
 
   return (
-    <section id='top' aria-labelledby='n3-title' className='n3-hero relative isolate overflow-x-clip'>
+    <section id='top' aria-labelledby='n3-title' className={cn('n3-hero relative isolate overflow-x-clip', home && 'n3-hero-home')}>
       <HeroFloor motionOff={motionOff} />
-      <div className='n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 pb-12 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20'>
+      <div className={cn(
+        'n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
+        home ? 'pb-10 lg:pb-7' : 'pb-12 lg:pb-10'
+      )}>
         <HeroCopy home={home} hasApprovedWork={hasApprovedWork} />
         <div className='min-w-0'>
           <CoreVisual motionOff={motionOff} enhanced={enhanced} home={home} />
