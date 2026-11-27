@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Button from "@/components/ui/button";
 import StickyServicesStack from "@/components/ui/sticky-services-stack";
 import CtaBlock from "@/components/sections/cta-block";
 import { getServices } from "@/lib/sanity/fetch";
@@ -37,15 +36,6 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <header className="cp-container grid items-start gap-x-14 gap-y-4 py-9 sm:py-13 lg:grid-cols-[5fr_4fr_2fr] lg:py-16">
-        <h1 className="cp-heading-1 max-w-xl text-[length:var(--text-section)] leading-tight">Find the right help for your website.</h1>
-        <p className="cp-intro lg:pt-1">
-          For service providers who want their website to reflect their work and make the next step clear.
-        </p>
-        <Button href="/contact" variant="tertiary" analyticsLocation="services-intro" className="justify-self-start lg:justify-self-end">
-          Send an inquiry
-        </Button>
-      </header>
       <StickyServicesStack items={items} />
       <CtaBlock
         title="Not sure which service fits?"

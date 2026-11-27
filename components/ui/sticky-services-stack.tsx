@@ -84,7 +84,7 @@ function ServiceCard({ item, index, last, stacked, progress, layout }: {
           <motion.span aria-hidden="true" className={styles.index} style={stacked ? { y: numberY } : undefined}>{String(index + 1).padStart(2, "0")}</motion.span>
           {item.headline && <p className={styles.category}>{item.label}</p>}
           <div className={styles.story}>
-            <h3 id={`service-stack-${item.slug}`} className={styles.headline}>{item.headline ?? item.label}</h3>
+            <h2 id={`service-stack-${item.slug}`} className={styles.headline}>{item.headline ?? item.label}</h2>
             <ServicePreview slug={item.slug} />
             <p className={styles.summary}>{item.summary}</p>
             <Link href={`/services/${item.slug}`} prefetch={false} className="cp-text-link gap-2">
@@ -144,7 +144,7 @@ export default function StickyServicesStack({ items }: { items: readonly Service
 
   return (
     <section id="services" aria-labelledby="services-title" className={`cp-dark ${styles.stack}`} data-stacked={stacked || undefined}>
-      <h2 id="services-title" className="sr-only">Website services</h2>
+      <h1 id="services-title" className="sr-only">Website services</h1>
       {stacked && <div aria-hidden="true" className={styles.progress}><motion.div style={{ scaleX: bar }} /></div>}
       <ol ref={list} role="list" onFocusCapture={showFocusedLink}>
         {items.map((item, index) => <ServiceCard key={item.slug} item={item} index={index} last={index === items.length - 1} stacked={stacked} progress={progress} layout={layout} />)}

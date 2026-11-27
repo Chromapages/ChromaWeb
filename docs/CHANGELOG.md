@@ -62,6 +62,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Removed the Work deck intro and list toggle and reduced its top spacing. Project cards retain their reference labels, and the deck switches to the list automatically for keyboard navigation.
 - Removed the Work hero so the page opens directly on the projects.
 - Redesigned the Services catalog as a scroll-linked stack with numbered panels and service diagrams. The five canonical service links remain available when CMS data is partial.
+- Removed the Services intro so the page opens directly on the numbered panels.
 
 ---
 
