@@ -16,7 +16,15 @@ function subscribe(notify: () => void) {
   return () => query.removeEventListener("change", notify);
 }
 
-type ServiceStackItem = { slug: string; label: string; headline?: string; summary: string; fit?: string };
+export type ServiceStackItem = {
+  slug: string;
+  label: string;
+  headline?: string;
+  summary: string;
+  fit?: string;
+  deliverables?: readonly string[];
+  alternate?: { slug: string; label: string; question: string };
+};
 
 type Layout = { ends: number[]; height: number; stickyTop: number };
 
@@ -123,9 +131,22 @@ function ServiceCard({ item, index, last, stacked, progress, layout }: {
             <ServicePreview slug={item.slug} />
             <p className={styles.summary}>{item.summary}</p>
             {item.fit && <p className={styles.fit}><strong>Good fit if:</strong> {item.fit}</p>}
+            {item.deliverables && (
+              <ul aria-label="Example deliverables" role="list" className={styles.deliverables}>
+                {item.deliverables.map((deliverable) => <li key={deliverable}>{deliverable}</li>)}
+              </ul>
+            )}
             <Link href={`/services/${item.slug}`} prefetch={false} className="cp-text-link gap-2">
               Explore {item.label}<ArrowUpRight aria-hidden="true" size={16} />
             </Link>
+            {item.alternate && (
+              <p className={styles.alternate}>
+                {item.alternate.question}{" "}
+                <Link href={`/services/${item.alternate.slug}`} prefetch={false} className="cp-text-link">
+                  Explore {item.alternate.label}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
         {stacked && <motion.div aria-hidden="true" className={styles.dim} style={{ opacity: tint }} />}

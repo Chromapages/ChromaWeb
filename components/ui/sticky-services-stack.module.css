@@ -66,6 +66,36 @@
 .fit strong { color: var(--color-surface-lowest); font-weight: 600; }
 .story a { font-weight: 600; }
 
+.deliverables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+  max-width: 54ch;
+  margin-block: .75rem .25rem;
+  color: var(--color-muted-dark);
+  font-size: .875rem;
+}
+
+.deliverables li + li::before {
+  display: inline-block;
+  width: .2rem;
+  height: .2rem;
+  margin-inline-end: .65rem;
+  border-radius: 50%;
+  vertical-align: .2em;
+  background: currentColor;
+  content: "";
+}
+
+.alternate {
+  max-width: 62ch;
+  color: var(--color-muted-dark);
+  font-size: .875rem;
+  text-wrap: pretty;
+}
+
+.alternate a { color: inherit; }
+
 .preview {
   display: block;
   width: min(100%, 14.25rem);

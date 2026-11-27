@@ -409,13 +409,26 @@ test('Services keeps canonical destinations, merges published copy, and retains 
     ] },
   }).default;
   const html = renderToStaticMarkup(await Services());
-  assert.deepEqual([...html.matchAll(/href="\/services\/([^"]+)"/g)].map((match) => match[1]),
-    ['marketing-websites', 'landing-pages', 'ecommerce', 'web-apps', 'ongoing-support', 'advisory-audit']);
+  const panels = html.split("<article").slice(1);
+  const links = panels.map((panel) => [...panel.matchAll(/href="\/services\/([^"]+)"/g)].map((match) => match[1]));
+  assert.deepEqual(links, [
+    ['marketing-websites', 'ongoing-support'],
+    ['landing-pages', 'marketing-websites'],
+    ['ecommerce', 'landing-pages'],
+    ['web-apps', 'marketing-websites'],
+    ['ongoing-support', 'marketing-websites'],
+    ['advisory-audit'],
+  ]);
   assert.match(html, /Explore Landing Pages/);
   assert.match(html, /A published campaign summary/);
   assert.match(html, /Explore Advisory Audit/);
   assert.doesNotMatch(html, /Renamed in CMS/);
-  const panels = html.split("<article").slice(1);
+  for (const panel of panels.slice(0, 5)) {
+    const deliverables = panel.match(/aria-label="Example deliverables"[^>]*>(.*?)<\/ul>/)?.[1];
+    assert.equal((deliverables?.match(/<li>/g) ?? []).length, 3);
+  }
+  assert.match(panels[2], />Storefront<\/li><li>Product pages<\/li><li>Checkout</);
+  assert.doesNotMatch(panels[5], /Example deliverables/);
   assert.deepEqual(panels.map((panel) => panel.includes("Good fit if:")),
     [true, true, true, true, true, false]);
   assert.match(panels[1], /one audience.*one clear action/);
