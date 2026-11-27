@@ -58,12 +58,13 @@ has a local pause control and respects reduced motion.
 
 ## Work deck preview
 
-Open `/work-deck-demo` for the isolated, no-index preview. Its credited
-reference screenshots are not Chromapages projects. `/work` uses the deck for
-approved client projects with labelled screenshots and links to their internal
-case studies. Internal concepts and projects without usable media remain in
-the regular listing. The deck is a static list on small screens, in reduced
-motion, and without JavaScript.
+Open `/work-deck-demo` for the isolated, no-index preview. `/work` also shows
+those credited reference sites until the first approved client case study is
+available. They are labelled as examples, not Chromapages client work.
+Approved client projects with labelled screenshots use the deck and link to
+their internal case studies. Internal concepts and projects without usable
+media remain in the regular listing. The deck is a static list on small
+screens, in reduced motion, and without JavaScript.
 
 ## Learn More
 

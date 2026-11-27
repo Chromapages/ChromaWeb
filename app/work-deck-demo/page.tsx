@@ -2,19 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Header from '@/components/global/header'
 import Footer from '@/components/global/footer'
-import WorkProjectDeck, { type WorkDeckProject } from '@/components/ui/work-project-deck'
+import WorkProjectDeck from '@/components/ui/work-project-deck'
+import { referenceProjects } from '@/lib/work-deck-references'
 
 export const metadata: Metadata = {
   title: 'Work deck preview',
   description: 'An isolated preview of the scroll-stacking Work layout.',
   robots: { index: false, follow: false },
 }
-
-const referenceProjects: readonly WorkDeckProject[] = [
-  { title: 'Aakash Mehra', caption: 'aakashmehra.com', href: 'https://aakashmehra.com', image: { src: '/images/work-deck-preview/studio.webp', alt: 'Aakash Mehra’s studio homepage' } },
-  { title: 'Troose Tours', caption: 'troosetours.com', href: 'https://troosetours.com', image: { src: '/images/work-deck-preview/tours.webp', alt: 'Troose Tours homepage' } },
-  { title: 'Taj', caption: 'tajdining.jp', href: 'https://tajdining.jp', image: { src: '/images/work-deck-preview/restaurant.webp', alt: 'Taj restaurant homepage' } },
-]
 
 export default function WorkDeckDemo() {
   return (

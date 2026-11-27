@@ -399,14 +399,21 @@ const displayMocks = {
   '@/components/ui/button': ({ href, children }) => React.createElement('a', { href }, children),
 };
 
-test('empty Work listing intentionally offers no unavailable example links', async () => {
+test('Work labels temporary reference sites and removes them once approved client work is available', async () => {
+  let projects = [];
   const Work = loadTs('app/(marketing)/work/page.tsx', {
     './work-project-deck.module.css': {},
-    ...displayMocks, '@/lib/sanity/fetch': { getCaseStudies: async () => [] },
+    ...displayMocks, '@/lib/sanity/fetch': { getCaseStudies: async () => projects },
   }).default;
   const html = renderToStaticMarkup(await Work());
-  assert.match(html, /Case studies are not available here right now/);
+  assert.match(html, /reference sites, not Chromapages client work/);
+  assert.equal((html.match(/aria-label="Visit reference site:/g) ?? []).length, 3);
   assert.doesNotMatch(html, /href="\/work\//);
+
+  projects = [{ slug: 'client-website', title: 'Client website', proofClassification: 'clientProject' }];
+  const withClient = renderToStaticMarkup(await Work());
+  assert.match(withClient, /href="\/work\/client-website"/);
+  assert.doesNotMatch(withClient, /Website examples|Visit reference site:|work-deck-preview/);
 });
 
 test('Work stacks only eligible client screenshots and retains other case studies', async () => {

@@ -7,6 +7,7 @@ import SectionHeading from '@/components/ui/section-heading'
 import WorkProjectDeck, { type WorkDeckProject } from '@/components/ui/work-project-deck'
 import { getCaseStudies } from '@/lib/sanity/fetch'
 import { projectPreview } from '@/lib/sanity/project-preview'
+import { referenceProjects } from '@/lib/work-deck-references'
 import type { CaseStudy } from '@/types/sanity'
 
 const getWorkProjects = cache(getCaseStudies)
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: hasProjects ? 'Website projects' : 'Work',
     description: hasProjects
       ? 'Explore project context, the work completed, and the decisions behind Chromapages projects.'
-      : 'Case studies are not available here right now. Explore Chromapages services or send an inquiry about your website.',
+      : 'Browse credited website examples or send an inquiry about your own project.',
     alternates: { canonical: '/work' },
   }
 }
@@ -39,6 +40,7 @@ export default async function WorkPage() {
       image,
     })
   }
+  const showReferences = !projects.some((project) => project.proofClassification === 'clientProject')
 
   return (
     <>
@@ -50,29 +52,33 @@ export default async function WorkPage() {
         secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <section className="cp-section border-t border-outline bg-bg">
-        <div className="cp-container">
-          {projects.length ? (
+        {projects.length > 0 && (
+          <div className="cp-container">
             <SectionHeading title={deck.length ? 'Selected client projects' : 'Context, decisions, and work completed.'} />
-          ) : (
-            <SectionHeading eyebrow="Work" title="Case studies" />
-          )}
-        </div>
+          </div>
+        )}
         {deck.length > 0 && <WorkProjectDeck projects={deck} />}
-        <div className="cp-container">
-          {otherProjects.length > 0 && (
-            <>
-              {deck.length > 0 && <h2 className="cp-heading-2 mt-12">More projects</h2>}
-              <ul role="list" className="mt-8 list-none divide-y divide-outline border-y border-outline sm:mt-12">
-                {otherProjects.map((project) => (
-                  <li key={project.slug}>
-                    <ProjectCard project={project} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {!projects.length && <p role="status" className="mt-6 text-muted">Case studies are not available here right now.</p>}
-        </div>
+        {otherProjects.length > 0 && (
+          <div className="cp-container">
+            {deck.length > 0 && <h2 className="cp-heading-2 mt-12">More projects</h2>}
+            <ul role="list" className="mt-8 list-none divide-y divide-outline border-y border-outline sm:mt-12">
+              {otherProjects.map((project) => (
+                <li key={project.slug}>
+                  <ProjectCard project={project} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {showReferences && (
+          <>
+            <div className={`cp-container${projects.length ? ' mt-12' : ''}`}>
+              <SectionHeading title="Website examples" />
+              <p className="cp-intro mt-4">Temporary examples from Aakash Mehra’s Project Deck. These are reference sites, not Chromapages client work.</p>
+            </div>
+            <WorkProjectDeck projects={referenceProjects} sample />
+          </>
+        )}
       </section>
       <CtaBlock
         title="What needs to change on your website?"
