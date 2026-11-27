@@ -5,7 +5,6 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement, Re
 import { AnimatePresence, LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
 import type { MotionValue } from 'motion/react'
 import { ArrowRight, Cable, ChartNoAxesColumnIncreasing, CircleCheck, FilePen, Menu, MousePointer2, PanelsTopLeft, Route, TrendingUp, Workflow, X, Zap } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/button'
@@ -2676,15 +2675,8 @@ const Navbar = () => {
             aria-label='Primary'
             className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-24'
           >
-            <Link href='/' aria-label='Chromapages home' className='inline-flex min-h-11 shrink-0 items-center'>
-              <Image
-                src='/images/chromapages-primary-lockup-light.svg'
-                width={3300}
-                height={600}
-                alt=''
-                unoptimized
-                className='h-auto w-48 sm:w-56'
-              />
+            <Link href='/' aria-label='Chromapages home' className='inline-flex min-h-11 items-center font-display text-xl font-bold tracking-tight text-primary'>
+              <span><span className='text-accent'>Chroma</span>pages</span>
             </Link>
 
             <ul className='hidden items-center gap-6 lg:flex xl:gap-9'>

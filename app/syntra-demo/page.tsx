@@ -23,7 +23,7 @@ export default function Demo() {
           <li>Reduced motion disables decorative animation and hover activation; clicking or pressing Enter still reveals the layers.</li>
           <li>Dependencies: motion and lucide-react. The cn utility comes from @/lib/utils.</li>
           <li>Onest is served locally from /fonts/onest under the included SIL Open Font License. No external font request or CSP change is required.</li>
-          <li>Use one hero per page. The header uses the site’s navigation and the official Chromapages logo; hero copy and action labels are configured in the demo component.</li>
+          <li>Use one hero per page. The header uses the site’s navigation and wordmark; hero copy and action labels are configured in the demo component.</li>
         </ul>
         <Link href="/" className="cp-text-link mt-8">Return to Chromapages</Link>
       </section>
