@@ -1,6 +1,5 @@
 @media (64rem <= width < 80rem) {
   .page :global(#request-form) {
-    --cp-gutter: 32px;
     padding-block: 32px;
   }
 
@@ -30,5 +29,38 @@
   }
   .page fieldset > :global(.grid) {
     gap: 16px;
+  }
+}
+
+@media (80rem <= width < 96rem) {
+  .page :global(#request-form) {
+    padding-block: 40px;
+  }
+  .page :global(.cp-grid) {
+    column-gap: 48px;
+  }
+  .page h1 {
+    font-size: 48px;
+  }
+  .page :global(.rounded-structural) {
+    padding: 28px;
+  }
+  .page :global(.cp-grid) > div > ul {
+    margin-top: 24px;
+  }
+  .page aside li {
+    padding-block: 14px;
+  }
+  .page aside li:first-child {
+    padding-top: 0;
+  }
+  .page aside li:last-child {
+    padding-bottom: 0;
+  }
+  .page form > :not(:last-child) {
+    margin-block-end: 18px;
+  }
+  .page fieldset > :global(.grid) {
+    gap: 18px;
   }
 }

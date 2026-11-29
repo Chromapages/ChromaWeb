@@ -75,7 +75,6 @@ const BLOCK_CSS = `
 
 /* ---------- One alignment system: the nav and the hero share it ---------- */
 .n3-root {
-  --n3-gutter: 20px;
   --n3-nav-space: calc(6rem + 1px);
 }
 
@@ -86,23 +85,6 @@ const BLOCK_CSS = `
 
 .n3-root [id] {
   scroll-margin-top: 110px;
-}
-
-@media (min-width: 640px) {
-  .n3-root {
-    --n3-gutter: 32px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .n3-root {
-    --n3-gutter: 56px;
-  }
-}
-
-.n3-frame {
-  padding-left: var(--n3-gutter);
-  padding-right: var(--n3-gutter);
 }
 
 /* dvh, not vh: on mobile 100vh is the large viewport and would overflow under the URL bar. */
@@ -131,7 +113,6 @@ const BLOCK_CSS = `
 
 @media (64rem <= width < 80rem) {
   .n3-hero-home {
-    --n3-gutter: 32px;
     --n3-nav-space: calc(var(--nav-height, 5rem) + 1px);
   }
 
@@ -155,6 +136,31 @@ const BLOCK_CSS = `
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     column-gap: 12px;
+  }
+}
+
+@media (80rem <= width < 96rem) {
+  .n3-hero-home {
+    --n3-nav-space: calc(var(--nav-height, 5rem) + 1px);
+  }
+
+  .n3-hero-home > .n3-frame {
+    gap: 48px;
+    padding-block: 28px;
+  }
+
+  .n3-hero-home .n3-h1 {
+    margin-top: 20px;
+    font-size: clamp(3.25rem, 3.8vw, 3.75rem);
+  }
+
+  .n3-hero-home .n3-intro { margin-top: 20px; }
+  .n3-hero-home .n3-actions { margin-top: 28px; }
+  .n3-hero-home .n3-standards { margin-top: 28px; }
+  .n3-hero-home .n3-standards ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 16px;
   }
 }
 
@@ -2861,7 +2867,7 @@ const Hero = ({
       <HeroFloor motionOff={motionOff} />
       <div
         className={cn(
-          'n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
+          'n3-frame cp-container grid items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
           home ? 'pb-8 lg:pb-4' : 'pb-12 lg:pb-10'
         )}
       >

@@ -181,7 +181,7 @@ export default function WorkProjectDeck({
       >
         <ol
           role="list"
-          className={styles.stage}
+          className={`cp-container ${styles.stage}`}
           onFocusCapture={showFocusedLink}
         >
           {projects.map((project, index) => (

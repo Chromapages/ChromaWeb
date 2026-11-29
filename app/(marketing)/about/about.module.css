@@ -40,3 +40,39 @@
     grid-column: span 9;
   }
 }
+
+@media (80rem <= width < 96rem) {
+  .page > :global(.cp-section) {
+    padding-block: 48px;
+  }
+  .page :global(#hero-title) {
+    max-width: 26ch;
+  }
+  .page :global(#hero-title + p) {
+    margin-top: 20px;
+  }
+  .page :global(#hero-title + p + div) {
+    margin-top: 24px;
+  }
+  .studio :global(.cp-grid) {
+    column-gap: 40px;
+  }
+  .studio article {
+    padding-top: 24px;
+  }
+  .studio h2 {
+    font-size: 36px;
+  }
+  .page > section > :global(.cp-container) > ul {
+    margin-top: 28px;
+  }
+  .page > section > :global(.cp-container) > ul > li {
+    padding-block: 18px;
+  }
+  .page > section > :global(.cp-container) > ul > li > h3 {
+    grid-column: span 3;
+  }
+  .page > section > :global(.cp-container) > ul > li > p {
+    grid-column: span 9;
+  }
+}

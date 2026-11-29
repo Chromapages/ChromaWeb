@@ -27,7 +27,7 @@ Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px
 - Montserrat variable (400–900) for headings and display; Inter variable (100–900) for body, navigation, and controls. Both Latin fonts are local, use `font-display: swap`, and have system fallbacks.
 - Hero heading: `clamp(2.5rem, 4.25vw, 4rem)` with .98 line height and −.04em tracking. Section heading: `clamp(2rem, 3.4vw, 3rem)` with 1.02 line height. Balance headings; allow natural wraps.
 - Body: 16px / 1.6. Intro: 18–20px / 1.55, up to 68ch. Preserve readable copy rather than shrinking text to fit.
-- Content width max 1280px. Use a 4/8/12-column grid at the base, 640px, and 1024px breakpoints. Gutter/gap: 20/16px, 32/24px, 48/24px, then 80/32px at 1440px. Use shared `cp-section` and `cp-major` spacing.
+- Header, homepage hero, page sections, work deck stage, and footer share a centered content width capped at 1328px. Horizontal gutters: 20px below 640px, 32px from 640–1279px, and 56px from 1280px upward; wider viewports add equal outer margins after the cap. Keep the privacy-policy reading column narrower. Use a 4/8/12-column grid at the base, 640px, and 1024px breakpoints, with 16/24px gaps and 32px gaps at 1440px; the 1280–1535px laptop refinement uses 28px gaps. Use shared `cp-section` and `cp-major` spacing.
 
 ## Component foundation
 

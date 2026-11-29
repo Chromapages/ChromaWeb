@@ -116,7 +116,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
       />
 
       <section className="cp-section border-outline bg-bg border-t">
-        <div className="cp-container cp-grid items-start gap-y-8">
+        <div className="cp-container cp-grid items-start gap-y-8 text-pretty">
           <article className="col-span-full min-w-0 lg:col-span-8">
             {guidance ? (
               <>
@@ -124,7 +124,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
                   title="When this is a good fit"
                   className="mb-6"
                 />
-                <ul className="text-muted list-disc space-y-3 ps-5">
+                <ul className="text-muted max-w-prose list-disc space-y-3 ps-5">
                   {guidance.fit.map((item) => (
                     <li key={item}>{item}</li>
                   ))}

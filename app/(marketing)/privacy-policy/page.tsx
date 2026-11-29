@@ -4,6 +4,7 @@ import BreadcrumbNav from '@/components/ui/breadcrumb-nav'
 import CtaBlock from '@/components/sections/cta-block'
 import { Badge } from '@/components/ui/badge'
 import { site } from '@/lib/site'
+import styles from './privacy-policy.module.css'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <>
+    <div className={styles.page}>
       <section className="cp-section bg-surface-lowest">
         <div className="cp-container max-w-[68ch]">
           <BreadcrumbNav
@@ -92,6 +93,6 @@ export default function PrivacyPolicyPage() {
         primaryLabel="Contact"
         primaryHref="/contact"
       />
-    </>
+    </div>
   )
 }

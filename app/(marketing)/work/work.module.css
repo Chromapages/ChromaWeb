@@ -1,3 +1,9 @@
+@media (80rem <= width < 96rem) {
+  .page > section:first-of-type {
+    padding-bottom: 48px;
+  }
+}
+
 @media (width < 40rem) {
   .page > :global(.cp-section) {
     padding-bottom: 40px;

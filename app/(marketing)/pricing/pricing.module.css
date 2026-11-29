@@ -1,3 +1,8 @@
+.page :global(a),
+.page :global(summary) {
+  scroll-margin-block-end: 0.5rem;
+}
+
 @media (64rem <= width < 80rem) {
   .page {
     --cp-gutter: 32px;
@@ -28,5 +33,35 @@
   }
   .faq details > p {
     padding-bottom: 16px;
+  }
+}
+
+@media (80rem <= width < 96rem) {
+  .page > :global(.cp-section) {
+    padding-block: 48px;
+  }
+  .page :global(#hero-title) {
+    max-width: 24ch;
+  }
+  .page :global(#hero-title + p) {
+    margin-top: 20px;
+  }
+  .page :global(#hero-title + p + div) {
+    margin-top: 24px;
+  }
+  .faq > :global(.cp-container) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .faq > :global(.cp-container) > div + div {
+    margin-top: 0;
+  }
+  .faq summary {
+    padding-block: 18px;
+  }
+  .faq details > p {
+    padding-bottom: 18px;
   }
 }

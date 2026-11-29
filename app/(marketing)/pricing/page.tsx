@@ -19,7 +19,7 @@ const pricingFaq = [
   {
     question: 'How do I send a pricing question?',
     answer:
-      'Use the inquiry form on the contact page. You can select Question if you do not have a project brief to submit.',
+      'Use the inquiry form on the contact page. You can select General question if you do not have a project brief to submit.',
   },
 ]
 

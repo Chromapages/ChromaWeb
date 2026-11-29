@@ -1,4 +1,5 @@
-.header, .header + main {
+.header,
+.header + main {
   --nav-height: 4.5rem;
 }
 
@@ -12,12 +13,12 @@
 
 .frame {
   min-height: var(--nav-height);
-  padding-inline: 20px;
 }
 
 .menu {
   max-height: calc(100dvh - var(--nav-height) - 1px);
   overflow: auto;
+  scroll-padding-block: 4px;
 }
 
 .disclosure[open] .menuIcon,
@@ -34,7 +35,9 @@
   scroll-margin-top: calc(var(--nav-height) + 1rem);
 }
 
-@supports ((backdrop-filter: blur(14px)) or (-webkit-backdrop-filter: blur(14px))) {
+@supports (
+  (backdrop-filter: blur(14px)) or (-webkit-backdrop-filter: blur(14px))
+) {
   @media not (prefers-reduced-transparency: reduce) {
     .header {
       background: color-mix(in srgb, var(--color-bg) 85%, transparent);
@@ -44,18 +47,42 @@
   }
 }
 
-@media (min-width: 40rem) {
-  .frame { padding-inline: 32px; }
-}
-
 @media (min-width: 64rem) {
-  .header, .header + main { --nav-height: 6rem; }
-  .frame { padding-inline: 56px; }
+  .header,
+  .header + main {
+    --nav-height: 6rem;
+  }
 }
 
 @media (64rem <= width < 80rem) {
-  .header, .header + main { --nav-height: 5rem; }
-  .frame { padding-inline: 32px; }
-  .desktopLinks { column-gap: 1rem; flex-wrap: nowrap; }
-  .inquiry { height: 3rem; padding-inline: 1rem; font-size: .875rem; }
+  .header,
+  .header + main {
+    --nav-height: 5rem;
+  }
+  .desktopLinks {
+    column-gap: 1rem;
+    flex-wrap: nowrap;
+  }
+  .inquiry {
+    height: 3rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (80rem <= width < 96rem) {
+  .header,
+  .header ~ :is(main, footer) {
+    --nav-height: 5rem;
+    --cp-gap: 28px;
+    --cp-section-space: 56px;
+    --cp-major-space: 80px;
+    --text-hero: clamp(2.75rem, 3.6vw, 3.375rem);
+    --text-section: clamp(2rem, 2.75vw, 2.5rem);
+  }
+  .inquiry {
+    height: 3rem;
+    padding-inline: 1.25rem;
+    font-size: 0.9375rem;
+  }
 }

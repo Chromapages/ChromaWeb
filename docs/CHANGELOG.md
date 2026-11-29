@@ -104,6 +104,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Refined Services below 640px with compact panel numbering, diagrams and spacing, balanced mobile headings, and a full-width closing inquiry action while preserving all service guidance, links, and static mobile scrolling.
 - Refined Work below 640px with flush card image corners, stepped 16px project titles, compact card and section spacing that keeps two cards visible at 320×568, and a full-width closing inquiry action while preserving reference labels, case-study states, and desktop deck motion.
 - Refined Process below 640px with balanced mobile headings, full-width hero and inquiry actions that fit within 320×568, collapsed duplicate section spacing around the divider, and tighter question rows while preserving copy and tablet/laptop layouts.
+- Optimized all pages for large-screen laptops (1280–1535px, including 1440×900) with an 80px navbar, 56px navbar-aligned container gutters, compact section and heading rhythm, viewport-fit homepage bands, side-by-side Services diagrams, unobscured Work deck labels, two-column Pricing FAQs, fold-visible About studio/founder copy, and single-screen Contact and secondary routes while preserving mobile, 1024×768, and wide-desktop layouts.
 
 ---
 

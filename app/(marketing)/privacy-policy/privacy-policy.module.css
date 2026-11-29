@@ -1,0 +1,14 @@
+@media (80rem <= width < 96rem) {
+  .page header {
+    margin-top: 28px;
+  }
+  .page article {
+    margin-top: 24px;
+  }
+  .page article > * + * {
+    margin-top: 24px;
+  }
+  .page article h2 {
+    font-size: 28px;
+  }
+}

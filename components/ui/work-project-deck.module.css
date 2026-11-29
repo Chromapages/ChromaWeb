@@ -5,9 +5,6 @@
 
 .stage {
   display: grid;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding-inline: var(--cp-gutter, 20px);
   gap: 2rem;
   list-style: none;
 }
@@ -143,9 +140,8 @@
   }
 }
 
-@media (64rem <= width < 80rem) {
+@media (64rem <= width < 96rem) {
   .deck {
-    --cp-gutter: 32px;
     margin-top: 1rem;
   }
   .stage {

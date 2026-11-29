@@ -38,6 +38,34 @@
   }
 }
 
+@media (80rem <= width < 96rem) {
+  .page > :global(.cp-section) {
+    padding-block: 48px;
+  }
+  .page > :global(#process) {
+    padding-top: 0;
+  }
+  .page :global(#hero-title) {
+    max-width: 24ch;
+  }
+  .page :global(#hero-title + p) {
+    margin-top: 20px;
+  }
+  .page :global(#hero-title + p + div) {
+    margin-top: 24px;
+  }
+  .page :global(#process .cp-grid) {
+    padding-top: 32px;
+  }
+  .page :global(#process li) {
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+    padding-block: 16px;
+  }
+  .page :global(#process li:first-child) {
+    padding-top: 0;
+  }
+}
+
 @media (width < 40rem) {
   .page > section:first-of-type {
     padding-block: 24px 32px;

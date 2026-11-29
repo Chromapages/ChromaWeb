@@ -1,7 +1,4 @@
 @media (64rem <= width < 80rem) {
-  .page {
-    --cp-gutter: 32px;
-  }
   .page > :global(.cp-section) {
     padding-block: 40px;
   }
@@ -107,10 +104,79 @@
   }
 }
 
-@media (width < 40rem) {
-  .page {
-    --cp-gutter: 20px;
+@media (80rem <= width < 96rem) {
+  .page > :global(#services) {
+    padding-block: 48px;
   }
+  .page :global(.mff-header) {
+    gap: 40px;
+    margin-bottom: 24px;
+  }
+  .page :global(.mff-header-content) {
+    gap: 14px;
+    padding-top: 4px;
+  }
+  .page :global(.mff-grid) {
+    gap: 20px;
+  }
+  .page :global(.mff-card) {
+    padding: 22px 22px 18px;
+  }
+  .page :global(.mff-card-header) {
+    min-height: 116px;
+  }
+  .page :global(.mff-card-visual) {
+    min-height: 224px;
+  }
+  .page :global(.mff-example-label) {
+    margin-bottom: 14px;
+  }
+
+  .page :global(#compare) > :global(.cp-container) {
+    gap: 40px;
+  }
+  .page :global(#compare) > :global(.cp-container) > div {
+    gap: 18px;
+  }
+  .page :global(#compare) ul > li {
+    padding: 14px;
+  }
+
+  .page :global(#process) > :global(.cp-container) {
+    row-gap: 28px;
+  }
+  .page :global(#process) :global(.cp-intro) {
+    margin-top: 20px;
+  }
+  .page :global(#process) > :global(.cp-container) > div:last-child {
+    display: contents;
+  }
+  .page :global(#process) ol {
+    grid-column: span 8;
+    gap: 24px 28px;
+  }
+  .page :global(#process) ol + div {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .page :global(#process) dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .page :global(#process) dl > div {
+    margin-block: 0;
+  }
+
+  .page :global(#cta-title) + p {
+    margin-top: 20px;
+  }
+  .page :global(#cta-title) ~ a {
+    margin-top: 28px;
+  }
+}
+
+@media (width < 40rem) {
   .page > :global(.cp-section) {
     padding-block: 40px;
   }
