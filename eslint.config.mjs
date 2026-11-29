@@ -15,12 +15,17 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "**/._*",
     "claude-bridge-sandbox/**",
-    "workers/**",
+    "workers/**/.wrangler/**",
   ]),
   eslintConfigPrettier,
   {
     files: ["tests/**/*.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
+    files: ["workers/intake-worker/src/worker.js"],
+    // Cloudflare module Workers export a handler object, not a React component.
+    rules: { "import/no-anonymous-default-export": ["warn", { allowObject: true }] },
   },
 ]);
 

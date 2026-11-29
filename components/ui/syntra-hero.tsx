@@ -1,13 +1,40 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, Ref, SVGProps } from 'react'
-import { LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useSpring, useTransform } from 'motion/react'
+import type {
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  Ref,
+  SVGProps,
+} from 'react'
+import {
+  LazyMotion,
+  animate,
+  domAnimation,
+  m,
+  useInView,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'motion/react'
 import type { MotionValue } from 'motion/react'
-import { ArrowRight, ChartNoAxesColumnIncreasing, ChevronDown, CircleCheck, FilePen, MousePointer2, PanelsTopLeft, Route, TrendingUp, Zap } from 'lucide-react'
+import {
+  ArrowRight,
+  ChartNoAxesColumnIncreasing,
+  ChevronDown,
+  CircleCheck,
+  FilePen,
+  MousePointer2,
+  PanelsTopLeft,
+  Route,
+  TrendingUp,
+  Zap,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/button'
 import FlipLabel from '@/components/ui/flip-label'
+import { Badge } from '@/components/ui/badge'
 import { services } from '@/lib/site'
 
 // Block stylesheet (was components/motionuikit/sections/syntra/index.css). Inlined because a published component is a single file.
@@ -100,6 +127,35 @@ const BLOCK_CSS = `
   font-size: clamp(2.5rem, 1.1rem + 3.6vw, 4.35rem);
   line-height: 1.06;
   letter-spacing: -0.035em;
+}
+
+@media (64rem <= width < 80rem) {
+  .n3-hero-home {
+    --n3-gutter: 32px;
+    --n3-nav-space: calc(var(--nav-height, 5rem) + 1px);
+  }
+
+  .n3-hero-home > .n3-frame {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    padding-block: 24px;
+  }
+
+  .n3-hero-home .n3-h1 {
+    margin-top: 20px;
+    font-size: clamp(3rem, 4.6875vw, 3.5rem);
+  }
+
+  .n3-hero-home .n3-intro { margin-top: 20px; font-size: 18px; }
+  .n3-hero-home .n3-actions { margin-top: 24px; }
+  .n3-hero-home .n3-actions > .n3-flip { height: 48px; padding-inline: 20px; }
+  .n3-hero-home .n3-actions > .n3-service-flip { padding-inline: 8px; }
+  .n3-hero-home .n3-standards { margin-top: 24px; }
+  .n3-hero-home .n3-standards ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 12px;
+  }
 }
 
 /* ---------- Background: brand canvas, one soft light behind the visual ---------- */
@@ -320,7 +376,12 @@ type SlabType = {
 // Stack, bottom to top. Each slab sits `gap` above the one below it; the gap is where the light lives.
 const BASE: SlabType = { half: 168, radius: 40, top: 475, depth: 34 }
 const SEAM_GAP = 9
-const MID: SlabType = { half: 151, radius: 36, top: BASE.top - SEAM_GAP - 28, depth: 28 }
+const MID: SlabType = {
+  half: 151,
+  radius: 36,
+  top: BASE.top - SEAM_GAP - 28,
+  depth: 28,
+}
 const CAP: SlabType = { half: 101, radius: 28, top: MID.top - 14, depth: 14 }
 
 type Point = [number, number]
@@ -341,7 +402,7 @@ const footprint = (half: number, radius: number, steps = 14): Point[] => {
     [c, c, 0],
     [-c, c, 90],
     [-c, -c, 180],
-    [c, -c, 270]
+    [c, -c, 270],
   ]
 
   const pts: Point[] = []
@@ -357,25 +418,33 @@ const footprint = (half: number, radius: number, steps = 14): Point[] => {
   return pts
 }
 
-const toPath = (pts: Point[]) => `M${pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`
+const toPath = (pts: Point[]) =>
+  `M${pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`
 
 const topPath = (slab: SlabType, inset = 0, cx = CX, dy = 0) => {
   const half = slab.half - inset
   const radius = Math.max(slab.radius - inset, 1)
 
-  return toPath(footprint(half, radius).map(([x, y]) => project(x, y, cx, slab.top + dy)))
+  return toPath(
+    footprint(half, radius).map(([x, y]) => project(x, y, cx, slab.top + dy))
+  )
 }
 
 // A vertically extruded convex shape is the convex hull of its top and bottom outlines.
 const hull = (points: Point[]): Point[] => {
   const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const cross = (o: Point, a: Point, b: Point) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
   const build = (list: Point[]) => {
     const out: Point[] = []
 
     for (const p of list) {
-      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop()
+      while (
+        out.length >= 2 &&
+        cross(out[out.length - 2], out[out.length - 1], p) <= 0
+      )
+        out.pop()
       out.push(p)
     }
 
@@ -392,13 +461,20 @@ const bodyPath = (slab: SlabType, inset = 0) => {
   const radius = Math.max(slab.radius - inset, 1)
   const outline = footprint(half, radius)
   const upper = outline.map(([x, y]) => project(x, y, CX, slab.top))
-  const lower = outline.map(([x, y]) => project(x, y, CX, slab.top + slab.depth))
+  const lower = outline.map(([x, y]) =>
+    project(x, y, CX, slab.top + slab.depth)
+  )
 
   return toPath(hull([...upper, ...lower]))
 }
 
 // A point on one of the two visible side faces. u runs along the face, v down its thickness.
-const facePoint = (slab: SlabType, side: 'left' | 'right', u: number, v: number): Point => {
+const facePoint = (
+  slab: SlabType,
+  side: 'left' | 'right',
+  u: number,
+  v: number
+): Point => {
   const { half, top, depth } = slab
 
   if (side === 'left') {
@@ -416,13 +492,16 @@ const facePoint = (slab: SlabType, side: 'left' | 'right', u: number, v: number)
 const FACE_MATRIX = {
   left: `${ISO_X} ${ISO_Y} 0 1`,
   right: `${ISO_X} ${-ISO_Y} 0 1`,
-  top: `${ISO_X} ${ISO_Y} ${-ISO_X} ${ISO_Y}`
+  top: `${ISO_X} ${ISO_Y} ${-ISO_X} ${ISO_Y}`,
 }
 
 const ringPoint = (rx: number, angleDeg: number): Point => {
   const a = (angleDeg * Math.PI) / 180
 
-  return [round(CX + rx * Math.cos(a)), round(CY + rx * RING_FLATTEN * Math.sin(a))]
+  return [
+    round(CX + rx * Math.cos(a)),
+    round(CY + rx * RING_FLATTEN * Math.sin(a)),
+  ]
 }
 
 const ringPath = (rx: number) => {
@@ -433,12 +512,25 @@ const ringPath = (rx: number) => {
 
 // Balanced Chroma Register master: 88-unit corner radius, 104-unit frame,
 // with the second frame rotated around the center of the 1000-unit artboard.
-const REGISTER_FRAME = 'M268 180H668a52 52 0 0 1 0 104H284v384a52 52 0 0 1-104 0V268a88 88 0 0 1 88-88Z'
+const REGISTER_FRAME =
+  'M268 180H668a52 52 0 0 1 0 104H284v384a52 52 0 0 1-104 0V268a88 88 0 0 1 88-88Z'
 
-const ChromapagesRegister = ({ indigo, teal = indigo, stroke }: { indigo: string; teal?: string; stroke?: string }) => (
-  <g transform='scale(0.084375) translate(-500 -500)' stroke={stroke} strokeWidth='6'>
+const ChromapagesRegister = ({
+  indigo,
+  teal = indigo,
+  stroke,
+}: {
+  indigo: string
+  teal?: string
+  stroke?: string
+}) => (
+  <g
+    transform="scale(0.084375) translate(-500 -500)"
+    stroke={stroke}
+    strokeWidth="6"
+  >
     <path d={REGISTER_FRAME} fill={indigo} />
-    <path d={REGISTER_FRAME} transform='rotate(180 500 500)' fill={teal} />
+    <path d={REGISTER_FRAME} transform="rotate(180 500 500)" fill={teal} />
   </g>
 )
 
@@ -451,7 +543,12 @@ const ChromapagesRegister = ({ indigo, teal = indigo, stroke }: { indigo: string
 
 const CORE_ACCENT = 'var(--color-n3-accent)'
 
-type FaceProps = { slab: SlabType; side: 'left' | 'right'; u: number; v: number }
+type FaceProps = {
+  slab: SlabType
+  side: 'left' | 'right'
+  u: number
+  v: number
+}
 
 const FaceMark = ({
   slab,
@@ -461,13 +558,15 @@ const FaceMark = ({
   w,
   h,
   fill,
-  glow
+  glow,
 }: FaceProps & { w: number; h: number; fill: string; glow?: boolean }) => {
   // Vars
   const [x, y] = facePoint(slab, side, u, v)
 
   return (
-    <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) matrix(${FACE_MATRIX[side]} 0 0)`}>
+    <g
+      transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) matrix(${FACE_MATRIX[side]} 0 0)`}
+    >
       {glow && (
         <rect
           x={-w / 2 - 2}
@@ -476,8 +575,8 @@ const FaceMark = ({
           height={h + 6}
           rx={h}
           fill={fill}
-          filter='url(#n3-blur-sm)'
-          opacity='0.75'
+          filter="url(#n3-blur-sm)"
+          opacity="0.75"
         />
       )}
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill={fill} />
@@ -494,12 +593,28 @@ type PanelLineProps = {
 }
 
 // A thin panel line running along a side face.
-const PanelLine = ({ slab, side, v, from = 0.14, to = 0.86 }: PanelLineProps) => {
+const PanelLine = ({
+  slab,
+  side,
+  v,
+  from = 0.14,
+  to = 0.86,
+}: PanelLineProps) => {
   // Vars
   const [x1, y1] = facePoint(slab, side, from, v)
   const [x2, y2] = facePoint(slab, side, to, v)
 
-  return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke='#A7A298' strokeWidth='0.9' opacity='0.55' />
+  return (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      stroke="#A7A298"
+      strokeWidth="0.9"
+      opacity="0.55"
+    />
+  )
 }
 
 type FastenerProps = { slab: SlabType; x: number; y: number }
@@ -510,8 +625,10 @@ const Fastener = ({ slab, x, y }: FastenerProps) => {
   const [px, py] = project(x, y, CX, slab.top)
 
   return (
-    <g transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) matrix(${FACE_MATRIX.top} 0 0)`}>
-      <circle r='6.5' fill='url(#n3-hole)' stroke='#C9C5BB' strokeWidth='1' />
+    <g
+      transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) matrix(${FACE_MATRIX.top} 0 0)`}
+    >
+      <circle r="6.5" fill="url(#n3-hole)" stroke="#C9C5BB" strokeWidth="1" />
     </g>
   )
 }
@@ -519,9 +636,15 @@ const Fastener = ({ slab, x, y }: FastenerProps) => {
 const SlabBody = ({ slab }: { slab: SlabType }) => {
   return (
     <g>
-      <path d={bodyPath(slab)} fill='url(#n3-side)' />
-      <path d={bodyPath(slab)} fill='url(#n3-side-shade)' />
-      <path d={bodyPath(slab)} fill='none' stroke='#CFCBC1' strokeWidth='1' opacity='0.85' />
+      <path d={bodyPath(slab)} fill="url(#n3-side)" />
+      <path d={bodyPath(slab)} fill="url(#n3-side-shade)" />
+      <path
+        d={bodyPath(slab)}
+        fill="none"
+        stroke="#CFCBC1"
+        strokeWidth="1"
+        opacity="0.85"
+      />
     </g>
   )
 }
@@ -529,15 +652,36 @@ const SlabBody = ({ slab }: { slab: SlabType }) => {
 const SlabTop = ({ slab, groove }: { slab: SlabType; groove?: number }) => {
   return (
     <g>
-      <path d={topPath(slab)} fill='url(#n3-bevel)' stroke='#D9D6D0' strokeWidth='1' />
-      <path d={topPath(slab, 4.5)} fill='url(#n3-top)' stroke='#fff' strokeWidth='1' opacity='1' />
-      {groove !== undefined && <path d={topPath(slab, groove)} fill='none' stroke='#DAD6CE' strokeWidth='1.2' />}
+      <path
+        d={topPath(slab)}
+        fill="url(#n3-bevel)"
+        stroke="#D9D6D0"
+        strokeWidth="1"
+      />
+      <path
+        d={topPath(slab, 4.5)}
+        fill="url(#n3-top)"
+        stroke="#fff"
+        strokeWidth="1"
+        opacity="1"
+      />
+      {groove !== undefined && (
+        <path
+          d={topPath(slab, groove)}
+          fill="none"
+          stroke="#DAD6CE"
+          strokeWidth="1.2"
+        />
+      )}
     </g>
   )
 }
 
 // Side colours of the mark's extrusion, bottom layer first: darker where it meets the plate.
-const LOGO_SIDE = [72, 78, 84, 90, 96, 100].map(percent => `color-mix(in srgb, var(--color-primary) ${percent}%, var(--color-ink))`)
+const LOGO_SIDE = [72, 78, 84, 90, 96, 100].map(
+  (percent) =>
+    `color-mix(in srgb, var(--color-primary) ${percent}%, var(--color-ink))`
+)
 const LOGO_SCALE = 1.42
 
 /**
@@ -547,13 +691,18 @@ const LOGO_SCALE = 1.42
  */
 const CoreLogo = ({ x, y }: { x: number; y: number }) => {
   // Vars
-  const plane = (lift: number) => `translate(${x} ${y - lift}) matrix(${FACE_MATRIX.top} 0 0) scale(${LOGO_SCALE})`
+  const plane = (lift: number) =>
+    `translate(${x} ${y - lift}) matrix(${FACE_MATRIX.top} 0 0) scale(${LOGO_SCALE})`
   const top = LOGO_SIDE.length
 
   return (
     <g>
-      <g transform={`${plane(0)} translate(2.4 2.4)`} opacity='0.22' filter='url(#n3-blur-sm)'>
-        <ChromapagesRegister indigo='#6E6556' />
+      <g
+        transform={`${plane(0)} translate(2.4 2.4)`}
+        opacity="0.22"
+        filter="url(#n3-blur-sm)"
+      >
+        <ChromapagesRegister indigo="#6E6556" />
       </g>
       {LOGO_SIDE.map((fill, k) => (
         <g key={fill} transform={plane(k)}>
@@ -561,7 +710,11 @@ const CoreLogo = ({ x, y }: { x: number; y: number }) => {
         </g>
       ))}
       <g transform={plane(top)}>
-        <ChromapagesRegister indigo='url(#n3-logo-top)' teal='url(#n3-logo-teal)' stroke='var(--color-indigo-wash)' />
+        <ChromapagesRegister
+          indigo="url(#n3-logo-top)"
+          teal="url(#n3-logo-teal)"
+          stroke="var(--color-indigo-wash)"
+        />
       </g>
     </g>
   )
@@ -570,57 +723,57 @@ const CoreLogo = ({ x, y }: { x: number; y: number }) => {
 const CoreDefs = () => {
   return (
     <defs>
-      <linearGradient id='n3-side' x1='0' y1='0' x2='1' y2='0'>
-        <stop offset='0' stopColor='#F3F1EB' />
-        <stop offset='0.46' stopColor='#E9E6DF' />
-        <stop offset='0.5' stopColor='#DAD6CD' />
-        <stop offset='1' stopColor='#E3DFD7' />
+      <linearGradient id="n3-side" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#F3F1EB" />
+        <stop offset="0.46" stopColor="#E9E6DF" />
+        <stop offset="0.5" stopColor="#DAD6CD" />
+        <stop offset="1" stopColor="#E3DFD7" />
       </linearGradient>
-      <linearGradient id='n3-side-shade' x1='0' y1='0' x2='0' y2='1'>
-        <stop offset='0.45' stopColor='#7C7566' stopOpacity='0' />
-        <stop offset='1' stopColor='#7C7566' stopOpacity='0.16' />
+      <linearGradient id="n3-side-shade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.45" stopColor="#7C7566" stopOpacity="0" />
+        <stop offset="1" stopColor="#7C7566" stopOpacity="0.16" />
       </linearGradient>
-      <linearGradient id='n3-bevel' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#FFFFFF' />
-        <stop offset='1' stopColor='#E6E2DA' />
+      <linearGradient id="n3-bevel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset="1" stopColor="#E6E2DA" />
       </linearGradient>
-      <linearGradient id='n3-top' x1='0.1' y1='0' x2='0.9' y2='1'>
-        <stop offset='0' stopColor='#FFFFFF' />
-        <stop offset='1' stopColor='#F2EFE9' />
+      <linearGradient id="n3-top" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset="1" stopColor="#F2EFE9" />
       </linearGradient>
-      <linearGradient id='n3-inlay' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#EFEBE4' />
-        <stop offset='1' stopColor='#FFFFFF' />
+      <linearGradient id="n3-inlay" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#EFEBE4" />
+        <stop offset="1" stopColor="#FFFFFF" />
       </linearGradient>
-      <linearGradient id='n3-seam' x1='0' y1='0' x2='1' y2='0'>
-        <stop offset='0' stopColor='var(--color-accent-bright)' />
-        <stop offset='0.5' stopColor={CORE_ACCENT} />
-        <stop offset='1' stopColor='var(--color-accent)' />
+      <linearGradient id="n3-seam" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="var(--color-accent-bright)" />
+        <stop offset="0.5" stopColor={CORE_ACCENT} />
+        <stop offset="1" stopColor="var(--color-accent)" />
       </linearGradient>
-      <linearGradient id='n3-slot' x1='0' y1='0' x2='0' y2='1'>
-        <stop offset='0' stopColor='#5F5A52' />
-        <stop offset='1' stopColor='#8E897F' />
+      <linearGradient id="n3-slot" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#5F5A52" />
+        <stop offset="1" stopColor="#8E897F" />
       </linearGradient>
-      <linearGradient id='n3-logo-top' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='var(--color-focus)' />
-        <stop offset='1' stopColor='var(--color-primary)' />
+      <linearGradient id="n3-logo-top" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="var(--color-focus)" />
+        <stop offset="1" stopColor="var(--color-primary)" />
       </linearGradient>
-      <linearGradient id='n3-logo-teal' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='var(--color-accent-bright)' />
-        <stop offset='1' stopColor='var(--color-accent)' />
+      <linearGradient id="n3-logo-teal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="var(--color-accent-bright)" />
+        <stop offset="1" stopColor="var(--color-accent)" />
       </linearGradient>
-      <radialGradient id='n3-hole' cx='0.5' cy='0.4' r='0.7'>
-        <stop offset='0' stopColor='#D9D5CC' />
-        <stop offset='1' stopColor='#F3F1EB' />
+      <radialGradient id="n3-hole" cx="0.5" cy="0.4" r="0.7">
+        <stop offset="0" stopColor="#D9D5CC" />
+        <stop offset="1" stopColor="#F3F1EB" />
       </radialGradient>
-      <filter id='n3-blur-sm' x='-40%' y='-40%' width='180%' height='180%'>
-        <feGaussianBlur stdDeviation='3.5' />
+      <filter id="n3-blur-sm" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="3.5" />
       </filter>
-      <filter id='n3-blur-glow' x='-40%' y='-40%' width='180%' height='180%'>
-        <feGaussianBlur stdDeviation='9' />
+      <filter id="n3-blur-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="9" />
       </filter>
-      <filter id='n3-blur-spill' x='-40%' y='-40%' width='180%' height='180%'>
-        <feGaussianBlur stdDeviation='18' />
+      <filter id="n3-blur-spill" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="18" />
       </filter>
     </defs>
   )
@@ -632,53 +785,165 @@ const CoreDefs = () => {
  * The core at rest: three ceramic slabs (base, mid, cap), each a rounded square laid in an isometric
  * plane, with a light seam between the base and mid slabs and the mark inlaid on the cap.
  */
-const SyntraCoreObject = (props: SVGProps< SVGSVGElement>) => {
+const SyntraCoreObject = (props: SVGProps<SVGSVGElement>) => {
   // Vars
   const seam: SlabType = {
     half: MID.half - 2,
     radius: MID.radius - 2,
     top: MID.top + MID.depth - 1,
-    depth: SEAM_GAP + 1
+    depth: SEAM_GAP + 1,
   }
 
   const spillDy = BASE.top - MID.top
   const [logoX, logoY] = [CX, CAP.top]
 
   return (
-    <svg viewBox='0 0 1000 1000' role='img' aria-label='The syntra core' {...props}>
+    <svg
+      viewBox="0 0 1000 1000"
+      role="img"
+      aria-label="The syntra core"
+      {...props}
+    >
       <CoreDefs />
 
       {/* Base slab, a tray the others sit in. */}
       <SlabBody slab={BASE} />
       <SlabTop slab={BASE} groove={10} />
-      <PanelLine slab={BASE} side='left' v={0.3} />
-      <PanelLine slab={BASE} side='right' v={0.3} />
-      <FaceMark slab={BASE} side='right' u={0.5} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-      <FaceMark slab={BASE} side='right' u={0.58} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-      <FaceMark slab={BASE} side='right' u={0.66} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-      <FaceMark slab={BASE} side='left' u={0.32} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-      <FaceMark slab={BASE} side='left' u={0.4} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
+      <PanelLine slab={BASE} side="left" v={0.3} />
+      <PanelLine slab={BASE} side="right" v={0.3} />
+      <FaceMark
+        slab={BASE}
+        side="right"
+        u={0.5}
+        v={0.62}
+        w={4.5}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={BASE}
+        side="right"
+        u={0.58}
+        v={0.62}
+        w={4.5}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={BASE}
+        side="right"
+        u={0.66}
+        v={0.62}
+        w={4.5}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={BASE}
+        side="left"
+        u={0.32}
+        v={0.62}
+        w={4.5}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={BASE}
+        side="left"
+        u={0.4}
+        v={0.62}
+        w={4.5}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
 
       {/* Light from the seam spills onto the tray and out along its own edge. */}
-      <g className='n3-seam-pulse'>
-        <path d={topPath(MID, 4, CX, spillDy)} fill={CORE_ACCENT} opacity='0.24' filter='url(#n3-blur-spill)' />
-        <path d={bodyPath(seam)} fill={CORE_ACCENT} opacity='0.6' filter='url(#n3-blur-glow)' />
+      <g className="n3-seam-pulse">
+        <path
+          d={topPath(MID, 4, CX, spillDy)}
+          fill={CORE_ACCENT}
+          opacity="0.24"
+          filter="url(#n3-blur-spill)"
+        />
+        <path
+          d={bodyPath(seam)}
+          fill={CORE_ACCENT}
+          opacity="0.6"
+          filter="url(#n3-blur-glow)"
+        />
       </g>
-      <path d={bodyPath(seam)} fill='url(#n3-seam)' />
+      <path d={bodyPath(seam)} fill="url(#n3-seam)" />
 
       {/* Mid slab. */}
       <SlabBody slab={MID} />
       <SlabTop slab={MID} groove={11} />
-      <PanelLine slab={MID} side='left' v={0.78} />
-      <PanelLine slab={MID} side='right' v={0.78} />
-      <FaceMark slab={MID} side='left' u={0.62} v={0.42} w={34} h={7.5} fill='url(#n3-slot)' />
-      <FaceMark slab={MID} side='left' u={0.34} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-      <FaceMark slab={MID} side='left' u={0.42} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-      <FaceMark slab={MID} side='right' u={0.44} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-      <FaceMark slab={MID} side='right' u={0.52} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-      <FaceMark slab={MID} side='right' u={0.68} v={0.42} w={22} h={4.5} fill='url(#n3-slot)' />
-      <g className='n3-seam-pulse'>
-        <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={CORE_ACCENT} glow />
+      <PanelLine slab={MID} side="left" v={0.78} />
+      <PanelLine slab={MID} side="right" v={0.78} />
+      <FaceMark
+        slab={MID}
+        side="left"
+        u={0.62}
+        v={0.42}
+        w={34}
+        h={7.5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={MID}
+        side="left"
+        u={0.34}
+        v={0.42}
+        w={5}
+        h={5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={MID}
+        side="left"
+        u={0.42}
+        v={0.42}
+        w={5}
+        h={5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={MID}
+        side="right"
+        u={0.44}
+        v={0.42}
+        w={5}
+        h={5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={MID}
+        side="right"
+        u={0.52}
+        v={0.42}
+        w={5}
+        h={5}
+        fill="url(#n3-slot)"
+      />
+      <FaceMark
+        slab={MID}
+        side="right"
+        u={0.68}
+        v={0.42}
+        w={22}
+        h={4.5}
+        fill="url(#n3-slot)"
+      />
+      <g className="n3-seam-pulse">
+        <FaceMark
+          slab={MID}
+          side="left"
+          u={0.2}
+          v={0.42}
+          w={7}
+          h={2.6}
+          fill={CORE_ACCENT}
+          glow
+        />
       </g>
 
       <Fastener slab={MID} x={0} y={-MID.half + 28} />
@@ -689,8 +954,19 @@ const SyntraCoreObject = (props: SVGProps< SVGSVGElement>) => {
       {/* Cap slab and its inlaid mark. */}
       <SlabBody slab={CAP} />
       <SlabTop slab={CAP} />
-      <path d={topPath(CAP, 19)} fill='url(#n3-inlay)' stroke='#DDD9D1' strokeWidth='1.2' />
-      <path d={topPath(CAP, 20.5)} fill='none' stroke='#fff' strokeWidth='1' opacity='0.9' />
+      <path
+        d={topPath(CAP, 19)}
+        fill="url(#n3-inlay)"
+        stroke="#DDD9D1"
+        strokeWidth="1.2"
+      />
+      <path
+        d={topPath(CAP, 20.5)}
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1"
+        opacity="0.9"
+      />
 
       <CoreLogo x={logoX} y={logoY} />
     </svg>
@@ -699,22 +975,32 @@ const SyntraCoreObject = (props: SVGProps< SVGSVGElement>) => {
 
 // ───── assets/motionuikit/svg/syntra-core-shadow.tsx ─────
 // The soft contact shadow under the core, laid on the floor plane below the base slab.
-const SyntraCoreShadow = (props: SVGProps< SVGSVGElement>) => {
+const SyntraCoreShadow = (props: SVGProps<SVGSVGElement>) => {
   // Vars
   const floor = { ...BASE, top: BASE.top + BASE.depth + 30 }
 
   return (
-    <svg viewBox='0 0 1000 1000' aria-hidden {...props}>
+    <svg viewBox="0 0 1000 1000" aria-hidden {...props}>
       <defs>
-        <filter id='n3-blur-lg' x='-30%' y='-30%' width='160%' height='160%'>
-          <feGaussianBlur stdDeviation='26' />
+        <filter id="n3-blur-lg" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="26" />
         </filter>
-        <filter id='n3-blur-md' x='-30%' y='-30%' width='160%' height='160%'>
-          <feGaussianBlur stdDeviation='9' />
+        <filter id="n3-blur-md" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="9" />
         </filter>
       </defs>
-      <path d={topPath(floor, -14)} fill='#8A8377' opacity='0.2' filter='url(#n3-blur-lg)' />
-      <path d={topPath(floor, 6)} fill='#5D574D' opacity='0.22' filter='url(#n3-blur-md)' />
+      <path
+        d={topPath(floor, -14)}
+        fill="#8A8377"
+        opacity="0.2"
+        filter="url(#n3-blur-lg)"
+      />
+      <path
+        d={topPath(floor, 6)}
+        fill="#5D574D"
+        opacity="0.22"
+        filter="url(#n3-blur-md)"
+      />
     </svg>
   )
 }
@@ -732,27 +1018,43 @@ const NODES: [number, number][] = [
   [936, 470],
   [70, 512],
   [150, 858],
-  [850, 846]
+  [850, 846],
 ]
 
-const SyntraDepthBackdrop = (props: SVGProps< SVGSVGElement>) => {
+const SyntraDepthBackdrop = (props: SVGProps<SVGSVGElement>) => {
   return (
-    <svg viewBox='0 0 1000 1000' aria-hidden {...props}>
+    <svg viewBox="0 0 1000 1000" aria-hidden {...props}>
       <defs>
-        <linearGradient id='n3-glass' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0' stopColor='#fff' stopOpacity='0.7' />
-          <stop offset='1' stopColor='#fff' stopOpacity='0.12' />
+        <linearGradient id="n3-glass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.12" />
         </linearGradient>
       </defs>
 
-      <g fill='url(#n3-glass)' stroke='#E3E0D9' strokeWidth='1' opacity='0.35'>
-        <rect width='290' height='250' rx='22' transform='matrix(0.866 -0.5 0 1 232 300)' />
-        <rect width='290' height='250' rx='22' transform='matrix(0.866 0.5 0 1 520 150)' />
+      <g fill="url(#n3-glass)" stroke="#E3E0D9" strokeWidth="1" opacity="0.35">
+        <rect
+          width="290"
+          height="250"
+          rx="22"
+          transform="matrix(0.866 -0.5 0 1 232 300)"
+        />
+        <rect
+          width="290"
+          height="250"
+          rx="22"
+          transform="matrix(0.866 0.5 0 1 520 150)"
+        />
       </g>
 
-      <g fill='#fff' stroke='#CFCBC1' strokeWidth='1'>
+      <g fill="#fff" stroke="#CFCBC1" strokeWidth="1">
         {NODES.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 4 : 3} opacity='0.85' />
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r={i % 3 === 0 ? 4 : 3}
+            opacity="0.85"
+          />
         ))}
       </g>
     </svg>
@@ -766,7 +1068,7 @@ const COPY = {
   eyebrow: 'Websites for service businesses',
   body: 'We design and build websites that explain your services, work well on phones, and make it easy to get in touch.',
   primaryCta: 'Send an inquiry',
-  secondaryCta: 'Explore services'
+  secondaryCta: 'Explore services',
 }
 
 const deliveryStageLabel = 'How we build websites'
@@ -777,7 +1079,7 @@ const STANDARDS = [
   { title: 'Convert Clearly', Icon: Route },
   { title: 'Load Fast', Icon: Zap },
   { title: 'Launch Clean', Icon: CircleCheck },
-  { title: 'Keep Improving', Icon: TrendingUp }
+  { title: 'Keep Improving', Icon: TrendingUp },
 ] as const
 
 const MOTION = {
@@ -798,18 +1100,43 @@ const MOTION = {
   orbitSeconds: [70, 95],
 
   // How visible the orbits and their beads stay while the stack is open. 0 = gone, 1 = unchanged.
-  orbitOpenOpacity: 0.15
+  orbitOpenOpacity: 0.15,
 }
 
 const ARTBOARD = 1000
 
 // The five reference plates map to real work, from scope at the base to support at the top.
 const STAGES = [
-  { title: 'Scope & Goals', detail: 'Define the audience and the next step.', Icon: Route, side: 'right' },
-  { title: 'Content & Structure', detail: 'Organize content around offers and service fit.', Icon: FilePen, side: 'left' },
-  { title: 'Design & Build', detail: 'Build clear pages and inquiry paths.', Icon: PanelsTopLeft, side: 'right' },
-  { title: 'QA & Launch', detail: 'Check mobile, keyboard access, and inquiry routing.', Icon: CircleCheck, side: 'left' },
-  { title: 'Ongoing Support', detail: 'Discuss support and future improvements.', Icon: ChartNoAxesColumnIncreasing, side: 'right' }
+  {
+    title: 'Scope & Goals',
+    detail: 'Define the audience and the next step.',
+    Icon: Route,
+    side: 'right',
+  },
+  {
+    title: 'Content & Structure',
+    detail: 'Organize content around offers and service fit.',
+    Icon: FilePen,
+    side: 'left',
+  },
+  {
+    title: 'Design & Build',
+    detail: 'Build clear pages and inquiry paths.',
+    Icon: PanelsTopLeft,
+    side: 'right',
+  },
+  {
+    title: 'QA & Launch',
+    detail: 'Check mobile, keyboard access, and inquiry routing.',
+    Icon: CircleCheck,
+    side: 'left',
+  },
+  {
+    title: 'Ongoing Support',
+    detail: 'Discuss support and future improvements.',
+    Icon: ChartNoAxesColumnIncreasing,
+    side: 'right',
+  },
 ] as const
 
 type Stage = (typeof STAGES)[number]
@@ -836,7 +1163,7 @@ const EXPLODE = {
    * Chosen so every plate's corner sits about the same distance from the centre, which gives
    * every card-to-plate connector the same length. Kept under 1 at the bottom so they clear the cards.
    */
-  scales: [0.63, 0.62, 0.7, 1.07, 1.06]
+  scales: [0.63, 0.62, 0.7, 1.07, 1.06],
 }
 
 /**
@@ -856,7 +1183,7 @@ const STAGE_CARDS = {
   outward: 2,
 
   // Seconds for a bead to run from a card to its plate while the stack is open.
-  beadSeconds: 1.6
+  beadSeconds: 1.6,
 }
 
 // ───── components/motionuikit/sections/syntra/explode-layout.ts ─────
@@ -870,14 +1197,17 @@ const PLATE_SLABS: SlabType[] = [
   { ...BASE, top: BASE.top, depth: 17 },
   MID,
   { ...CAP, top: CAP.top + 7, depth: 7 },
-  { ...CAP, top: CAP.top, depth: 7 }
+  { ...CAP, top: CAP.top, depth: 7 },
 ]
 
 const AI_PLATE = 2
 
 // Where each plate's top face sits once apart, and how far it travels to get there.
 const TARGET_TOPS = PLATE_SLABS.map(
-  (_, i) => EXPLODE.topPlateY + (PLATE_SLABS.length - 1 - i) * EXPLODE.gap - (i === AI_PLATE ? EXPLODE.aiLift : 0)
+  (_, i) =>
+    EXPLODE.topPlateY +
+    (PLATE_SLABS.length - 1 - i) * EXPLODE.gap -
+    (i === AI_PLATE ? EXPLODE.aiLift : 0)
 )
 
 const TRAVEL = PLATE_SLABS.map((slab, i) => TARGET_TOPS[i] - slab.top)
@@ -892,7 +1222,8 @@ const plateProgress = (i: number, p: number) => {
 }
 
 const plateY = (i: number, p: number) => TRAVEL[i] * plateProgress(i, p)
-const plateScale = (i: number, p: number) => 1 + (EXPLODE.scales[i] - 1) * plateProgress(i, p)
+const plateScale = (i: number, p: number) =>
+  1 + (EXPLODE.scales[i] - 1) * plateProgress(i, p)
 
 // Screen x of a plate's left/right corner tip once apart (rounded corners pull the tip in).
 const tipOffset = (i: number) => {
@@ -901,14 +1232,14 @@ const tipOffset = (i: number) => {
   return 0.866 * (2 * half - 0.586 * radius) * EXPLODE.scales[i]
 }
 
-const tipX = (i: number, side: 'left' | 'right') => CX + (side === 'right' ? 1 : -1) * tipOffset(i)
+const tipX = (i: number, side: 'left' | 'right') =>
+  CX + (side === 'right' ? 1 : -1) * tipOffset(i)
 
 // Screen y of the side corners (half way down the plate) once apart.
 const cornerY = (i: number) => TARGET_TOPS[i] + PLATE_SLABS[i].depth / 2
 
 // ───── assets/motionuikit/svg/syntra-exploded-core.tsx ─────
 // Third-party Imports
-
 
 const clamp2 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -920,16 +1251,16 @@ const SKIRT = [0, 4, 0, 10, 10]
 
 type PlateProps = {
   index: number
-  progress: MotionValue< number>
+  progress: MotionValue<number>
   children: ReactNode
 }
 
 const Plate = ({ index, progress, children }: PlateProps) => {
   // Hooks
-  const y = useTransform(progress, v => plateY(index, v))
-  const scale = useTransform(progress, v => plateScale(index, v))
-  const apart = useTransform(progress, v => plateProgress(index, v))
-  const shadow = useTransform(apart, v => v * 0.16)
+  const y = useTransform(progress, (v) => plateY(index, v))
+  const scale = useTransform(progress, (v) => plateScale(index, v))
+  const apart = useTransform(progress, (v) => plateProgress(index, v))
+  const shadow = useTransform(apart, (v) => v * 0.16)
 
   // Vars
   const slab = PLATE_SLABS[index]
@@ -941,14 +1272,16 @@ const Plate = ({ index, progress, children }: PlateProps) => {
       {index > 0 && (
         <m.path
           d={topPath(slab, -6, CX, slab.depth + 34)}
-          fill='#6E6556'
-          filter='url(#n3-blur-spill)'
+          fill="#6E6556"
+          filter="url(#n3-blur-spill)"
           style={{ opacity: shadow }}
         />
       )}
       {skirt > 0 && (
         <m.g style={{ opacity: apart }}>
-          <SlabBody slab={{ ...slab, top: slab.top + slab.depth - 1, depth: skirt + 1 }} />
+          <SlabBody
+            slab={{ ...slab, top: slab.top + slab.depth - 1, depth: skirt + 1 }}
+          />
         </m.g>
       )}
       {children}
@@ -974,15 +1307,24 @@ const PlateNumber = ({ slab, n, main = false }: PlateNumberProps) => {
     dominantBaseline: 'central' as const,
     fontSize: 25,
     fontWeight: 500,
-    letterSpacing: 2.5
+    letterSpacing: 2.5,
   }
 
   return (
     <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`} aria-hidden>
-      <text {...text} transform={`translate(0 0.9) ${plane}`} fill='#FFFFFF' opacity='0.95'>
+      <text
+        {...text}
+        transform={`translate(0 0.9) ${plane}`}
+        fill="#FFFFFF"
+        opacity="0.95"
+      >
         {label}
       </text>
-      <text {...text} transform={plane} fill={main ? 'var(--color-primary)' : '#CBC6BC'}>
+      <text
+        {...text}
+        transform={plane}
+        fill={main ? 'var(--color-primary)' : '#CBC6BC'}
+      >
         {label}
       </text>
     </g>
@@ -990,86 +1332,240 @@ const PlateNumber = ({ slab, n, main = false }: PlateNumberProps) => {
 }
 
 // A little light coming up on the AI plate: a ring and core in its plane.
-const AiEmphasis = ({ progress }: { progress: MotionValue< number> }) => {
+const AiEmphasis = ({ progress }: { progress: MotionValue<number> }) => {
   // Hooks
-  const on = useTransform(progress, v => clamp2((v - 0.5) / 0.4))
-  const rim = useTransform(on, v => v * 0.9)
-  const halo = useTransform(on, v => v * 0.55)
-  const spill = useTransform(halo, v => v * 0.35)
+  const on = useTransform(progress, (v) => clamp2((v - 0.5) / 0.4))
+  const rim = useTransform(on, (v) => v * 0.9)
+  const halo = useTransform(on, (v) => v * 0.55)
+  const spill = useTransform(halo, (v) => v * 0.35)
 
   return (
     <g transform={`translate(${CX} ${MID.top}) matrix(${FACE_MATRIX.top} 0 0)`}>
-      <m.circle r='86' fill={CORE_ACCENT} filter='url(#n3-blur-spill)' style={{ opacity: spill }} />
-      <m.circle r='56' fill='none' stroke={CORE_ACCENT} strokeWidth='1.4' style={{ opacity: rim }} />
-      <m.circle r='38' fill='none' stroke={CORE_ACCENT} strokeWidth='1' strokeDasharray='3 6' style={{ opacity: halo }} />
-      <m.circle r='9' fill={CORE_ACCENT} style={{ opacity: rim }} />
+      <m.circle
+        r="86"
+        fill={CORE_ACCENT}
+        filter="url(#n3-blur-spill)"
+        style={{ opacity: spill }}
+      />
+      <m.circle
+        r="56"
+        fill="none"
+        stroke={CORE_ACCENT}
+        strokeWidth="1.4"
+        style={{ opacity: rim }}
+      />
+      <m.circle
+        r="38"
+        fill="none"
+        stroke={CORE_ACCENT}
+        strokeWidth="1"
+        strokeDasharray="3 6"
+        style={{ opacity: halo }}
+      />
+      <m.circle r="9" fill={CORE_ACCENT} style={{ opacity: rim }} />
     </g>
   )
 }
 
-type SyntraExplodedCoreProps = SVGProps< SVGSVGElement> & { progress: MotionValue< number> }
+type SyntraExplodedCoreProps = SVGProps<SVGSVGElement> & {
+  progress: MotionValue<number>
+}
 
 /**
  * The core taken apart into its five stage plates, driven by `progress`. The AI plate's underglow
  * strengthens as the stack opens, on top of the resting glow.
  */
-const SyntraExplodedCore = ({ progress, ...props }: SyntraExplodedCoreProps) => {
+const SyntraExplodedCore = ({
+  progress,
+  ...props
+}: SyntraExplodedCoreProps) => {
   // Hooks
-  const strongGlow = useTransform(progress, v => clamp2((v - 0.4) / 0.5) * 0.6)
+  const strongGlow = useTransform(
+    progress,
+    (v) => clamp2((v - 0.4) / 0.5) * 0.6
+  )
 
   // Vars
-  const seam = { half: MID.half - 2, radius: MID.radius - 2, top: MID.top + MID.depth - 1, depth: SEAM_GAP + 1 }
+  const seam = {
+    half: MID.half - 2,
+    radius: MID.radius - 2,
+    top: MID.top + MID.depth - 1,
+    depth: SEAM_GAP + 1,
+  }
 
   const inlay = (slab: (typeof PLATE_SLABS)[number]) => (
     <>
-      <path d={topPath(slab, 19)} fill='url(#n3-inlay)' stroke='#DDD9D1' strokeWidth='1.2' />
-      <path d={topPath(slab, 20.5)} fill='none' stroke='#fff' strokeWidth='1' opacity='0.9' />
+      <path
+        d={topPath(slab, 19)}
+        fill="url(#n3-inlay)"
+        stroke="#DDD9D1"
+        strokeWidth="1.2"
+      />
+      <path
+        d={topPath(slab, 20.5)}
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1"
+        opacity="0.9"
+      />
     </>
   )
 
   return (
-    <svg viewBox='0 0 1000 1000' aria-hidden {...props}>
+    <svg viewBox="0 0 1000 1000" aria-hidden {...props}>
       <CoreDefs />
 
       <Plate index={0} progress={progress}>
         <SlabBody slab={PLATE_SLABS[0]} />
         <SlabTop slab={PLATE_SLABS[0]} groove={10} />
         <PlateNumber slab={PLATE_SLABS[0]} n={1} />
-        <FaceMark slab={BASE} side='right' u={0.5} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-        <FaceMark slab={BASE} side='right' u={0.58} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-        <FaceMark slab={BASE} side='right' u={0.66} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-        <FaceMark slab={BASE} side='left' u={0.32} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
-        <FaceMark slab={BASE} side='left' u={0.4} v={0.62} w={4.5} h={4.5} fill='url(#n3-slot)' />
+        <FaceMark
+          slab={BASE}
+          side="right"
+          u={0.5}
+          v={0.62}
+          w={4.5}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={BASE}
+          side="right"
+          u={0.58}
+          v={0.62}
+          w={4.5}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={BASE}
+          side="right"
+          u={0.66}
+          v={0.62}
+          w={4.5}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={BASE}
+          side="left"
+          u={0.32}
+          v={0.62}
+          w={4.5}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={BASE}
+          side="left"
+          u={0.4}
+          v={0.62}
+          w={4.5}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
       </Plate>
 
       <Plate index={1} progress={progress}>
         <SlabBody slab={PLATE_SLABS[1]} />
         <SlabTop slab={PLATE_SLABS[1]} groove={10} />
         <PlateNumber slab={PLATE_SLABS[1]} n={2} />
-        <PanelLine slab={BASE} side='left' v={0.3} />
-        <PanelLine slab={BASE} side='right' v={0.3} />
+        <PanelLine slab={BASE} side="left" v={0.3} />
+        <PanelLine slab={BASE} side="right" v={0.3} />
       </Plate>
 
       <Plate index={AI_PLATE} progress={progress}>
-        <g className='n3-seam-pulse'>
-          <path d={topPath(MID, 4, CX, BASE.top - MID.top)} fill={CORE_ACCENT} opacity='0.24' filter='url(#n3-blur-spill)' />
-          <path d={bodyPath(seam)} fill={CORE_ACCENT} opacity='0.6' filter='url(#n3-blur-glow)' />
+        <g className="n3-seam-pulse">
+          <path
+            d={topPath(MID, 4, CX, BASE.top - MID.top)}
+            fill={CORE_ACCENT}
+            opacity="0.24"
+            filter="url(#n3-blur-spill)"
+          />
+          <path
+            d={bodyPath(seam)}
+            fill={CORE_ACCENT}
+            opacity="0.6"
+            filter="url(#n3-blur-glow)"
+          />
         </g>
-        <m.path d={bodyPath(seam)} fill={CORE_ACCENT} filter='url(#n3-blur-glow)' style={{ opacity: strongGlow }} />
-        <path d={bodyPath(seam)} fill='url(#n3-seam)' />
+        <m.path
+          d={bodyPath(seam)}
+          fill={CORE_ACCENT}
+          filter="url(#n3-blur-glow)"
+          style={{ opacity: strongGlow }}
+        />
+        <path d={bodyPath(seam)} fill="url(#n3-seam)" />
         <SlabBody slab={MID} />
         <SlabTop slab={MID} groove={11} />
         <PlateNumber slab={MID} n={3} main />
-        <PanelLine slab={MID} side='left' v={0.78} />
-        <PanelLine slab={MID} side='right' v={0.78} />
-        <FaceMark slab={MID} side='left' u={0.62} v={0.42} w={34} h={7.5} fill='url(#n3-slot)' />
-        <FaceMark slab={MID} side='left' u={0.34} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-        <FaceMark slab={MID} side='left' u={0.42} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-        <FaceMark slab={MID} side='right' u={0.44} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-        <FaceMark slab={MID} side='right' u={0.52} v={0.42} w={5} h={5} fill='url(#n3-slot)' />
-        <FaceMark slab={MID} side='right' u={0.68} v={0.42} w={22} h={4.5} fill='url(#n3-slot)' />
-        <g className='n3-seam-pulse'>
-          <FaceMark slab={MID} side='left' u={0.2} v={0.42} w={7} h={2.6} fill={CORE_ACCENT} glow />
+        <PanelLine slab={MID} side="left" v={0.78} />
+        <PanelLine slab={MID} side="right" v={0.78} />
+        <FaceMark
+          slab={MID}
+          side="left"
+          u={0.62}
+          v={0.42}
+          w={34}
+          h={7.5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={MID}
+          side="left"
+          u={0.34}
+          v={0.42}
+          w={5}
+          h={5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={MID}
+          side="left"
+          u={0.42}
+          v={0.42}
+          w={5}
+          h={5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={MID}
+          side="right"
+          u={0.44}
+          v={0.42}
+          w={5}
+          h={5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={MID}
+          side="right"
+          u={0.52}
+          v={0.42}
+          w={5}
+          h={5}
+          fill="url(#n3-slot)"
+        />
+        <FaceMark
+          slab={MID}
+          side="right"
+          u={0.68}
+          v={0.42}
+          w={22}
+          h={4.5}
+          fill="url(#n3-slot)"
+        />
+        <g className="n3-seam-pulse">
+          <FaceMark
+            slab={MID}
+            side="left"
+            u={0.2}
+            v={0.42}
+            w={7}
+            h={2.6}
+            fill={CORE_ACCENT}
+            glow
+          />
         </g>
         <Fastener slab={MID} x={0} y={-MID.half + 28} />
         <Fastener slab={MID} x={-MID.half + 28} y={0} />
@@ -1097,12 +1593,24 @@ const SyntraExplodedCore = ({ progress, ...props }: SyntraExplodedCoreProps) => 
 
 // ───── assets/motionuikit/svg/syntra-orbital-system.tsx ─────
 // Two orbits around the core. Their nodes ride them in opposite directions (see syntra-particles).
-const SyntraOrbitalSystem = (props: SVGProps< SVGSVGElement>) => {
+const SyntraOrbitalSystem = (props: SVGProps<SVGSVGElement>) => {
   return (
-    <svg viewBox='0 0 1000 1000' aria-hidden {...props}>
-      <g fill='none' stroke='#D9D6D0' strokeWidth='1'>
-        <ellipse cx={CX} cy={CY} rx={RING_RX[0]} ry={RING_RX[0] * RING_FLATTEN} opacity='0.8' />
-        <ellipse cx={CX} cy={CY} rx={RING_RX[1]} ry={RING_RX[1] * RING_FLATTEN} opacity='0.65' />
+    <svg viewBox="0 0 1000 1000" aria-hidden {...props}>
+      <g fill="none" stroke="#D9D6D0" strokeWidth="1">
+        <ellipse
+          cx={CX}
+          cy={CY}
+          rx={RING_RX[0]}
+          ry={RING_RX[0] * RING_FLATTEN}
+          opacity="0.8"
+        />
+        <ellipse
+          cx={CX}
+          cy={CY}
+          rx={RING_RX[1]}
+          ry={RING_RX[1] * RING_FLATTEN}
+          opacity="0.65"
+        />
       </g>
     </svg>
   )
@@ -1125,7 +1633,7 @@ const NODES2: NodeType[] = [
   { ring: 1, angle: 132, size: 8 },
   { ring: 1, angle: 204, size: 5.5 },
   { ring: 1, angle: 276, size: 7 },
-  { ring: 1, angle: 348, size: 6.5 }
+  { ring: 1, angle: 348, size: 6.5 },
 ]
 
 /**
@@ -1135,21 +1643,32 @@ const NODES2: NodeType[] = [
  */
 const Crystal = ({ size }: { size: number }) => {
   return (
-    <g filter='url(#n3-crystal-shadow)'>
-      <circle r={size * 1.55} fill='url(#n3-crystal-halo)' />
-      <circle r={size} fill='url(#n3-crystal-body)' />
-      <circle r={size} fill='url(#n3-crystal-refract)' />
-      <circle r={size - 0.5} fill='none' stroke='url(#n3-crystal-rim)' strokeWidth='1' />
+    <g filter="url(#n3-crystal-shadow)">
+      <circle r={size * 1.55} fill="url(#n3-crystal-halo)" />
+      <circle r={size} fill="url(#n3-crystal-body)" />
+      <circle r={size} fill="url(#n3-crystal-refract)" />
+      <circle
+        r={size - 0.5}
+        fill="none"
+        stroke="url(#n3-crystal-rim)"
+        strokeWidth="1"
+      />
       <ellipse
         cx={-size * 0.32}
         cy={-size * 0.4}
         rx={size * 0.36}
         ry={size * 0.2}
         transform={`rotate(-30 ${-size * 0.32} ${-size * 0.4})`}
-        fill='#FFFFFF'
-        opacity='0.95'
+        fill="#FFFFFF"
+        opacity="0.95"
       />
-      <circle cx={size * 0.34} cy={-size * 0.5} r={Math.max(0.7, size * 0.07)} fill='#FFFFFF' opacity='0.85' />
+      <circle
+        cx={size * 0.34}
+        cy={-size * 0.5}
+        r={Math.max(0.7, size * 0.07)}
+        fill="#FFFFFF"
+        opacity="0.85"
+      />
     </g>
   )
 }
@@ -1159,11 +1678,20 @@ const Crystal = ({ size }: { size: number }) => {
  * the artboard, so a node passing the back of an orbit slips behind the object instead of over it.
  * `paused` freezes the beads where they are; they carry on from there when it clears.
  */
-type SyntraParticlesProps = SVGProps< SVGSVGElement> & { half: 'back' | 'front'; animate: boolean; paused?: boolean }
+type SyntraParticlesProps = SVGProps<SVGSVGElement> & {
+  half: 'back' | 'front'
+  animate: boolean
+  paused?: boolean
+}
 
-const SyntraParticles = ({ half, animate, paused = false, ...props }: SyntraParticlesProps) => {
+const SyntraParticles = ({
+  half,
+  animate,
+  paused = false,
+  ...props
+}: SyntraParticlesProps) => {
   // Refs
-  const ref = useRef< SVGSVGElement>(null)
+  const ref = useRef<SVGSVGElement>(null)
 
   // Vars
   const clipId = `n3-clip-${half}`
@@ -1179,34 +1707,76 @@ const SyntraParticles = ({ half, animate, paused = false, ...props }: SyntraPart
   }, [paused])
 
   return (
-    <svg ref={ref} viewBox='0 0 1000 1000' aria-hidden {...props}>
+    <svg ref={ref} viewBox="0 0 1000 1000" aria-hidden {...props}>
       <defs>
         <clipPath id={clipId}>
           {half === 'back' ? (
-            <rect x='-200' y='-200' width='1400' height={CY + 200} />
+            <rect x="-200" y="-200" width="1400" height={CY + 200} />
           ) : (
-            <rect x='-200' y={CY} width='1400' height='700' />
+            <rect x="-200" y={CY} width="1400" height="700" />
           )}
         </clipPath>
-        <linearGradient id='n3-crystal-body' x1='0.15' y1='0.1' x2='0.85' y2='0.95'>
-          <stop offset='0' stopColor='var(--color-indigo-wash)' stopOpacity='0.9' />
-          <stop offset='0.5' stopColor='var(--color-accent-bright)' stopOpacity='0.88' />
-          <stop offset='1' stopColor='var(--color-accent)' stopOpacity='0.95' />
+        <linearGradient
+          id="n3-crystal-body"
+          x1="0.15"
+          y1="0.1"
+          x2="0.85"
+          y2="0.95"
+        >
+          <stop
+            offset="0"
+            stopColor="var(--color-indigo-wash)"
+            stopOpacity="0.9"
+          />
+          <stop
+            offset="0.5"
+            stopColor="var(--color-accent-bright)"
+            stopOpacity="0.88"
+          />
+          <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0.95" />
         </linearGradient>
-        <radialGradient id='n3-crystal-refract' cx='0.6' cy='0.78' r='0.45'>
-          <stop offset='0' stopColor='var(--color-surface-lowest)' stopOpacity='0.85' />
-          <stop offset='1' stopColor='var(--color-surface-lowest)' stopOpacity='0' />
+        <radialGradient id="n3-crystal-refract" cx="0.6" cy="0.78" r="0.45">
+          <stop
+            offset="0"
+            stopColor="var(--color-surface-lowest)"
+            stopOpacity="0.85"
+          />
+          <stop
+            offset="1"
+            stopColor="var(--color-surface-lowest)"
+            stopOpacity="0"
+          />
         </radialGradient>
-        <linearGradient id='n3-crystal-rim' x1='0' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#FFFFFF' stopOpacity='0.95' />
-          <stop offset='1' stopColor='var(--color-primary)' stopOpacity='0.55' />
+        <linearGradient id="n3-crystal-rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
+          <stop
+            offset="1"
+            stopColor="var(--color-primary)"
+            stopOpacity="0.55"
+          />
         </linearGradient>
-        <radialGradient id='n3-crystal-halo' cx='0.5' cy='0.5' r='0.5'>
-          <stop offset='0.5' stopColor='var(--color-n3-accent)' stopOpacity='0.12' />
-          <stop offset='1' stopColor='var(--color-n3-accent)' stopOpacity='0' />
+        <radialGradient id="n3-crystal-halo" cx="0.5" cy="0.5" r="0.5">
+          <stop
+            offset="0.5"
+            stopColor="var(--color-n3-accent)"
+            stopOpacity="0.12"
+          />
+          <stop offset="1" stopColor="var(--color-n3-accent)" stopOpacity="0" />
         </radialGradient>
-        <filter id='n3-crystal-shadow' x='-80%' y='-80%' width='260%' height='260%'>
-          <feDropShadow dx='0' dy='2.5' stdDeviation='2.5' floodColor='var(--color-primary)' floodOpacity='0.25' />
+        <filter
+          id="n3-crystal-shadow"
+          x="-80%"
+          y="-80%"
+          width="260%"
+          height="260%"
+        >
+          <feDropShadow
+            dx="0"
+            dy="2.5"
+            stdDeviation="2.5"
+            floodColor="var(--color-primary)"
+            floodOpacity="0.25"
+          />
         </filter>
       </defs>
 
@@ -1222,15 +1792,26 @@ const SyntraParticles = ({ half, animate, paused = false, ...props }: SyntraPart
           const begin = -dur * (reverse ? 1 - start : start)
 
           return (
-            <g key={i} transform={animate ? undefined : `translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            <g
+              key={i}
+              transform={
+                animate
+                  ? undefined
+                  : `translate(${x.toFixed(1)} ${y.toFixed(1)})`
+              }
+            >
               <Crystal size={node.size} />
               {animate && (
                 <animateMotion
                   dur={`${dur}s`}
                   begin={`${begin}s`}
-                  repeatCount='indefinite'
+                  repeatCount="indefinite"
                   path={ringPath(rx)}
-                  {...(reverse && { keyPoints: '1;0', keyTimes: '0;1', calcMode: 'linear' })}
+                  {...(reverse && {
+                    keyPoints: '1;0',
+                    keyTimes: '0;1',
+                    calcMode: 'linear',
+                  })}
                 />
               )}
             </g>
@@ -1253,42 +1834,48 @@ const DOTS = Array.from({ length: 26 }, (_, i) => {
   return [
     round(CX + r * Math.cos(a) * 1.02),
     round(CY + r * Math.sin(a) * RING_FLATTEN * 1.6),
-    0.8 + (i % 3) * 0.5
+    0.8 + (i % 3) * 0.5,
   ] as const
 })
 
-const SyntraTechnicalBackdrop = (props: SVGProps< SVGSVGElement>) => {
+const SyntraTechnicalBackdrop = (props: SVGProps<SVGSVGElement>) => {
   return (
-    <svg viewBox='0 0 1000 1000' aria-hidden {...props}>
+    <svg viewBox="0 0 1000 1000" aria-hidden {...props}>
       <defs>
-        <linearGradient id='n3-axis-v' x1='0' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#C9C5BC' stopOpacity='0' />
-          <stop offset='0.5' stopColor='#C9C5BC' stopOpacity='0.45' />
-          <stop offset='1' stopColor='#C9C5BC' stopOpacity='0' />
+        <linearGradient id="n3-axis-v" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#C9C5BC" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#C9C5BC" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#C9C5BC" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id='n3-axis-h' x1='0' y1='0' x2='1' y2='0'>
-          <stop offset='0' stopColor='#C9C5BC' stopOpacity='0' />
-          <stop offset='0.5' stopColor='#C9C5BC' stopOpacity='0.7' />
-          <stop offset='1' stopColor='#C9C5BC' stopOpacity='0' />
+        <linearGradient id="n3-axis-h" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#C9C5BC" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#C9C5BC" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#C9C5BC" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      <rect x={CX - 0.5} y='110' width='1' height='780' fill='url(#n3-axis-v)' />
-      <rect x='70' y={CY - 0.5} width='860' height='1' fill='url(#n3-axis-h)' />
+      <rect
+        x={CX - 0.5}
+        y="110"
+        width="1"
+        height="780"
+        fill="url(#n3-axis-v)"
+      />
+      <rect x="70" y={CY - 0.5} width="860" height="1" fill="url(#n3-axis-h)" />
 
-      <g fill='#C9C5BC'>
+      <g fill="#C9C5BC">
         {DOTS.map(([x, y, r], i) => (
           <circle key={i} cx={x} cy={y} r={r} opacity={0.35 + (i % 4) * 0.12} />
         ))}
       </g>
 
-      <g stroke='#C9C5BC' strokeWidth='1' opacity='0.5'>
+      <g stroke="#C9C5BC" strokeWidth="1" opacity="0.5">
         {(
           [
             [212, 292],
             [790, 690],
             [860, 430],
-            [150, 560]
+            [150, 560],
           ] as const
         ).map(([x, y]) => (
           <path key={`${x}-${y}`} d={`M${x - 5} ${y}h10M${x} ${y - 5}v10`} />
@@ -1302,13 +1889,24 @@ const StageCardBody = ({ index }: { index: number }) => {
   const { title, detail, Icon } = STAGES[index]
 
   return (
-    <div className='grid grid-cols-[1.25em_minmax(0,1fr)] gap-x-[0.6em] gap-y-[0.3em] font-body'>
-      <span aria-hidden className='text-primary text-[0.8em] font-semibold leading-[1.65] tabular-nums'>
+    <div className="font-body grid grid-cols-[1.25em_minmax(0,1fr)] gap-x-[0.6em] gap-y-[0.3em]">
+      <span
+        aria-hidden
+        className="text-primary text-[0.8em] leading-[1.65] font-semibold tabular-nums"
+      >
         {String(index + 1).padStart(2, '0')}
       </span>
-      <p className='text-ink text-[1.05em] leading-tight font-semibold'>{title}</p>
-      <Icon aria-hidden className='size-[1.15em] text-accent' strokeWidth={1.7} />
-      <p className='text-muted text-pretty text-[0.88em] leading-snug'>{detail}</p>
+      <p className="text-ink text-[1.05em] leading-tight font-semibold">
+        {title}
+      </p>
+      <Icon
+        aria-hidden
+        className="text-accent size-[1.15em]"
+        strokeWidth={1.7}
+      />
+      <p className="text-muted text-[0.88em] leading-snug text-pretty">
+        {detail}
+      </p>
     </div>
   )
 }
@@ -1319,11 +1917,12 @@ const StageCardBody = ({ index }: { index: number }) => {
 const pct = (n: number) => `${(n / ARTBOARD) * 100}%`
 
 // Cards ease away from the core: left cards to the left, right cards to the right.
-const cardDirection = (index: number) => (STAGES[index].side === 'left' ? -1 : 1)
+const cardDirection = (index: number) =>
+  STAGES[index].side === 'left' ? -1 : 1
 
 type StageCardProps = {
   index: number
-  progress: MotionValue< number>
+  progress: MotionValue<number>
   open: boolean
   lit: boolean
   onHover: (index: number | null) => void
@@ -1337,7 +1936,10 @@ const StageCard = ({ index, progress, open, lit, onHover }: StageCardProps) => {
   const x = useTransform(
     progress,
     [0, 1],
-    [-cardDirection(index) * STAGE_CARDS.restInset, cardDirection(index) * STAGE_CARDS.outward]
+    [
+      -cardDirection(index) * STAGE_CARDS.restInset,
+      cardDirection(index) * STAGE_CARDS.outward,
+    ]
   )
 
   // Vars
@@ -1356,7 +1958,7 @@ const StageCard = ({ index, progress, open, lit, onHover }: StageCardProps) => {
   return (
     <li
       style={{ top: pct(cornerY(index)), left: `${left}%`, width: `${width}%` }}
-      className='absolute -translate-y-1/2'
+      className="absolute -translate-y-1/2"
     >
       <m.div
         style={{ opacity, x }}
@@ -1375,7 +1977,7 @@ const StageCard = ({ index, progress, open, lit, onHover }: StageCardProps) => {
 }
 
 type StageCardsProps = {
-  progress: MotionValue< number>
+  progress: MotionValue<number>
   open: boolean
   hovered: number | null
   onHover: (index: number | null) => void
@@ -1389,10 +1991,17 @@ const StageCards = ({ progress, open, hovered, onHover }: StageCardsProps) => {
   return (
     <ul
       aria-hidden
-      className='pointer-events-none absolute inset-0 m-0 hidden list-none p-0 text-[clamp(10px,1.7cqw,15px)] md:block'
+      className="pointer-events-none absolute inset-0 m-0 hidden list-none p-0 text-[clamp(10px,1.7cqw,15px)] md:block"
     >
       {STAGES.map((stage, i) => (
-        <StageCard key={stage.title} index={i} progress={progress} open={open} lit={hovered === i} onHover={onHover} />
+        <StageCard
+          key={stage.title}
+          index={i}
+          progress={progress}
+          open={open}
+          lit={hovered === i}
+          onHover={onHover}
+        />
       ))}
     </ul>
   )
@@ -1400,7 +2009,6 @@ const StageCards = ({ progress, open, hovered, onHover }: StageCardsProps) => {
 
 // ───── assets/motionuikit/svg/syntra-stage-connector.tsx ─────
 // Third-party Imports
-
 
 /**
  * plate: x of the plate's corner tip; card: x of the card's inner edge; y: the line's height.
@@ -1416,7 +2024,7 @@ type SyntraStageConnectorProps = {
   main: boolean
   lit: boolean
   active: boolean
-  progress: MotionValue< number>
+  progress: MotionValue<number>
 }
 
 // Where the line meets the plate's corner and the card's node, in artboard units.
@@ -1437,19 +2045,22 @@ const SyntraStageConnector = ({
   lit,
   active,
   progress,
-  className
+  className,
 }: SyntraStageConnectorProps) => {
   // Hooks
   const show = useTransform(progress, [0.55, 0.9], [0, 1])
   const t = useMotionValue(0)
 
-  const beadX = useTransform(t, k => {
+  const beadX = useTransform(t, (k) => {
     const ends = lineEnds(plate, card, side)
 
     return ends.nodeX + (ends.plateX - ends.nodeX) * k
   })
 
-  const beadOpacity = useTransform([t, show], ([k, s]: number[]) => s * Math.sin(Math.PI * k))
+  const beadOpacity = useTransform(
+    [t, show],
+    ([k, s]: number[]) => s * Math.sin(Math.PI * k)
+  )
 
   // Vars
   const { plateX, nodeX } = lineEnds(plate, card, side)
@@ -1462,7 +2073,7 @@ const SyntraStageConnector = ({
       ease: 'easeInOut',
       repeat: Infinity,
       repeatDelay: 1.4,
-      delay: 0.5 + index * 0.25
+      delay: 0.5 + index * 0.25,
     })
 
     return () => {
@@ -1472,20 +2083,32 @@ const SyntraStageConnector = ({
   }, [active, index, t])
 
   return (
-    <m.svg aria-hidden viewBox={`0 0 ${ARTBOARD} ${ARTBOARD}`} style={{ opacity: show }} className={className}>
-      <line x1={plateX} x2={nodeX} y1={y} y2={y} stroke='#CFCAC1' strokeWidth='1' />
+    <m.svg
+      aria-hidden
+      viewBox={`0 0 ${ARTBOARD} ${ARTBOARD}`}
+      style={{ opacity: show }}
+      className={className}
+    >
+      <line
+        x1={plateX}
+        x2={nodeX}
+        y1={y}
+        y2={y}
+        stroke="#CFCAC1"
+        strokeWidth="1"
+      />
       <m.line
         x1={plateX}
         x2={nodeX}
         y1={y}
         y2={y}
         stroke={CORE_ACCENT}
-        strokeWidth='1.2'
+        strokeWidth="1.2"
         initial={false}
         animate={{ opacity: lit ? 0.9 : 0 }}
         transition={{ duration: 0.25 }}
       />
-      <circle cx={plateX} cy={y} r='2.6' fill='#A8A399' />
+      <circle cx={plateX} cy={y} r="2.6" fill="#A8A399" />
       <m.circle
         cx={nodeX}
         cy={y}
@@ -1495,8 +2118,14 @@ const SyntraStageConnector = ({
         animate={{ opacity: lit || main ? 0.22 : 0.12 }}
         transition={{ duration: 0.25 }}
       />
-      <circle cx={nodeX} cy={y} r='3.6' fill={CORE_ACCENT} />
-      <m.circle cx={beadX} cy={y} r='2.6' fill={CORE_ACCENT} style={{ opacity: beadOpacity }} />
+      <circle cx={nodeX} cy={y} r="3.6" fill={CORE_ACCENT} />
+      <m.circle
+        cx={beadX}
+        cy={y}
+        r="2.6"
+        fill={CORE_ACCENT}
+        style={{ opacity: beadOpacity }}
+      />
     </m.svg>
   )
 }
@@ -1505,18 +2134,25 @@ const SyntraStageConnector = ({
 // Third-party Imports
 
 type StageConnectorsProps = {
-  progress: MotionValue< number>
+  progress: MotionValue<number>
   active: boolean
   hovered: number | null
 }
 
 // Hairlines from each card to its plate, from tablet up. They tilt and float with the stack.
-const StageConnectors = ({ progress, active, hovered }: StageConnectorsProps) => {
+const StageConnectors = ({
+  progress,
+  active,
+  hovered,
+}: StageConnectorsProps) => {
   return (
-    <div className='pointer-events-none absolute inset-0 hidden md:block'>
+    <div className="pointer-events-none absolute inset-0 hidden md:block">
       {STAGES.map((stage, i) => {
         const { edge, width } = STAGE_CARDS[stage.side]
-        const cardEdge = stage.side === 'left' ? (edge + width) * 10 : (100 - edge - width) * 10
+        const cardEdge =
+          stage.side === 'left'
+            ? (edge + width) * 10
+            : (100 - edge - width) * 10
 
         return (
           <SyntraStageConnector
@@ -1530,7 +2166,7 @@ const StageConnectors = ({ progress, active, hovered }: StageConnectorsProps) =>
             lit={hovered === i}
             active={active}
             progress={progress}
-            className='pointer-events-none absolute inset-0 size-full overflow-visible'
+            className="pointer-events-none absolute inset-0 size-full overflow-visible"
           />
         )
       })}
@@ -1542,9 +2178,13 @@ const StageConnectors = ({ progress, active, hovered }: StageConnectorsProps) =>
 // Third-party Imports
 
 const DeliveryStages = () => (
-  <ol role='list' aria-label={deliveryStageLabel} className='m-0 grid list-none gap-2.5 p-0 text-[13px] sm:grid-cols-2'>
+  <ol
+    role="list"
+    aria-label={deliveryStageLabel}
+    className="m-0 grid list-none gap-2.5 p-0 text-[13px] sm:grid-cols-2"
+  >
     {STAGES.map((stage, i) => (
-      <li key={stage.title} className='n3-stage-card px-[1.05em] py-[0.95em]'>
+      <li key={stage.title} className="n3-stage-card px-[1.05em] py-[0.95em]">
         <StageCardBody index={i} />
       </li>
     ))}
@@ -1552,10 +2192,13 @@ const DeliveryStages = () => (
 )
 
 const StageList = ({ disclosure }: { disclosure: Ref<HTMLDetailsElement> }) => (
-  <details ref={disclosure} className='group mx-auto w-full max-w-120 font-body'>
-    <summary className='flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-semibold text-primary underline underline-offset-4 [&::-webkit-details-marker]:hidden'>
+  <details
+    ref={disclosure}
+    className="group font-body mx-auto w-full max-w-120"
+  >
+    <summary className="text-primary flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden">
       <span>{deliveryStageLabel}</span>
-      <ChevronDown aria-hidden className='size-4 group-open:rotate-180' />
+      <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
     </summary>
     <DeliveryStages />
   </details>
@@ -1582,17 +2225,23 @@ const subscribeToReducedMotion = (onChange: () => void) => {
   media.addEventListener('change', onChange)
   return () => media.removeEventListener('change', onChange)
 }
-const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const isReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const reducedMotionOnServer = () => true
-const useSyntraReducedMotion = () => useSyncExternalStore(subscribeToReducedMotion, isReducedMotion, reducedMotionOnServer)
+const useSyntraReducedMotion = () =>
+  useSyncExternalStore(
+    subscribeToReducedMotion,
+    isReducedMotion,
+    reducedMotionOnServer
+  )
 
 const subscribeToHydration = () => () => {}
 const clientRendered = () => true
 const serverRendered = () => false
 
 type ParallaxLayerProps = {
-  x: MotionValue< number>
-  y: MotionValue< number>
+  x: MotionValue<number>
+  y: MotionValue<number>
   reach: number
   children: ReactNode
 }
@@ -1600,67 +2249,90 @@ type ParallaxLayerProps = {
 // Each layer slides against the pointer by a different amount, which is what reads as depth.
 const ParallaxLayer = ({ x, y, reach, children }: ParallaxLayerProps) => {
   // Hooks
-  const tx = useTransform(x, v => v * reach)
-  const ty = useTransform(y, v => v * reach)
+  const tx = useTransform(x, (v) => v * reach)
+  const ty = useTransform(y, (v) => v * reach)
 
   return (
-    <m.div style={{ x: tx, y: ty }} className='pointer-events-none absolute inset-0'>
+    <m.div
+      style={{ x: tx, y: ty }}
+      className="pointer-events-none absolute inset-0"
+    >
       {children}
     </m.div>
   )
 }
 
 type TiltedProps = {
-  rotateX: MotionValue< number>
-  rotateY: MotionValue< number>
+  rotateX: MotionValue<number>
+  rotateY: MotionValue<number>
   children: ReactNode
 }
 
 // The tilt toward the cursor and the slow float, shared by every layer that moves with the stack.
 const Tilted = ({ rotateX, rotateY, children }: TiltedProps) => {
   return (
-    <div className='pointer-events-none absolute inset-0 [perspective:1400px]'>
-      <m.div style={{ rotateX, rotateY }} className='absolute inset-0'>
-        <div className='n3-float absolute inset-0'>{children}</div>
+    <div className="pointer-events-none absolute inset-0 [perspective:1400px]">
+      <m.div style={{ rotateX, rotateY }} className="absolute inset-0">
+        <div className="n3-float absolute inset-0">{children}</div>
       </m.div>
     </div>
   )
 }
 
-const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhanced: boolean; home: boolean }) => {
+const CoreVisual = ({
+  motionOff,
+  enhanced,
+  home,
+}: {
+  motionOff: boolean
+  enhanced: boolean
+  home: boolean
+}) => {
   const [pinned, setPinned] = useState(false)
   const [preview, setPreview] = useState(false)
   const open = pinned || (preview && !motionOff)
-  const [hovered, setHovered] = useState< number | null>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
 
   // Refs
-  const visualRef = useRef< HTMLDivElement>(null)
+  const visualRef = useRef<HTMLDivElement>(null)
   const stageDisclosure = useRef<HTMLDetailsElement>(null)
 
   // Hooks
 
   // The margin covers the outer orbit and its beads running a little past the visual's box
   const onScreen = useInView(visualRef, { initial: true, margin: '40px' })
-  const pageVisible = useSyncExternalStore(subscribeToVisibility, isPageVisible, isPageVisibleOnServer)
+  const pageVisible = useSyncExternalStore(
+    subscribeToVisibility,
+    isPageVisible,
+    isPageVisibleOnServer
+  )
 
   const px = useMotionValue(0)
   const py = useMotionValue(0)
   const x = useSpring(px, { stiffness: 55, damping: 18, mass: 0.9 })
   const y = useSpring(py, { stiffness: 55, damping: 18, mass: 0.9 })
-  const rotateY = useTransform(x, v => motionOff ? 0 : v * MOTION.tiltDegrees)
+  const rotateY = useTransform(x, (v) =>
+    motionOff ? 0 : v * MOTION.tiltDegrees
+  )
 
   // 0 = stacked, 1 = apart. One spring drives the plates, connectors, cards and shadow together.
   const target = useMotionValue(0)
   const progress = useSpring(target, EXPLODE.spring)
 
   // While it is open the stack also leans back a little more, which is where the extra depth comes from.
-  const rotateX = useTransform([y, progress], ([v, p]: number[]) => motionOff ? 0 : v * -MOTION.tiltDegrees + p * 4)
+  const rotateX = useTransform([y, progress], ([v, p]: number[]) =>
+    motionOff ? 0 : v * -MOTION.tiltDegrees + p * 4
+  )
   const restOpacity = useTransform(progress, [0, 0.04], [1, 0])
   const explodedOpacity = useTransform(progress, [0, 0.03], [0, 1])
   const shadowOpacity = useTransform(progress, [0, 1], [1, 0.55])
 
   // The orbits step back while the stack is open, so the plates and cards have the stage.
-  const orbitOpacity = useTransform(progress, [0, 0.6], [1, MOTION.orbitOpenOpacity])
+  const orbitOpacity = useTransform(
+    progress,
+    [0, 0.6],
+    [1, MOTION.orbitOpenOpacity]
+  )
 
   // The hint under the core bows out as soon as the stack starts to open.
   const hintOpacity = useTransform(progress, [0, 0.25], [1, 0])
@@ -1682,7 +2354,7 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
     }
   }, [open, motionOff, progress, px, py, target, x, y])
 
-  const handlePointerMove = (e: ReactPointerEvent< HTMLDivElement>) => {
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (motionOff || e.pointerType !== 'mouse') return
 
     const box = e.currentTarget.getBoundingClientRect()
@@ -1703,7 +2375,7 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
     if (index !== null && !motionOff) setPreview(true)
   }
 
-  const handleCorePointerEnter = (e: ReactPointerEvent< HTMLButtonElement>) => {
+  const handleCorePointerEnter = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse' && !motionOff) setPreview(true)
   }
 
@@ -1716,15 +2388,18 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
           data-ambient-paused={ambientPaused || undefined}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          className='n3-enter @container relative -my-[6%] -ml-[12.5%] aspect-square w-[125%] max-w-none md:mx-auto md:my-0 md:w-full md:max-w-[840px] lg:mx-0 lg:w-[104%] lg:max-w-none'
+          className="n3-enter @container relative -my-[6%] -ml-[12.5%] aspect-square w-[125%] max-w-none md:mx-auto md:my-0 md:w-full md:max-w-[840px] lg:mx-0 lg:w-[104%] lg:max-w-none"
         >
-          <div className='absolute inset-0'>
-            <div aria-hidden className='n3-halo pointer-events-none absolute inset-[6%]' />
+          <div className="absolute inset-0">
+            <div
+              aria-hidden
+              className="n3-halo pointer-events-none absolute inset-[6%]"
+            />
 
-            <div className='n3-fade-edge absolute inset-0'>
+            <div className="n3-fade-edge absolute inset-0">
               <ParallaxLayer x={x} y={y} reach={-MOTION.backdropParallax}>
-                <SyntraDepthBackdrop className='absolute inset-0 size-full overflow-visible' />
-                <SyntraTechnicalBackdrop className='absolute inset-0 size-full overflow-visible' />
+                <SyntraDepthBackdrop className="absolute inset-0 size-full overflow-visible" />
+                <SyntraTechnicalBackdrop className="absolute inset-0 size-full overflow-visible" />
               </ParallaxLayer>
             </div>
 
@@ -1733,98 +2408,147 @@ const CoreVisual = ({ motionOff, enhanced, home }: { motionOff: boolean; enhance
              * mask would cut it off there.
              */}
             <ParallaxLayer x={x} y={y} reach={MOTION.ringParallax}>
-              <m.div style={{ opacity: orbitOpacity }} className='absolute inset-0'>
-                <SyntraOrbitalSystem className='absolute inset-0 size-full overflow-visible' />
+              <m.div
+                style={{ opacity: orbitOpacity }}
+                className="absolute inset-0"
+              >
+                <SyntraOrbitalSystem className="absolute inset-0 size-full overflow-visible" />
                 <SyntraParticles
-                  half='back'
+                  half="back"
                   animate={enhanced}
                   paused={beadsPaused}
-                  className='absolute inset-0 size-full overflow-visible'
+                  className="absolute inset-0 size-full overflow-visible"
                 />
               </m.div>
             </ParallaxLayer>
 
-            <m.div style={{ opacity: shadowOpacity }} className='absolute inset-0'>
-              <SyntraCoreShadow className='pointer-events-none absolute inset-0 size-full overflow-visible' />
+            <m.div
+              style={{ opacity: shadowOpacity }}
+              className="absolute inset-0"
+            >
+              <SyntraCoreShadow className="pointer-events-none absolute inset-0 size-full overflow-visible" />
             </m.div>
 
             <Tilted rotateX={rotateX} rotateY={rotateY}>
-              <m.div style={{ opacity: restOpacity }} className='absolute inset-0'>
-                <SyntraCoreObject className='absolute inset-0 size-full overflow-visible' />
+              <m.div
+                style={{ opacity: restOpacity }}
+                className="absolute inset-0"
+              >
+                <SyntraCoreObject className="absolute inset-0 size-full overflow-visible" />
               </m.div>
-              <m.div style={{ opacity: explodedOpacity }} className='absolute inset-0'>
-                <SyntraExplodedCore progress={progress} className='absolute inset-0 size-full overflow-visible' />
+              <m.div
+                style={{ opacity: explodedOpacity }}
+                className="absolute inset-0"
+              >
+                <SyntraExplodedCore
+                  progress={progress}
+                  className="absolute inset-0 size-full overflow-visible"
+                />
               </m.div>
-              <StageConnectors progress={progress} active={open && !ambientPaused} hovered={hovered} />
+              <StageConnectors
+                progress={progress}
+                active={open && !ambientPaused}
+                hovered={hovered}
+              />
             </Tilted>
 
             <ParallaxLayer x={x} y={y} reach={MOTION.ringParallax}>
-              <m.div style={{ opacity: orbitOpacity }} className='absolute inset-0'>
+              <m.div
+                style={{ opacity: orbitOpacity }}
+                className="absolute inset-0"
+              >
                 <SyntraParticles
-                  half='front'
+                  half="front"
                   animate={enhanced}
                   paused={beadsPaused}
-                  className='absolute inset-0 size-full overflow-visible'
+                  className="absolute inset-0 size-full overflow-visible"
                 />
               </m.div>
             </ParallaxLayer>
 
             {/* The cards ride the same tilt and float in a layer of their own, above the front orbit. */}
             <Tilted rotateX={rotateX} rotateY={rotateY}>
-              <StageCards progress={progress} open={open} hovered={hovered} onHover={handleCardHover} />
+              <StageCards
+                progress={progress}
+                open={open}
+                hovered={hovered}
+                onHover={handleCardHover}
+              />
             </Tilted>
           </div>
 
           {/* A quiet invitation under the core. Touch screens have no hover, so they are told to tap. */}
-          {enhanced && <m.p
-            aria-hidden
-            style={{ opacity: hintOpacity }}
-            className='text-(color:--color-n3-grey) pointer-events-none absolute top-[84%] left-1/2 m-0 flex -translate-x-1/2 items-center gap-1.5 text-[12.5px] whitespace-nowrap'
-          >
-            <MousePointer2 className='text-(color:--color-n3-accent) size-3.5' strokeWidth={1.8} />
-            <span className='[@media(hover:none)]:hidden'>Hover to see how it works</span>
-            <span className='hidden [@media(hover:none)]:inline'>Tap to see how it works</span>
-          </m.p>}
+          {enhanced && (
+            <m.p
+              aria-hidden
+              style={{ opacity: hintOpacity }}
+              className="pointer-events-none absolute top-[84%] left-1/2 m-0 flex -translate-x-1/2 items-center gap-1.5 text-[12.5px] whitespace-nowrap text-(color:--color-n3-grey)"
+            >
+              <MousePointer2
+                className="size-3.5 text-(color:--color-n3-accent)"
+                strokeWidth={1.8}
+              />
+              <span className="[@media(hover:none)]:hidden">
+                Hover to see how it works
+              </span>
+              <span className="hidden [@media(hover:none)]:inline">
+                Tap to see how it works
+              </span>
+            </m.p>
+          )}
 
           {enhanced && (
             <button
-              type='button'
-              id='how-it-works'
+              type="button"
+              id="how-it-works"
               aria-expanded={open}
               aria-controls={home ? 'hero-delivery-stages' : undefined}
-              aria-label={open ? 'Hide how the stack works' : 'Show how the stack works'}
+              aria-label={
+                open ? 'Hide how the stack works' : 'Show how the stack works'
+              }
               onPointerEnter={handleCorePointerEnter}
               onClick={() => {
-                if (stageDisclosure.current && !matchMedia('(min-width: 48rem)').matches) {
+                if (
+                  stageDisclosure.current &&
+                  !matchMedia('(min-width: 48rem)').matches
+                ) {
                   stageDisclosure.current.open = !pinned
                 }
                 setPinned(!pinned)
                 setPreview(false)
               }}
-              onKeyDown={event => {
+              onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   setPinned(false)
-                  if (stageDisclosure.current) stageDisclosure.current.open = false
+                  if (stageDisclosure.current)
+                    stageDisclosure.current.open = false
                   setPreview(false)
                 }
               }}
-              className='focus-visible:outline-(color:--color-n3-accent) absolute top-[30%] left-[22%] h-[44%] w-[56%] cursor-pointer rounded-[3rem] focus-visible:outline-2 focus-visible:outline-offset-4'
+              className="absolute top-[30%] left-[22%] h-[44%] w-[56%] cursor-pointer rounded-[3rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--color-n3-accent)"
             />
           )}
         </div>
         {home ? (
           <>
-            <div id='hero-delivery-stages' hidden={!open} className='mx-auto w-full max-w-120 font-body md:sr-only'>
+            <div
+              id="hero-delivery-stages"
+              hidden={!open}
+              className="font-body mx-auto w-full max-w-120 md:sr-only"
+            >
               {open && <DeliveryStages />}
             </div>
-            <noscript><DeliveryStages /></noscript>
+            <noscript>
+              <DeliveryStages />
+            </noscript>
           </>
-        ) : <StageList disclosure={stageDisclosure} />}
+        ) : (
+          <StageList disclosure={stageDisclosure} />
+        )}
       </>
     </LazyMotion>
   )
 }
-
 
 // ───── components/motionuikit/sections/syntra/hero-copy.tsx ─────
 // Third-party Imports
@@ -1838,78 +2562,131 @@ const rise = (delay: number) => ({ style: { animationDelay: `${delay}s` } })
 const ExploreServicesLink = ({ home }: { home: boolean }) => {
   const [hover, setHover] = useState({ index: -1, active: false })
 
-  const endHover = () => setHover(previous => previous.active ? { ...previous, active: false } : previous)
+  const endHover = () =>
+    setHover((previous) =>
+      previous.active ? { ...previous, active: false } : previous
+    )
 
   return (
     <Button
       href={home ? '#services' : '/#services'}
-      variant='tertiary'
-      analyticsLabel='Hero secondary CTA'
+      variant="tertiary"
+      analyticsLabel="Hero secondary CTA"
       analyticsLocation={home ? 'hero' : 'syntra-demo'}
       aria-label={COPY.secondaryCta}
       data-service-hover={hover.active || undefined}
       onPointerEnter={(event: ReactPointerEvent<HTMLAnchorElement>) => {
-        if ((event.pointerType !== 'mouse' && event.pointerType !== 'pen') || event.buttons !== 0) return
-        setHover(previous => ({ index: (previous.index + 1) % SERVICE_HOVER_LABELS.length, active: true }))
+        if (
+          (event.pointerType !== 'mouse' && event.pointerType !== 'pen') ||
+          event.buttons !== 0
+        )
+          return
+        setHover((previous) => ({
+          index: (previous.index + 1) % SERVICE_HOVER_LABELS.length,
+          active: true,
+        }))
       }}
       onPointerLeave={endHover}
       onPointerCancel={endHover}
-      className='n3-flip n3-service-flip h-14 px-3 text-[16px] sm:px-6'
+      className="n3-flip n3-service-flip h-14 px-3 text-[16px] sm:px-6"
     >
-      <FlipLabel back={SERVICE_HOVER_LABELS[hover.index]} reserve={SERVICE_HOVER_LABELS}>
+      <FlipLabel
+        back={SERVICE_HOVER_LABELS[hover.index]}
+        reserve={SERVICE_HOVER_LABELS}
+      >
         {COPY.secondaryCta}
       </FlipLabel>
     </Button>
   )
 }
 
-const HeroCopy = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boolean }) => {
+const HeroCopy = ({
+  home,
+  hasApprovedWork,
+}: {
+  home: boolean
+  hasApprovedWork: boolean
+}) => {
   return (
-    <div className='flex flex-col justify-center'>
-      <p
-        {...rise(0.1)}
-        className='n3-rise text-(color:--color-n3-grey) flex items-center gap-3 text-[12px] font-medium tracking-[0.22em] uppercase'
-      >
-        <span aria-hidden className='n3-dot bg-(color:--color-n3-accent) size-2 rounded-full' />
+    <div className="flex flex-col justify-center">
+      <Badge {...rise(0.1)} variant="secondary" className="n3-rise gap-2">
+        <span
+          aria-hidden
+          className="n3-dot size-2 rounded-full bg-(color:--color-n3-accent)"
+        />
         {COPY.eyebrow}
-      </p>
+      </Badge>
 
-      <h1 id='n3-title' {...rise(0.18)} className='n3-rise n3-h1 text-(color:--color-n3-ink) mt-7 font-normal'>
-        A website that reflects <span className='text-primary'>the quality</span> of your business.
+      <h1
+        id="n3-title"
+        {...rise(0.18)}
+        className="n3-rise n3-h1 mt-7 font-normal text-(color:--color-n3-ink)"
+      >
+        A website that reflects{' '}
+        <span className="text-primary">the quality</span> of your business.
       </h1>
 
-      <p {...rise(0.3)} className='n3-rise text-(color:--color-n3-grey) mt-7 max-w-[30rem] font-body text-[17px] leading-[1.6] lg:text-[19px]'>
+      <p
+        {...rise(0.3)}
+        className="n3-rise n3-intro font-body mt-7 max-w-[30rem] text-[17px] leading-[1.6] text-(color:--color-n3-grey) lg:text-[19px]"
+      >
         {COPY.body}
       </p>
 
-      <div {...rise(0.4)} className='n3-rise mt-9 flex flex-wrap items-center gap-3'>
+      <div
+        {...rise(0.4)}
+        className="n3-rise n3-actions mt-9 flex flex-wrap items-center gap-3"
+      >
         <Button
-          href='/contact'
+          href="/contact"
           prefetch={false}
-          analyticsLabel='Hero primary CTA'
+          analyticsLabel="Hero primary CTA"
           analyticsLocation={home ? 'hero' : 'syntra-demo'}
-          className='n3-flip h-14 rounded-full px-7 text-[16px] font-medium'
+          className="n3-flip h-14 rounded-full px-7 text-[16px] font-medium"
         >
-          <FlipLabel className='gap-2.5'>
+          <FlipLabel className="gap-2.5">
             {COPY.primaryCta}
-            <ArrowRight className='size-4' strokeWidth={1.8} aria-hidden />
+            <ArrowRight className="size-4" strokeWidth={1.8} aria-hidden />
           </FlipLabel>
         </Button>
         <ExploreServicesLink home={home} />
         {hasApprovedWork && (
-          <Button href='#work' variant='tertiary' analyticsLabel='View work' analyticsLocation='hero'>
+          <Button
+            href="#work"
+            variant="tertiary"
+            analyticsLabel="View work"
+            analyticsLocation="hero"
+          >
             View work
           </Button>
         )}
       </div>
 
-      <section {...rise(0.58)} aria-labelledby='standards-title' className='n3-rise mt-8'>
-        <h2 id='standards-title' className='text-sm font-semibold text-primary'>Our standard</h2>
-        <ol role='list' className='mt-2 flex list-none flex-wrap gap-x-4 gap-y-2 border-y border-outline px-0 py-2 font-body'>
+      <section
+        {...rise(0.58)}
+        aria-labelledby="standards-title"
+        className="n3-rise n3-standards mt-8"
+      >
+        <h2 id="standards-title" className="text-primary text-sm font-semibold">
+          Our standard
+        </h2>
+        <ol
+          role="list"
+          className="border-outline font-body mt-2 flex list-none flex-wrap gap-x-4 gap-y-2 border-y px-0 py-2"
+        >
           {STANDARDS.map(({ title, Icon }) => (
-            <li key={title} className='flex items-center gap-1.5 text-sm leading-tight font-semibold text-ink sm:flex-col sm:items-start'>
-              <Icon aria-hidden className='size-4 shrink-0 text-primary' strokeWidth={1.7} />
-              <span data-standard-title='true' className='text-pretty'>{title}</span>
+            <li
+              key={title}
+              className="text-ink flex items-center gap-1.5 text-sm leading-tight font-semibold sm:flex-col sm:items-start"
+            >
+              <Icon
+                aria-hidden
+                className="text-primary size-4 shrink-0"
+                strokeWidth={1.7}
+              />
+              <span data-standard-title="true" className="text-pretty">
+                {title}
+              </span>
             </li>
           ))}
         </ol>
@@ -1926,22 +2703,36 @@ const CELL = { w: 84, h: 48 }
  * The floor grid behind the whole hero, as a repeating pattern. Where it shows is decided by the
  * CSS masks in index.css; see hero-floor.tsx for the two copies (quiet grey, and the orange spotlight).
  */
-type SyntraFloorGridProps = SVGProps< SVGSVGElement> & { id: string; stroke?: string; strokeWidth?: number }
+type SyntraFloorGridProps = SVGProps<SVGSVGElement> & {
+  id: string
+  stroke?: string
+  strokeWidth?: number
+}
 
-const SyntraFloorGrid = ({ id, stroke = '#D3CFC6', strokeWidth = 0.8, ...props }: SyntraFloorGridProps) => {
+const SyntraFloorGrid = ({
+  id,
+  stroke = '#D3CFC6',
+  strokeWidth = 0.8,
+  ...props
+}: SyntraFloorGridProps) => {
   return (
-    <svg aria-hidden width='100%' height='100%' {...props}>
+    <svg aria-hidden width="100%" height="100%" {...props}>
       <defs>
-        <pattern id={id} width={CELL.w} height={CELL.h} patternUnits='userSpaceOnUse'>
+        <pattern
+          id={id}
+          width={CELL.w}
+          height={CELL.h}
+          patternUnits="userSpaceOnUse"
+        >
           <path
             d={`M0 ${CELL.h / 2}L${CELL.w / 2} 0L${CELL.w} ${CELL.h / 2}M0 ${CELL.h / 2}L${CELL.w / 2} ${CELL.h}L${CELL.w} ${CELL.h / 2}`}
-            fill='none'
+            fill="none"
             stroke={stroke}
             strokeWidth={strokeWidth}
           />
         </pattern>
       </defs>
-      <rect width='100%' height='100%' fill={`url(#${id})`} />
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
   )
 }
@@ -1957,9 +2748,9 @@ const SPOT = 340
  */
 const HeroFloor = ({ motionOff }: { motionOff: boolean }) => {
   // Refs
-  const ref = useRef< HTMLDivElement>(null)
-  const spotRef = useRef< HTMLDivElement>(null)
-  const litRef = useRef< HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const spotRef = useRef<HTMLDivElement>(null)
+  const litRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (motionOff) return
@@ -2013,11 +2804,28 @@ const HeroFloor = ({ motionOff }: { motionOff: boolean }) => {
   }, [motionOff])
 
   return (
-    <div ref={ref} aria-hidden data-spot='off' className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'>
-      <SyntraFloorGrid id='n3-floor-cell' className='n3-floor absolute inset-0' />
-      <div ref={spotRef} style={{ width: SPOT, height: SPOT }} className='n3-floor-spot'>
-        <div ref={litRef} className='n3-floor-lit'>
-          <SyntraFloorGrid id='n3-floor-cell-lit' stroke='var(--color-n3-accent)' strokeWidth={1} className='block size-full' />
+    <div
+      ref={ref}
+      aria-hidden
+      data-spot="off"
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+    >
+      <SyntraFloorGrid
+        id="n3-floor-cell"
+        className="n3-floor absolute inset-0"
+      />
+      <div
+        ref={spotRef}
+        style={{ width: SPOT, height: SPOT }}
+        className="n3-floor-spot"
+      >
+        <div ref={litRef} className="n3-floor-lit">
+          <SyntraFloorGrid
+            id="n3-floor-cell-lit"
+            stroke="var(--color-n3-accent)"
+            strokeWidth={1}
+            className="block size-full"
+          />
         </div>
       </div>
     </div>
@@ -2025,29 +2833,50 @@ const HeroFloor = ({ motionOff }: { motionOff: boolean }) => {
 }
 
 // ───── components/motionuikit/sections/syntra/hero.tsx ─────
-const Hero = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boolean }) => {
+const Hero = ({
+  home,
+  hasApprovedWork,
+}: {
+  home: boolean
+  hasApprovedWork: boolean
+}) => {
   const [paused, setPaused] = useState(false)
   const reduced = useSyntraReducedMotion()
-  const enhanced = useSyncExternalStore(subscribeToHydration, clientRendered, serverRendered)
+  const enhanced = useSyncExternalStore(
+    subscribeToHydration,
+    clientRendered,
+    serverRendered
+  )
   const motionOff = !enhanced || reduced || paused
 
   return (
-    <section id='top' aria-labelledby='n3-title' className={cn('n3-hero relative isolate overflow-x-clip', home && 'n3-hero-home')}>
+    <section
+      id="top"
+      aria-labelledby="n3-title"
+      className={cn(
+        'n3-hero relative isolate overflow-x-clip',
+        home && 'n3-hero-home'
+      )}
+    >
       <HeroFloor motionOff={motionOff} />
-      <div className={cn(
-        'n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
-        home ? 'pb-8 lg:pb-4' : 'pb-12 lg:pb-10'
-      )}>
+      <div
+        className={cn(
+          'n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:pt-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20',
+          home ? 'pb-8 lg:pb-4' : 'pb-12 lg:pb-10'
+        )}
+      >
         <HeroCopy home={home} hasApprovedWork={hasApprovedWork} />
-        <div className='min-w-0'>
+        <div className="min-w-0">
           <CoreVisual motionOff={motionOff} enhanced={enhanced} home={home} />
           {!home && enhanced && !reduced && (
             <button
-              type='button'
-              onClick={() => setPaused(value => !value)}
-              className='relative mx-auto block min-h-11 px-3 font-body text-sm font-semibold text-primary underline underline-offset-4'
+              type="button"
+              onClick={() => setPaused((value) => !value)}
+              className="font-body text-primary relative mx-auto block min-h-11 px-3 text-sm font-semibold underline underline-offset-4"
             >
-              {paused ? 'Resume illustration motion' : 'Pause illustration motion'}
+              {paused
+                ? 'Resume illustration motion'
+                : 'Pause illustration motion'}
             </button>
           )}
         </div>
@@ -2058,14 +2887,23 @@ const Hero = ({ home, hasApprovedWork }: { home: boolean; hasApprovedWork: boole
 
 const motionVars = {
   '--n3-float': MOTION.floatDistance,
-  '--n3-float-seconds': `${MOTION.floatSeconds}s`
+  '--n3-float-seconds': `${MOTION.floatSeconds}s`,
 } as CSSProperties
 
-export default function SyntraHero({ home = false, hasApprovedWork = false }: { home?: boolean; hasApprovedWork?: boolean }) {
+export default function SyntraHero({
+  home = false,
+  hasApprovedWork = false,
+}: {
+  home?: boolean
+  hasApprovedWork?: boolean
+}) {
   return (
     <>
       <style>{BLOCK_CSS}</style>
-      <div style={motionVars} className='n3-root n3-bg font-(family-name:--font-n3-sans) text-(color:--color-n3-ink) w-full antialiased'>
+      <div
+        style={motionVars}
+        className="n3-root n3-bg w-full font-(family-name:--font-n3-sans) text-(color:--color-n3-ink) antialiased"
+      >
         <Hero home={home} hasApprovedWork={hasApprovedWork} />
       </div>
     </>

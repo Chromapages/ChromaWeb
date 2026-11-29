@@ -1,25 +1,31 @@
-import Image from "next/image";
-import Button from "@/components/ui/button";
-import type { CaseStudy } from "@/types/sanity";
-import { projectPreview } from "@/lib/sanity/project-preview";
-import { cn } from "@/lib/utils";
+import Image from 'next/image'
+import Button from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import type { CaseStudy } from '@/types/sanity'
+import { projectPreview } from '@/lib/sanity/project-preview'
+import { cn } from '@/lib/utils'
 
 type ProjectCardProps = {
-  project: CaseStudy;
-  className?: string;
-};
+  project: CaseStudy
+  className?: string
+}
 
 export default function ProjectCard({ project, className }: ProjectCardProps) {
-  const { proofClassification } = project;
-  const classification = proofClassification === "internalConcept"
-    ? "Internal concept"
-    : proofClassification === "clientProject" ? "Client project" : null;
-  const image = projectPreview(project);
-  const title = project.label || project.title || "Project";
-  const summary = project.summary || project.excerpt;
+  const { proofClassification } = project
+  const classification =
+    proofClassification === 'internalConcept'
+      ? 'Internal concept'
+      : proofClassification === 'clientProject'
+        ? 'Client project'
+        : null
+  const image = projectPreview(project)
+  const title = project.label || project.title || 'Project'
+  const summary = project.summary || project.excerpt
 
   return (
-    <article className={cn("cp-grid items-start gap-y-5 py-6 sm:py-8", className)}>
+    <article
+      className={cn('cp-grid items-start gap-y-5 py-6 sm:py-8', className)}
+    >
       {image ? (
         <Image
           src={image.src}
@@ -27,16 +33,25 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
           width={1600}
           height={900}
           sizes="(min-width: 1376px) 845px, (min-width: 1024px) calc(66.67vw - 72px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 40px)"
-          className="col-span-full h-auto w-full rounded-structural lg:col-span-8"
+          className="rounded-structural col-span-full h-auto w-full lg:col-span-8"
         />
       ) : null}
 
-      <div className={cn("col-span-full min-w-0", image && "lg:col-span-4")}>
+      <div className={cn('col-span-full min-w-0', image && 'lg:col-span-4')}>
         {classification ? (
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-primary">{classification}</p>
+          <Badge
+            variant="secondary"
+            className="mb-3 flex h-auto max-w-full whitespace-normal"
+          >
+            {classification}
+          </Badge>
         ) : null}
-        <h3 className="wrap-break-word text-xl font-semibold lg:text-2xl">{title}</h3>
-        {summary ? <p className="mt-3 max-w-[68ch] text-muted">{summary}</p> : null}
+        <h3 className="text-xl font-semibold wrap-break-word lg:text-2xl">
+          {title}
+        </h3>
+        {summary ? (
+          <p className="text-muted mt-3 max-w-[68ch]">{summary}</p>
+        ) : null}
         <Button
           href={`/work/${project.slug}`}
           variant="tertiary"
@@ -49,5 +64,5 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
         </Button>
       </div>
     </article>
-  );
+  )
 }

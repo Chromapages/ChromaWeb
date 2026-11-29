@@ -1,0 +1,32 @@
+@media (64rem <= width < 80rem) {
+  .page {
+    --cp-gutter: 32px;
+  }
+  .page > :global(.cp-section) {
+    padding-block: 40px;
+  }
+  .page :global(#hero-title) {
+    max-width: 24ch;
+  }
+  .page :global(#hero-title + p) {
+    margin-top: 20px;
+  }
+  .page :global(#hero-title + p + div) {
+    margin-top: 24px;
+  }
+  .faq > :global(.cp-container) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .faq > :global(.cp-container) > div + div {
+    margin-top: 0;
+  }
+  .faq summary {
+    padding-block: 16px;
+  }
+  .faq details > p {
+    padding-bottom: 16px;
+  }
+}

@@ -1,25 +1,26 @@
-import type { Metadata } from "next";
-import SyntraHero from "@/components/ui/syntra-hero";
-import FeaturedWork from "@/components/sections/featured-work";
-import ServicesGrid from "@/components/sections/services-grid";
-import Reveal2 from "@/components/ui/reveal2";
-import ProcessSteps from "@/components/sections/process-steps";
-import CtaBlock from "@/components/sections/cta-block";
-import { getCaseStudies } from "@/lib/sanity/fetch";
-import { urlFor } from "@/lib/sanity/image";
-import { site, siteSocialMetadata } from "@/lib/site";
-import type { CaseStudy } from "@/types/sanity";
+import type { Metadata } from 'next'
+import SyntraHero from '@/components/ui/syntra-hero'
+import FeaturedWork from '@/components/sections/featured-work'
+import ServicesGrid from '@/components/sections/services-grid'
+import Reveal2 from '@/components/ui/reveal2'
+import ProcessSteps from '@/components/sections/process-steps'
+import CtaBlock from '@/components/sections/cta-block'
+import { getCaseStudies } from '@/lib/sanity/fetch'
+import { urlFor } from '@/lib/sanity/image'
+import { site, siteSocialMetadata } from '@/lib/site'
+import type { CaseStudy } from '@/types/sanity'
+import styles from './home.module.css'
 
 export const metadata: Metadata = {
-  title: "Websites for service businesses",
+  title: 'Websites for service businesses',
   description: site.description,
-  alternates: { canonical: "/" },
+  alternates: { canonical: '/' },
   ...siteSocialMetadata,
-};
+}
 
 function projectImage({ mainImage }: CaseStudy) {
-  const alt = typeof mainImage?.alt === "string" ? mainImage.alt.trim() : "";
-  if (!mainImage?.asset?._ref || !alt) return;
+  const alt = typeof mainImage?.alt === 'string' ? mainImage.alt.trim() : ''
+  if (!mainImage?.asset?._ref || !alt) return
 
   try {
     return {
@@ -27,12 +28,15 @@ function projectImage({ mainImage }: CaseStudy) {
         asset: mainImage.asset,
         crop: mainImage.crop ?? undefined,
         hotspot: mainImage.hotspot ?? undefined,
-      }).width(1920).height(1080).url(),
+      })
+        .width(1920)
+        .height(1080)
+        .url(),
       alt,
-    };
+    }
   } catch {
     // A malformed media reference should not suppress verified project context.
-    return undefined;
+    return undefined
   }
 }
 
@@ -43,9 +47,9 @@ export default async function HomePage() {
     excerpt: project.excerpt || project.summary,
     proofClassification: project.proofClassification,
     image: projectImage(project),
-  }));
+  }))
   return (
-    <>
+    <div className={styles.page}>
       <SyntraHero home hasApprovedWork={projects.length > 0} />
       <ServicesGrid />
       <Reveal2
@@ -58,6 +62,6 @@ export default async function HomePage() {
       <FeaturedWork projects={projects} />
       <ProcessSteps />
       <CtaBlock showPrepChecklist />
-    </>
-  );
+    </div>
+  )
 }

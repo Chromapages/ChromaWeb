@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import worker from "./src/worker.js";
+import { captureDueEmails } from "./local/notifications.mjs";
+import { sqliteD1 } from "./local/sqlite-d1.mjs";
 
 if (typeof crypto.subtle.timingSafeEqual !== "function") {
   Object.defineProperty(crypto.subtle, "timingSafeEqual", {
@@ -23,33 +25,12 @@ const intake = {
   message: "Synthetic message for intake QA.",
 };
 
-function fixture(t) {
+function fixture(t, capture = false) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
-  sqlite.exec(migration);
-  const db = {
-    prepare(sql) {
-      const statement = sqlite.prepare(sql);
-      return {
-        bind(...values) {
-          const execute = () => ({ success: true, results: statement.all(...values) });
-          return { execute, all: async () => execute(), first: async () => statement.get(...values) ?? null };
-        },
-      };
-    },
-    async batch(statements) {
-      sqlite.exec("BEGIN");
-      try {
-        const results = statements.map((statement) => statement.execute());
-        sqlite.exec("COMMIT");
-        return results;
-      } catch (error) {
-        sqlite.exec("ROLLBACK");
-        throw error;
-      }
-    },
-  };
-  const env = { INTAKE_SECRET: testToken, DB: db };
+  sqlite.exec(`PRAGMA foreign_keys = ON; ${migration}`);
+  if (capture) sqlite.exec(readFileSync(new URL("./local/0002_notifications.sql", import.meta.url), "utf8"));
+  const env = { INTAKE_SECRET: testToken, DB: sqliteD1(sqlite), LOCAL_CAPTURE: capture };
   async function send(method, path, body, authorization = `Bearer ${testToken}`, bindings = env) {
     const headers = body === undefined ? {} : { "Content-Type": "application/json" };
     if (authorization !== null) headers.Authorization = authorization;
@@ -105,10 +86,10 @@ test("creation and listing preserve exact messages and the complete record contr
     assert.deepEqual(created, { ok: true, id: created.id, reference: `REQ-000${seq + 1}`, createdAt: created.createdAt });
     const response = await send("GET", "/requests?limit=1");
     assert.equal(response.status, 200);
-    assert.deepEqual(response.body, { ok: true, requests: [{
+    assert.deepEqual(response.body.requests, [{
       ...fields, id: created.id, reference: created.reference, status: "new", notes: "",
       createdAt: created.createdAt, updatedAt: created.createdAt,
-    }] });
+    }]);
     assert.equal(sqlite.prepare("SELECT message FROM intake_requests WHERE id = ?").get(created.id).message, message);
   }
 });
@@ -139,7 +120,54 @@ test("if the second D1 statement fails, the provisional row and sequence roll ba
   assert.equal((await create()).reference, "REQ-0001");
 });
 
-test("listing honors the default and maximum limits, status filtering, and creation order", async (t) => {
+test("notification intent failure rolls back the inquiry and prevents both captures", async (t) => {
+  const { send, sqlite } = fixture(t, true);
+  sqlite.exec(`CREATE TRIGGER reject_second_intent BEFORE INSERT ON intake_notifications
+    WHEN NEW.kind = 'acknowledgment' BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END;`);
+  assert.equal((await send("POST", "/requests", intake)).status, 500);
+  captureDueEmails(sqlite);
+  for (const table of ["intake_requests", "intake_notifications", "captured_emails"]) {
+    assert.equal(sqlite.prepare(`SELECT count(*) AS total FROM ${table}`).get().total, 0);
+  }
+});
+
+test("each captured email retries independently, retains its content and never duplicates", async (t) => {
+  for (const failing of ["internal", "acknowledgment"]) {
+    const { create, sqlite } = fixture(t, true);
+    const message = "Checked all details.\n  Café 東京 — keep formatting  ";
+    const saved = await create({ ...intake, message });
+    const intents = () => sqlite.prepare("SELECT kind, attempts FROM intake_notifications ORDER BY kind").all();
+    const captures = () => sqlite.prepare("SELECT * FROM captured_emails ORDER BY kind").all();
+    assert.equal(intents().length, 2);
+    assert.equal(captures().length, 0);
+    sqlite.exec(`CREATE TRIGGER capture_failure BEFORE INSERT ON captured_emails
+      WHEN NEW.kind = '${failing}' BEGIN SELECT RAISE(ABORT, 'transport unavailable'); END;`);
+    captureDueEmails(sqlite, 0);
+    assert.deepEqual(captures().map((row) => row.kind), [failing === "internal" ? "acknowledgment" : "internal"]);
+    assert.deepEqual(intents().map(({ kind, attempts }) => attempts === Number(kind === failing)), [true, true]);
+    sqlite.exec("DROP TRIGGER capture_failure");
+    captureDueEmails(sqlite, 999);
+    assert.equal(captures().length, 1);
+    captureDueEmails(sqlite, 1000);
+    const captured = captures();
+    captureDueEmails(sqlite, 3000);
+    assert.deepEqual(captures(), captured);
+    assert.equal(captured.length, 2);
+    const [ack, internal] = captured;
+    assert.equal(ack.recipient, intake.email);
+    assert.equal(ack.reply_to, "support@chromapages.com");
+    assert.match(ack.body, /https:\/\/calendly\.com\/chromapages\/new-meeting/);
+    assert.ok(ack.body.includes(saved.reference));
+    assert.ok(!ack.body.includes(message));
+    assert.equal(internal.recipient, "support@chromapages.com");
+    for (const value of [saved.reference, saved.createdAt, ...Object.values(intake).slice(0, -1)]) {
+      assert.ok(internal.body.includes(value), value);
+    }
+    assert.ok(internal.body.endsWith(message));
+  }
+});
+
+test("listing traverses 105 records in stable order and the oldest remains editable", async (t) => {
   const { send, sqlite } = fixture(t);
   sqlite.exec(`WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 105)
     INSERT INTO intake_requests
@@ -149,16 +177,55 @@ test("listing honors the default and maximum limits, status filtering, and creat
       'question', 'Example Person', 'intake-qa@example.test', '', '', '', 'Synthetic message.',
       CASE WHEN n = 105 THEN '2025-01-01T00:00:00.000Z' ELSE '2026-01-01T00:00:00.000Z' END,
       '2026-01-02T00:00:00.000Z' FROM numbers;`);
-  const defaultList = (await send("GET", "/requests")).body.requests;
-  assert.equal(defaultList.length, 50);
-  assert.equal(defaultList[0].reference, "REQ-0104");
-  assert.equal(defaultList.at(-1).reference, "REQ-0055");
-  assert.equal((await send("GET", "/requests?limit=100")).body.requests.length, 100);
-  const filtered = (await send("GET", "/requests?status=in_review&limit=2")).body.requests;
-  assert.deepEqual(filtered.map(({ status, reference }) => [status, reference]), [
+  const first = await send("GET", "/requests");
+  assert.equal(first.status, 200);
+  assert.equal(first.cacheControl, "no-store");
+  assert.equal(first.body.ok, true);
+  assert.equal(first.body.requests.length, 50);
+  assert.equal(typeof first.body.nextCursor, "string");
+  const continuation = `/requests?${new URLSearchParams({ cursor: first.body.nextCursor })}`;
+  assert.equal((await send("GET", continuation, undefined, null)).status, 401);
+  const second = await send("GET", continuation);
+  assert.equal(second.status, 200);
+  assert.equal(second.body.requests.length, 50);
+  assert.equal(typeof second.body.nextCursor, "string");
+  const lastPath = `/requests?${new URLSearchParams({ cursor: second.body.nextCursor })}`;
+  const third = await send("GET", lastPath);
+  assert.equal(third.status, 200);
+  assert.equal(third.body.requests.length, 5);
+  assert.equal(third.body.nextCursor, null);
+
+  const all = [...first.body.requests, ...second.body.requests, ...third.body.requests];
+  const expected = Array.from({ length: 104 }, (_, i) => `REQ-${String(104 - i).padStart(4, "0")}`);
+  assert.deepEqual(all.map(({ reference }) => reference), [...expected, "REQ-0105"]);
+  assert.equal(new Set(all.map(({ id }) => id)).size, 105);
+  const oldest = all.at(-1);
+  const patch = await send("PATCH", `/requests/${oldest.id}`, { status: "done", notes: "Reviewed oldest inquiry." });
+  assert.equal(patch.status, 200);
+  assert.equal(patch.body.request.reference, "REQ-0105");
+  const reloaded = await send("GET", lastPath);
+  assert.deepEqual(reloaded.body.requests.at(-1), {
+    ...oldest, status: "done", notes: "Reviewed oldest inquiry.", updatedAt: patch.body.request.updatedAt,
+  });
+
+  const max = await send("GET", "/requests?limit=100");
+  assert.deepEqual(max.body.requests.map(({ reference }) => reference), expected.slice(0, 100));
+  assert.equal(max.body.nextCursor, second.body.nextCursor);
+  const filtered = (await send("GET", "/requests?status=in_review&limit=2")).body;
+  assert.deepEqual(filtered.requests.map(({ status, reference }) => [status, reference]), [
     ["in_review", "REQ-0104"], ["in_review", "REQ-0102"],
   ]);
-  assert.deepEqual((await send("GET", "/requests?status=done")).body, { ok: true, requests: [] });
+  const filteredNext = (await send("GET", `/requests?${new URLSearchParams({
+    status: "in_review", limit: "2", cursor: filtered.nextCursor,
+  })}`)).body;
+  assert.deepEqual(filteredNext.requests.map(({ status, reference }) => [status, reference]), [
+    ["in_review", "REQ-0100"], ["in_review", "REQ-0098"],
+  ]);
+  assert.deepEqual((await send("GET", "/requests?status=active")).body, { ok: true, requests: [], nextCursor: null });
+  assert.equal((await send("GET", "/requests?limit=2&status=done")).body.nextCursor, null);
+
+  assert.equal((await send("DELETE", `/requests/${first.body.requests.at(-1).id}`)).status, 200);
+  assert.deepEqual(await send("GET", continuation), second);
 });
 
 test("patch updates status and/or notes, delete removes only the identified row", async (t) => {
@@ -214,6 +281,15 @@ test("invalid body, query, ID and unknown inputs are rejected without changing r
   }
   for (const query of ["status=", "status=other", "status=new&status=done", "limit=", "limit=0", "limit=-1", "limit=101", "limit=1.5", "limit=1&limit=2", "other=1"]) {
     assert.equal((await send("GET", `/requests?${query}`)).status, 400);
+  }
+  const cursor = "2026-01-01T00:00:00.000Z~1";
+  for (const query of [
+    "cursor=", "cursor=invalid", `cursor=${cursor}&cursor=${cursor}`, `cursor=${cursor}%0A`,
+    "cursor=2026-02-30T00:00:00.000Z~1", "cursor=2026-01-01T00:00:00.000Z~9223372036854775808",
+  ]) {
+    assert.deepEqual(await send("GET", `/requests?${query}`), {
+      status: 400, cacheControl: "no-store", body: { ok: false, error: "invalid_query" },
+    });
   }
   assert.equal((await send("PATCH", "/requests/not-a-uuid", { status: "active" })).status, 400);
   assert.equal((await send("DELETE", "/requests/not-a-uuid")).status, 400);

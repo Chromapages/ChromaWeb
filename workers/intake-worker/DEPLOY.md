@@ -1,6 +1,6 @@
 # Intake Worker deployment
 
-Run commands from `workers/intake-worker` with Node 22.13+ (for `node:sqlite`) and the lockfile-pinned Wrangler v4. Local review requires no Cloudflare account, database IDs or secrets:
+Run commands from `workers/intake-worker` with Node 24.x LTS (including `node:sqlite` for tests) and the lockfile-pinned Wrangler v4. Local review requires no Cloudflare account, database IDs or secrets:
 
 ```sh
 npm ci
@@ -10,6 +10,154 @@ npm run dry-run -- --env preview
 ```
 
 Tests apply the real migration to in-memory SQLite. Dry runs package the Worker; they do not provision, deploy or verify a live D1 binding.
+
+Hosted migrations are `migrations/0001_create_requests.sql` and
+`migrations/0002_intake_idempotency.sql`. Apply `0002` before deploying Worker
+code that serves `/requests/idempotent`; the endpoint requires its unique
+`submission_key_hash` index. Local preview schema version 3 applies both.
+
+## Local inquiry and email capture
+
+Use synthetic data only. This Node/SQLite preview calls the real Worker intake
+handler, but does not run Wrangler, contact Cloudflare, or send email. Its
+database is gitignored at `.wrangler/item4.sqlite` in this directory. The
+production and hosted Preview Worker configurations do not enable capture.
+
+1. In a terminal, set `INTAKE_SECRET` to a throwaway local token. The internal
+   recipient and acknowledgment Reply-To are both `support@chromapages.com`.
+   From the repository root, run `npm run preview:local --prefix workers/intake-worker`.
+   It listens only on `127.0.0.1:8789`.
+2. In the Next.js dev terminal, set `LOCAL_INTAKE_URL=http://127.0.0.1:8789` and
+   `LOCAL_INTAKE_SECRET` to the same local token. Run
+   `npm run dev -- -H 127.0.0.1 -p 3010`, then submit at
+   `http://localhost:3010/contact`. The loopback override is ignored in
+   production; it does not use or send `WORKER_SECRET`.
+3. After the receipt appears, use
+   `npm run captures --prefix workers/intake-worker -- REQ-0001` with the
+   displayed reference. The command reads both messages locally, including
+   headers and plain-text bodies. Omit the reference to list recent captures.
+   Save/queue failure rolls back the inquiry and both intents. The preview
+   retries failed captures independently with capped backoff. A unique
+   request/kind key prevents duplicate captures across retries and restarts.
+
+### Preview Calendly events
+
+New local receipts and acknowledgments put only a random inquiry token in the
+Calendly link's `utm_content`; the general Contact link and old receipts stay
+untracked. The portal shows booking status separately from intake status. Only
+a tracked, not-yet-booked prospect is marked eligible for a booking nudge; no
+nudge sender is enabled.
+
+In the authenticated preview portal, **Needs attention** filters loaded
+requests with a provider rejection, unconfirmed or unknown notification
+outcome, a local capture retry, or a booking cancellation or pending reschedule.
+Notification details show each intent separately. A local capture is not a
+send; a provider `204` is acceptance, not inbox delivery. Attempts predating
+provider attribution show as unknown; their recorded outcomes are not assumed
+to be real. Check provider/mailbox or Calendly records before following up.
+There is no resend control.
+
+The capture server accepts signed `POST /webhooks/calendly` on loopback. For
+local synthetic verification, supply a throwaway `CALENDLY_WEBHOOK_SIGNING_KEY`
+to the capture process. A genuine callback requires separately approved,
+Calendly-reachable HTTPS ingress forwarding only this path to the isolated
+preview's booking store, unchanged raw bytes and `Calendly-Webhook-Signature`,
+and no raw payload logs. Never expose `/requests` or the local database.
+Subscribe to `invitee.created` and `invitee.canceled` using the narrowest scope
+that covers the booking host (its Calendly organization and user URI for user
+scope). Use a preview-specific signing key in the subscription and secret store.
+The subscribing credential needs `webhooks:write` and `scheduled_events:read`.
+Confirm the real event type carries `tracking.utm_content` and the invitee URI
+links on a separately approved test booking, reschedule, and cancellation.
+No callback ingress, subscriptions, or external bookings are configured here.
+
+### Automatic delivery for an approved local preview session
+
+Leave the normal Contact and capture servers running. In a separate private
+PowerShell terminal at the repo root, enter the owner-approved test inbox and a
+Hostinger Mail API token scoped only to `support@chromapages.com` with send
+permission:
+
+```powershell
+try {
+  $env:HOSTINGER_MAIL_TEST_RECIPIENT = Read-Host 'Approved prospect test inbox'
+  $env:HOSTINGER_MAIL_API_TOKEN = [System.Net.NetworkCredential]::new(
+    '', (Read-Host 'Scoped Hostinger Mail API token' -AsSecureString)
+  ).Password
+  node workers/intake-worker/local/mail-preview.mjs
+} finally {
+  Remove-Item Env:HOSTINGER_MAIL_API_TOKEN,Env:HOSTINGER_MAIL_TEST_RECIPIENT -ErrorAction SilentlyContinue
+}
+```
+
+Wait for `Preview delivery ready` before submitting a synthetic prospect
+inquiry at `http://localhost:3010/contact` using the same inbox. The form saves
+and returns the reference as usual. New matching inquiries automatically
+attempt the captured internal details to support and the captured acknowledgment
+with the same reference and Calendly link to the approved inbox. Other addresses
+and earlier inquiries stay capture-only. The preview DB is local; no Worker
+deployment or remote D1 binding participates.
+
+Match the browser reference to both terminal outcomes and both inboxes. `204`
+means accepted by Hostinger, not delivered to an inbox. Each intent is claimed
+before its provider call and recorded separately; rejected, unconfirmed and
+interrupted attempts are not retried. Investigate missing or ambiguous receipts
+without resubmitting. `Ctrl+C` stops delivery without stopping Contact or local
+capture. Each reactivation excludes all inquiries saved before it becomes ready.
+
+### One-time Hostinger delivery check (not part of local capture)
+
+For a separately approved Mail API test, create a token in **hPanel → Emails →
+Manage → Agentic Mail → API access**. Scope it to `support@chromapages.com` only,
+with permission to send mail. This is a Mail API token, not an SMTP password
+or a general Hostinger API token. See [Hostinger Mail API authentication](https://docs.hostinger.com/emails/mail-api#authentication).
+
+From the repository root in a private PowerShell 7 terminal:
+
+```powershell
+try {
+  $env:HOSTINGER_MAIL_API_TOKEN = Read-Host 'Scoped Hostinger Mail API token' -MaskInput
+  node workers/intake-worker/local/mail-test-once.mjs
+} finally {
+  Remove-Item Env:HOSTINGER_MAIL_API_TOKEN -ErrorAction SilentlyContinue
+}
+```
+
+Never put the token in chat, command arguments, logs, repo files or normal
+preview config. The command checks that the token can access only the support
+mailbox and uses it as both From and sole To. It creates one synthetic inquiry
+in `.wrangler/hostinger-mail-test.sqlite` and sends only its internal capture.
+The prospect acknowledgment stays in that local database. The normal preview
+database and its existing queue are not opened.
+
+For the separately approved prospect acknowledgment, use the same mailbox-scoped
+token and enter the approved test inbox when prompted. From a private PowerShell
+terminal at the repo root:
+
+```powershell
+try {
+  $env:HOSTINGER_MAIL_TEST_RECIPIENT = Read-Host 'Approved prospect test inbox'
+  $env:HOSTINGER_MAIL_API_TOKEN = [System.Net.NetworkCredential]::new(
+    '', (Read-Host 'Scoped Hostinger Mail API token' -AsSecureString)
+  ).Password
+  node workers/intake-worker/local/mail-test-once.mjs --prospect
+} finally {
+  Remove-Item Env:HOSTINGER_MAIL_API_TOKEN,Env:HOSTINGER_MAIL_TEST_RECIPIENT -ErrorAction SilentlyContinue
+}
+```
+
+This uses `.wrangler/hostinger-mail-prospect-test.sqlite` for a fresh synthetic
+inquiry and a separate one-attempt reservation. Only its acknowledgment is sent,
+from the support mailbox to the one supplied inbox. Its reference and Calendly
+link come from the saved acknowledgment. The internal copy stays captured and
+the previous internal reservation is untouched. Isolated test databases can
+issue the same numeric reference; use the run ID to distinguish attempts.
+
+Each test database reserves one attempt for that test type in this checkout.
+Keep both databases even on failure. A `204` is provider acceptance, not inbox
+delivery. Report the JSON subject, reference, run ID and UTC time. If acceptance
+is ambiguous, inspect provider or mailbox evidence; do not resend. Revoke the
+scoped token when done.
 
 ## Approved remote work only: preview first
 

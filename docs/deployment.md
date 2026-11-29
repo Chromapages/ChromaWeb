@@ -3,22 +3,31 @@
 ## Release setup
 
 1. In [hPanel → Websites → Web App](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/), import the ChromaWeb Git repository. Select **`marketing-launch`**, not `main`. Importing a repository starts deployment and future pushes to the selected branch may redeploy it. Review the branch and approved commit before proceeding.
-2. Choose **Next.js**, root directory **`.`**, npm, and **Node 24.x** (or Node **22.12+**). `package.json` declares Next.js's minimum of `20.9.0`; the installed Sanity packages need a newer runtime. Use a server deployment with `npm run build` and `npm start`, not a static export. Keep Hostinger's assigned port.
+2. Choose **Next.js**, root directory **`.`**, npm, and **Node 24.x LTS**, matching both package manifests and the local release check. Use a server deployment with `npm run build` and `npm start`, not a static export. Keep Hostinger's assigned port.
 3. Enter the production settings below in **Environment Variables**, then review the release and deploy. Use an isolated temporary hostname and preview intake credentials for pre-cutover form testing. Do not change the live domain or DNS without separate approval.
 
 ## hPanel environment
 
-| Variable | Production setting |
-|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://chromapages.com` |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID` | `p2r5601j` |
-| `NEXT_PUBLIC_SANITY_DATASET` | `production` |
-| `NEXT_PUBLIC_GTM_ID` | Optional; leave unset until the real container is approved. |
-| `WORKER_URL` | `https://chromaweb-intake.chromaweb-intake.workers.dev` (HTTPS origin only). |
-| `WORKER_SECRET` | Production Worker Bearer credential from the private hosting handoff. |
-| `SANITY_API_WRITE_TOKEN` | Server-only token for the admin session store in the production dataset. |
-| `ADMIN_PASSWORD` | Approved server-only portal password. |
-| `REVALIDATE_SECRET` | Production secret from the private hosting handoff; required for webhook revalidation. |
+| Variable                        | Production setting                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_SITE_URL`          | `https://chromapages.com`                                                                                                                                                      |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID` | `p2r5601j`                                                                                                                                                                     |
+| `NEXT_PUBLIC_SANITY_DATASET`    | `production`                                                                                                                                                                   |
+| `NEXT_PUBLIC_GTM_ID`            | Optional; leave unset until the real container is approved.                                                                                                                    |
+| `WORKER_URL`                    | `https://chromaweb-intake.chromaweb-intake.workers.dev` (HTTPS origin only).                                                                                                   |
+| `WORKER_SECRET`                 | Production Worker Bearer credential from the private hosting handoff.                                                                                                          |
+| `SANITY_API_WRITE_TOKEN`        | Server-only token for the admin session store in the production dataset.                                                                                                       |
+| `SESSION_SIGNING_SECRET`        | Server-only random value of at least 32 characters used to sign session records and derive the password-rotation tag. Changing `ADMIN_PASSWORD` invalidates existing sessions. |
+| `ADMIN_PASSWORD`                | Approved server-only portal password.                                                                                                                                          |
+| `REVALIDATE_SECRET`             | Production secret from the private hosting handoff; required for webhook revalidation.                                                                                         |
+
+Session records are signed with `SESSION_SIGNING_SECRET` and tagged with the
+current `ADMIN_PASSWORD`. Applying this change invalidates old unsigned sessions;
+operators and existing browsers must sign in again. Changing the password also
+invalidates every issued session. Login throttling keys on `x-forwarded-for` or
+`x-real-ip`, so the hosting proxy must set one of them; the application's public
+intake bucket is per instance and still needs a shared edge/WAF limit for
+distributed abuse.
 
 Use `.env.worker-production.local` as the private handoff for `WORKER_URL`,
 `WORKER_SECRET`, and `REVALIDATE_SECRET`. Do not upload either env file or commit
@@ -46,6 +55,7 @@ in hPanel and rebuild when they change.
 
 ## Smoke and rollback
 
+- Run the [root release check](../README.md#release-check) on the exact candidate before deploying. Record the Node version from the hPanel build log and confirm the deployed app uses the configured Node 24.x runtime; local checks do not establish the hosting runtime.
 - On the approved release, check apex `/`, `/contact`, `/services`, `/work`,
   `/sitemap.xml` and `/robots.txt` return `200`; check HTTPS on both hosts and `308`
   from `www` with a path and query. Check an unknown route returns `404`.

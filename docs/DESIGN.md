@@ -4,21 +4,21 @@ Precision Chroma is the visual system for Chromapages' marketing pages. Lead wit
 
 ## Palette and surfaces
 
-| Role | Token | Value |
-| --- | --- | --- |
-| Canvas | `bg`, `surface` | `#EFEFED` |
-| Paper | `surface-lowest` | `#FFFFFF` |
-| Process band | `surface-container-low` | `#F5F5F3` |
-| Process questions inset | `surface-container` | `#EAEAE7` |
-| Indigo tint | `indigo-wash` | `#E5E6F0` |
-| Main text and dark anchor | `ink`, `on-surface` | `#0F1115` |
-| Authority and light text links | `primary` | `#2C3892` |
-| Filled action / pressed | `accent`, `accent-pressed` | `#23698C` / `#1F5F80` |
-| Light-surface focus / dark-surface link and focus | `focus`, `accent-bright` | `#6673E8` / `#51B4D9` |
-| Secondary text, light / dark | `muted`, `muted-dark` | `#5F636C` / `#B4B7BD` |
-| Structural dividers, light / dark | `outline`, `outline-dark` | `#D9DADC` / `#353943` |
-| Control boundary | `control` | `var(--color-muted)` |
-| Validation states | `error`, `success` | `#B42318` / `#027A48` |
+| Role                                              | Token                      | Value                 |
+| ------------------------------------------------- | -------------------------- | --------------------- |
+| Canvas                                            | `bg`, `surface`            | `#EFEFED`             |
+| Paper                                             | `surface-lowest`           | `#FFFFFF`             |
+| Process band                                      | `surface-container-low`    | `#F5F5F3`             |
+| Process questions inset                           | `surface-container`        | `#EAEAE7`             |
+| Indigo tint                                       | `indigo-wash`              | `#E5E6F0`             |
+| Main text and dark anchor                         | `ink`, `on-surface`        | `#0F1115`             |
+| Authority and light text links                    | `primary`                  | `#2C3892`             |
+| Filled action / pressed                           | `accent`, `accent-pressed` | `#23698C` / `#1F5F80` |
+| Light-surface focus / dark-surface link and focus | `focus`, `accent-bright`   | `#6673E8` / `#51B4D9` |
+| Secondary text, light / dark                      | `muted`, `muted-dark`      | `#5F636C` / `#B4B7BD` |
+| Structural dividers, light / dark                 | `outline`, `outline-dark`  | `#D9DADC` / `#353943` |
+| Control boundary                                  | `control`                  | `var(--color-muted)`  |
+| Validation states                                 | `error`, `success`         | `#B42318` / `#027A48` |
 
 Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px feature radii. No glass or decorative gradients outside the supplied component treatments. The MotionFlow homepage service cards use larger rounded surfaces and soft shadows to distinguish illustrative UI layers; their progress bar blends the shared Indigo and Teal. Use Ink for the closing inquiry and footer; pair status color with text. Prefer Teal for the primary action and Indigo or bright Teal for underlined secondary links on light or Ink surfaces, respectively.
 
@@ -28,6 +28,18 @@ Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px
 - Hero heading: `clamp(2.5rem, 4.25vw, 4rem)` with .98 line height and −.04em tracking. Section heading: `clamp(2rem, 3.4vw, 3rem)` with 1.02 line height. Balance headings; allow natural wraps.
 - Body: 16px / 1.6. Intro: 18–20px / 1.55, up to 68ch. Preserve readable copy rather than shrinking text to fit.
 - Content width max 1280px. Use a 4/8/12-column grid at the base, 640px, and 1024px breakpoints. Gutter/gap: 20/16px, 32/24px, 48/24px, then 80/32px at 1440px. Use shared `cp-section` and `cp-major` spacing.
+
+## Component foundation
+
+Use the owned [shadcn/ui New York components](https://ui.shadcn.com/r/styles/new-york-v4/input.json) in `components/ui`, configured by `components.json`. Input, Textarea, Label and Alert adapt that registry's native element composition and slot conventions to Precision Chroma. Label uses the scoped Radix primitive; Button and Alert use class-variance-authority. These are customized source components, not untouched registry copies.
+
+Keep the existing semantic tokens rather than applying shadcn's default theme: Chroma `primary` means Indigo, `accent` means a Teal filled action, and `muted` means secondary text. The registry uses these names differently. When adding a component, inspect its generated source and adapt its classes; never overwrite `globals.css`, the existing Button, fonts or utilities with CLI defaults. Keep 48px form controls/buttons, wrapping labels, and existing focus outlines; do not add clipped titles, small-screen text reduction, or default shadows.
+
+Contact uses these primitives without moving draft, validation, submission, retry or receipt ownership out of the inquiry workflow. Alert titles remain real headings. Validation summaries use a labeled group and recovery panels a labeled region; the existing status/focus owners announce outcomes without duplicate assertive alerts. Native field props and React 19 refs pass through the Input and Textarea components.
+
+The existing Button remains the single action/link component, with its analytics and internal/external link behavior intact; its primary/secondary/tertiary variants now use shadcn's variant composition. Do not introduce a second Button or replace the native FAQ/navigation disclosures merely to adopt more components.
+
+Badge adapts the [shadcn/ui React Aria implementation](https://ui.shadcn.com/docs/components/aria/badge): a native inline span, six variants, icon slots, and a render callback for custom elements. Keep the Chroma palette and readable dark admin status labels. Hero and section eyebrows, project classifications, inquiry step labels, comparison labels and campaign preview chips share this component; noninteractive badges do not gain a tab stop. Section labels use the secondary Indigo-wash variant, preserve heading levels, and wrap long copy rather than clipping it. This registry component needs no additional React Aria runtime package.
 
 ## Homepage bands
 

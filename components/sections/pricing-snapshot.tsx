@@ -1,11 +1,12 @@
-import Button from "@/components/ui/button";
-import SectionHeading from "@/components/ui/section-heading";
+import Button from '@/components/ui/button'
+import SectionHeading from '@/components/ui/section-heading'
+import { Badge } from '@/components/ui/badge'
 
-import type { PricingOffer } from "@/types/sanity";
+import type { PricingOffer } from '@/types/sanity'
 
 type PricingSnapshotProps = {
-  offers?: PricingOffer[];
-};
+  offers?: PricingOffer[]
+}
 
 export default function PricingSnapshot({ offers }: PricingSnapshotProps) {
   return (
@@ -19,36 +20,43 @@ export default function PricingSnapshot({ offers }: PricingSnapshotProps) {
         {offers?.length ? (
           <div className="cp-grid mt-10 gap-y-8">
             {offers.map((offer, index) => {
-              const title = offer.title || offer.label;
-              const features = offer.features?.length ? offer.features : offer.includes;
-              const ctaLabel = offer.ctaText || offer.ctaLabel || "Discuss project";
+              const title = offer.title || offer.label
+              const features = offer.features?.length
+                ? offer.features
+                : offer.includes
+              const ctaLabel =
+                offer.ctaText || offer.ctaLabel || 'Discuss project'
 
               return (
                 <article
                   key={offer._id || title || index}
-                  className="col-span-full flex flex-col border-t border-outline pt-6 sm:col-span-4"
+                  className="border-outline col-span-full flex flex-col border-t pt-6 sm:col-span-4"
                 >
-                  <p className="text-xs font-semibold tracking-wide text-primary uppercase">Offer</p>
+                  <Badge variant="secondary">Offer</Badge>
                   {title ? (
-                    <h3 className="mt-3 text-xl leading-tight font-bold tracking-tight text-ink">
+                    <h3 className="text-ink mt-3 text-xl leading-tight font-bold tracking-tight">
                       {title}
                     </h3>
                   ) : null}
-                  <p className="mt-4 text-muted">{offer.summary}</p>
-                  {offer.fit ? <p className="mt-4 text-sm text-muted">{offer.fit}</p> : null}
+                  <p className="text-muted mt-4">{offer.summary}</p>
+                  {offer.fit ? (
+                    <p className="text-muted mt-4 text-sm">{offer.fit}</p>
+                  ) : null}
                   {features?.length ? (
-                    <ul className="mt-5 list-disc space-y-2 ps-5 text-sm text-muted">
+                    <ul className="text-muted mt-5 list-disc space-y-2 ps-5 text-sm">
                       {features.map((item, idx) => (
                         <li key={`${item}-${idx}`}>{item}</li>
                       ))}
                     </ul>
                   ) : null}
                   {offer.framing ? (
-                    <p className="mt-5 text-sm font-medium text-ink">{offer.framing}</p>
+                    <p className="text-ink mt-5 text-sm font-medium">
+                      {offer.framing}
+                    </p>
                   ) : null}
                   <div className="mt-auto pt-6">
                     <Button
-                      href={offer.ctaLink || "/contact"}
+                      href={offer.ctaLink || '/contact'}
                       variant="secondary"
                       analyticsLabel={ctaLabel}
                       analyticsLocation="pricing-snapshot"
@@ -57,11 +65,11 @@ export default function PricingSnapshot({ offers }: PricingSnapshotProps) {
                     </Button>
                   </div>
                 </article>
-              );
+              )
             })}
           </div>
         ) : null}
       </div>
     </section>
-  );
+  )
 }

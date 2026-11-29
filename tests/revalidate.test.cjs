@@ -15,6 +15,7 @@ function route(t, configuredSecret = secret) {
 
   const revalidated = [];
   const { POST } = loadTs('app/api/revalidate/route.ts', {
+    'server-only': {},
     'next/cache': { revalidatePath: (path) => revalidated.push(path) },
   });
   const post = (body) => POST(new Request('https://example.invalid/api/revalidate', {

@@ -1,37 +1,73 @@
-"use client";
+'use client'
 
-import { useRef } from "react";
-import { useInView } from "motion/react";
-import { ArrowRight, Check, FileText, Globe, LayoutTemplate, MousePointer2, RefreshCw } from "lucide-react";
-import Button from "@/components/ui/button";
+import { useRef } from 'react'
+import { useInView } from 'motion/react'
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  Globe,
+  LayoutTemplate,
+  MousePointer2,
+  RefreshCw,
+} from 'lucide-react'
+import Button from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 
 // Adapted from Cue Foundations' supplied MotionFlow Feature Grid (cue187).
 type Feature = {
-  slug: string;
-  label: string;
-  summary: string;
-  outcomes: readonly string[];
-};
+  slug: string
+  label: string
+  summary: string
+  outcomes: readonly string[]
+}
 
-export default function MotionFlowFeatures({ items }: { items: readonly Feature[] }) {
-  const section = useRef<HTMLElement>(null);
-  const entered = useInView(section, { once: true, amount: 0.15 });
+export default function MotionFlowFeatures({
+  items,
+}: {
+  items: readonly Feature[]
+}) {
+  const section = useRef<HTMLElement>(null)
+  const entered = useInView(section, { once: true, amount: 0.15 })
 
   return (
-    <section ref={section} id="services" aria-labelledby="services-title" className="cp-section mff-section" data-entered={entered || undefined}>
+    <section
+      ref={section}
+      id="services"
+      aria-labelledby="services-title"
+      className="cp-section mff-section"
+      data-entered={entered || undefined}
+    >
       <style>{css}</style>
       <div className="cp-container">
         <div className="mff-header">
           <div className="mff-heading">
-            <p className="mff-eyebrow">How we can help</p>
+            <Badge variant="secondary" className="mb-4 flex">
+              How we can help
+            </Badge>
             <h2 id="services-title" className="mff-title">
-              <span className="mff-line-wrapper"><span className="mff-line-text">Start with what your </span></span>
-              <span className="mff-line-wrapper"><span className="mff-line-text">website needs to do.</span></span>
+              <span className="mff-line-wrapper">
+                <span className="mff-line-text">Start with what your </span>
+              </span>
+              <span className="mff-line-wrapper">
+                <span className="mff-line-text">website needs to do.</span>
+              </span>
             </h2>
           </div>
           <div className="mff-header-content">
-            <p className="mff-desc">Make your services easier to understand, bring your presentation up to date, and give visitors a clear way to get in touch.</p>
-            <Button href="/services" analyticsLabel="View all services" analyticsLocation="homepage-services" className="mff-cta rounded-full px-6">View all 5 services<ArrowRight size={16} aria-hidden="true" /></Button>
+            <p className="mff-desc">
+              Make your services easier to understand, bring your presentation
+              up to date, and give visitors a clear way to get in touch.
+            </p>
+            <Button
+              href="/services"
+              analyticsLabel="View all services"
+              analyticsLocation="homepage-services"
+              className="mff-cta rounded-full px-6"
+            >
+              View all 5 services
+              <ArrowRight size={16} aria-hidden="true" />
+            </Button>
           </div>
         </div>
 
@@ -43,17 +79,29 @@ export default function MotionFlowFeatures({ items }: { items: readonly Feature[
                 <p className="mff-card-desc">{item.summary}</p>
               </div>
               <div className="mff-card-visual" aria-hidden="true">
-                {item.slug === "marketing-websites" && <WebsitePreview />}
-                {item.slug === "landing-pages" && <LandingPreview />}
-                {item.slug === "ongoing-support" && <SupportPreview />}
+                {item.slug === 'marketing-websites' && <WebsitePreview />}
+                {item.slug === 'landing-pages' && <LandingPreview />}
+                {item.slug === 'ongoing-support' && <SupportPreview />}
               </div>
               <p className="mff-example-label">Illustrative preview</p>
               <div className="mff-card-footer">
                 <ul className="mff-checks">
-                  {item.outcomes.slice(0, 2).map((outcome) => <li key={outcome} className="mff-check"><Check size={15} aria-hidden="true" /><span>{outcome}</span></li>)}
+                  {item.outcomes.slice(0, 2).map((outcome) => (
+                    <li key={outcome} className="mff-check">
+                      <Check size={15} aria-hidden="true" />
+                      <span>{outcome}</span>
+                    </li>
+                  ))}
                 </ul>
-                <Button href={`/services/${item.slug}`} variant="tertiary" analyticsLabel={`Explore service: ${item.label}`} analyticsLocation="homepage-services" className="mff-service-link">
-                  Explore service<span className="sr-only">: {item.label}</span><ArrowRight size={16} aria-hidden="true" />
+                <Button
+                  href={`/services/${item.slug}`}
+                  variant="tertiary"
+                  analyticsLabel={`Explore service: ${item.label}`}
+                  analyticsLocation="homepage-services"
+                  className="mff-service-link"
+                >
+                  Explore service<span className="sr-only">: {item.label}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Button>
               </div>
             </li>
@@ -61,54 +109,124 @@ export default function MotionFlowFeatures({ items }: { items: readonly Feature[
         </ul>
       </div>
     </section>
-  );
+  )
 }
 
 function WebsitePreview() {
   return (
     <>
       <div className="mff-c1-mock">
-        <div className="mff-browser-dots"><i /><i /><i /></div>
+        <div className="mff-browser-dots">
+          <i />
+          <i />
+          <i />
+        </div>
         <div className="mff-mock-title">Your business, clearly.</div>
         <div className="mff-mock-desc">Services. Story. Next step.</div>
-        <div className="mff-mock-boxes"><div className="mff-mock-box" /><div className="mff-mock-box" /></div>
+        <div className="mff-mock-boxes">
+          <div className="mff-mock-box" />
+          <div className="mff-mock-box" />
+        </div>
       </div>
       <div className="mff-progress-pill">
-        <div className="mff-progress-info"><span>Building your website</span><span className="mff-progress-percent" /></div>
-        <div className="mff-progress-track"><div className="mff-progress-fill"><div className="mff-progress-thumb" /></div><div className="mff-progress-dots"><i /><i /><i /><i /></div></div>
+        <div className="mff-progress-info">
+          <span>Building your website</span>
+          <span className="mff-progress-percent" />
+        </div>
+        <div className="mff-progress-track">
+          <div className="mff-progress-fill">
+            <div className="mff-progress-thumb" />
+          </div>
+          <div className="mff-progress-dots">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
       </div>
     </>
-  );
+  )
 }
 
 function LandingPreview() {
   return (
     <div className="mff-c2-wrap">
       <div className="mff-social-pills">
-        <span className="mff-s-pill"><Globe size={12} />Campaign</span>
-        <span className="mff-s-pill"><LayoutTemplate size={12} />Offer</span>
-        <span className="mff-s-pill"><MousePointer2 size={12} />Action</span>
+        <Badge variant="outline" className="mff-s-pill">
+          <Globe data-icon="inline-start" />
+          Campaign
+        </Badge>
+        <Badge variant="outline" className="mff-s-pill">
+          <LayoutTemplate data-icon="inline-start" />
+          Offer
+        </Badge>
+        <Badge variant="outline" className="mff-s-pill">
+          <MousePointer2 data-icon="inline-start" />
+          Action
+        </Badge>
       </div>
       <div className="mff-crm">
-        <div className="mff-crm-header"><div className="mff-crm-user"><span className="mff-crm-avatar"><FileText size={16} /></span><span className="mff-crm-username">Your next campaign</span></div><span className="mff-crm-dots">···</span></div>
+        <div className="mff-crm-header">
+          <div className="mff-crm-user">
+            <span className="mff-crm-avatar">
+              <FileText size={16} />
+            </span>
+            <span className="mff-crm-username">Your next campaign</span>
+          </div>
+          <span className="mff-crm-dots">···</span>
+        </div>
         <p className="mff-crm-sub">One offer. One clear next step.</p>
         <div className="mff-crm-stats">
-          <div className="mff-rate"><span className="mff-rate-value">01</span><span className="mff-rate-label">focused action</span></div>
-          <div className="mff-bars"><div className="mff-bar" style={{ height: "40%" }} /><div className="mff-bar mff-bar-active" style={{ height: "100%" }} /><div className="mff-bar" style={{ height: "60%" }} /><div className="mff-bar" style={{ height: "45%" }} /></div>
+          <div className="mff-rate">
+            <span className="mff-rate-value">01</span>
+            <span className="mff-rate-label">focused action</span>
+          </div>
+          <div className="mff-bars">
+            <div className="mff-bar" style={{ height: '40%' }} />
+            <div
+              className="mff-bar mff-bar-active"
+              style={{ height: '100%' }}
+            />
+            <div className="mff-bar" style={{ height: '60%' }} />
+            <div className="mff-bar" style={{ height: '45%' }} />
+          </div>
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 function SupportPreview() {
   return (
     <div className="mff-c3-wrap">
-      <div className="mff-camp mff-offset-left"><span className="mff-camp-icon"><FileText size={16} /></span><div className="mff-camp-text"><span>Content update</span><small>Keep information current</small></div><Check size={15} className="mff-camp-status" /></div>
-      <div className="mff-camp mff-highlight"><RefreshCw size={16} /><span>Keep improving</span><small>After launch</small></div>
-      <div className="mff-camp mff-offset-right"><span className="mff-camp-icon mff-teal"><Check size={16} /></span><div className="mff-camp-text"><span>Website refinement</span><small>Review. Adjust. Improve.</small></div><Check size={15} className="mff-camp-status" /></div>
+      <div className="mff-camp mff-offset-left">
+        <span className="mff-camp-icon">
+          <FileText size={16} />
+        </span>
+        <div className="mff-camp-text">
+          <span>Content update</span>
+          <small>Keep information current</small>
+        </div>
+        <Check size={15} className="mff-camp-status" />
+      </div>
+      <div className="mff-camp mff-highlight">
+        <RefreshCw size={16} />
+        <span>Keep improving</span>
+        <small>After launch</small>
+      </div>
+      <div className="mff-camp mff-offset-right">
+        <span className="mff-camp-icon mff-teal">
+          <Check size={16} />
+        </span>
+        <div className="mff-camp-text">
+          <span>Website refinement</span>
+          <small>Review. Adjust. Improve.</small>
+        </div>
+        <Check size={15} className="mff-camp-status" />
+      </div>
     </div>
-  );
+  )
 }
 
 const css = `
@@ -121,7 +239,6 @@ const css = `
 .mff-section *, .mff-section *::before, .mff-section *::after { box-sizing: border-box; }
 .mff-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; margin-bottom: 40px; }
 .mff-heading { flex: 1.3; min-width: 0; }
-.mff-eyebrow { color: var(--color-primary); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 16px; }
 .mff-title { margin: 0; font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif; font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 600; line-height: 1.12; letter-spacing: -.04em; }
 .mff-line-wrapper { display: block; overflow: hidden; padding-bottom: 6px; margin-bottom: -6px; }
 .mff-line-text { display: block; }
@@ -159,7 +276,7 @@ const css = `
 .mff-progress-dots i { width: 4px; height: 4px; background: var(--color-control); border-radius: 50%; }
 .mff-c2-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .mff-social-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.mff-s-pill { background: var(--color-surface-lowest); padding: 7px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 12px rgb(15 17 21 / .03); }
+.mff-s-pill { height: auto; border-color: transparent; background: var(--color-surface-lowest); padding: 7px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 12px rgb(15 17 21 / .03); }
 .mff-s-pill svg { color: var(--color-primary); }
 .mff-crm { width: 100%; background: var(--color-surface-lowest); border-radius: 16px; padding: 22px; box-shadow: 0 16px 40px rgb(15 17 21 / .06); }
 .mff-crm-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -231,4 +348,4 @@ const css = `
   .mff-card, .mff-crm, .mff-progress-pill, .mff-camp { border: 1px solid CanvasText; }
   .mff-progress-fill, .mff-bar-active { background: Highlight; }
 }
-`;
+`

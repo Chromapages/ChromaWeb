@@ -12,16 +12,20 @@
   list-style: none;
 }
 
-.card { min-width: 0; transform-origin: 50% 25%; }
+.card {
+  min-width: 0;
+  transform-origin: 50% 25%;
+}
 
 .art {
   position: relative;
   border-radius: var(--radius-structural);
   background: var(--color-surface-container-low);
-  box-shadow: 0 32px 56px -36px rgb(15 17 21 / .65);
+  box-shadow: 0 32px 56px -36px rgb(15 17 21 / 0.65);
 }
 
-.art img, .mediaStatus {
+.art img,
+.mediaStatus {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -49,19 +53,32 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .875rem;
+  gap: 0.875rem;
   min-height: 44px;
   border-radius: 0 0 var(--radius-structural) var(--radius-structural);
-  padding: .625rem .75rem .625rem 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
   background: var(--ground);
   color: var(--color-ink);
   text-decoration: none;
 }
 
-.badge > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.badge strong { font-family: var(--font-montserrat, Montserrat, sans-serif); font-size: clamp(.875rem, 1.5vw, 1.125rem); }
-.badge span span { font-size: .8125rem; color: var(--color-muted); }
-.badge:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
+.badge > span:first-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.badge strong {
+  font-family: var(--font-montserrat, Montserrat, sans-serif);
+  font-size: clamp(0.875rem, 1.5vw, 1.125rem);
+}
+.badge span span {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.badge:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 
 .arrow {
   display: grid;
@@ -108,14 +125,85 @@
     position: absolute;
     width: 1rem;
     height: 1rem;
-    background: radial-gradient(circle at top left, transparent 69%, var(--ground) 72%);
-    content: "";
+    background: radial-gradient(
+      circle at top left,
+      transparent 69%,
+      var(--ground) 72%
+    );
+    content: '';
   }
 
-  .deck[data-stacked] .badge::before { right: 100%; bottom: 0; }
-  .deck[data-stacked] .badge::after { right: 0; bottom: 100%; }
+  .deck[data-stacked] .badge::before {
+    right: 100%;
+    bottom: 0;
+  }
+  .deck[data-stacked] .badge::after {
+    right: 0;
+    bottom: 100%;
+  }
+}
+
+@media (64rem <= width < 80rem) {
+  .deck {
+    --cp-gutter: 32px;
+    margin-top: 1rem;
+  }
+  .stage {
+    padding-block: 1rem 2rem;
+  }
+  .card,
+  .deck[data-stacked] .card {
+    width: min(100%, calc((100svh - var(--nav-height, 5rem) - 8rem) * 16 / 9));
+    margin-inline: auto;
+  }
+  .deck[data-stacked] .stage {
+    align-items: start;
+  }
+  .art img,
+  .mediaStatus {
+    border-radius: var(--radius-structural) var(--radius-structural) 0 0;
+  }
+  .deck[data-stacked] .badge {
+    position: relative;
+    max-width: none;
+    border-radius: 0 0 var(--radius-structural) var(--radius-structural);
+  }
+  .deck[data-stacked] .badge::before,
+  .deck[data-stacked] .badge::after {
+    content: none;
+  }
+}
+
+@media (width < 40rem) {
+  .deck {
+    margin-top: 0.625rem;
+  }
+  .stage {
+    gap: 1.125rem;
+  }
+  .art {
+    box-shadow: 0 20px 36px -28px rgb(15 17 21 / 0.55);
+  }
+  .art img,
+  .mediaStatus {
+    border-radius: var(--radius-structural) var(--radius-structural) 0 0;
+  }
+  .badge {
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem 0.5rem 0.875rem;
+  }
+  .badge strong {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .badge span span {
+    line-height: 1.35;
+  }
 }
 
 @media (forced-colors: active) {
-  .art, .arrow { border: 1px solid CanvasText; }
+  .art,
+  .arrow {
+    border: 1px solid CanvasText;
+  }
 }

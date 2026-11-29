@@ -1,19 +1,22 @@
-import Link from "next/link";
-import Button from "@/components/ui/button";
+import Link from 'next/link'
+import Button from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 
 export default function NotFoundContent() {
   return (
     <div className="cp-container cp-section flex min-h-[70vh] flex-col items-center justify-center text-center">
-      <p className="text-sm font-semibold text-primary">404</p>
-      <h1 className="cp-heading-1 mt-4 text-ink">
-        This page does not exist.
-      </h1>
+      <Badge variant="secondary">404</Badge>
+      <h1 className="cp-heading-1 text-ink mt-4">This page does not exist.</h1>
       <p className="cp-intro mt-6">
-        The page you tried to open may have moved, been removed, or never existed in the
-        first place.
+        The page you tried to open may have moved, been removed, or never
+        existed in the first place.
       </p>
       <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Button href="/" analyticsLabel="Back home" analyticsLocation="not-found">
+        <Button
+          href="/"
+          analyticsLabel="Back home"
+          analyticsLocation="not-found"
+        >
           Back home
         </Button>
         <Button
@@ -31,5 +34,5 @@ export default function NotFoundContent() {
         </Link>
       </div>
     </div>
-  );
+  )
 }

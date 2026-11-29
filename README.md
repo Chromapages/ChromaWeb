@@ -2,23 +2,59 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Use **Node.js 24.x LTS** and npm. From the repository root:
 
-```bash
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The homepage is `app/(marketing)/page.tsx`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Release check
+
+Use a clean checkout for release evidence. Install from both lockfiles, then run the root gate:
+
+```sh
+npm ci
+npm ci --prefix workers/intake-worker
+npm run check
+```
+
+The gate stops on the first failure: it generates Next.js route types, runs TypeScript and lint (including Worker source and tests), runs both test suites, and builds the Next.js app. The tests use local fixtures and in-memory SQLite; the gate does not deploy or verify live bindings. Run with the intended environment on the candidate preview before release; a build without CMS configuration only checks static fallbacks.
 
 This project uses `next/font/local` with the checked-in Montserrat and Inter Latin variable fonts. Builds do not fetch fonts from Google.
+
+## Private component showcase
+
+The development-only `/component-showcase` route displays the real Button, Input,
+Textarea, Label and Alert components, with editable, invalid, disabled, read-only,
+pending and recovery examples. Paper and Ink sections demonstrate the supported
+surface contexts. All examples are synthetic and stay in memory: no inquiry API,
+booking, browser storage or provider call is used by the gallery.
+
+It is disabled by default. Enable it only in a loopback-bound development session:
+
+```powershell
+$env:CHROMA_COMPONENT_SHOWCASE = "1"
+npm run dev -- --hostname 127.0.0.1 --port 3415
+```
+
+For a POSIX shell:
+
+```sh
+CHROMA_COMPONENT_SHOWCASE=1 npm run dev -- --hostname 127.0.0.1 --port 3415
+```
+
+Open `http://127.0.0.1:3415/component-showcase`. Stop that session and unset the
+variable when finished (`Remove-Item Env:CHROMA_COMPONENT_SHOWCASE` in PowerShell).
+The route returns not-found outside development, without the exact opt-in, or
+for a non-loopback Host. It is not in public navigation or the sitemap and has
+no-index metadata. Host filtering is not authentication; do not expose this
+development server through a tunnel or public proxy.
+
+Use Tab, hover and press to inspect actual states. Pending and recovery controls
+switch only the labeled local example; they do not simulate or verify delivery.
 
 ## Syntra component preview
 
@@ -42,13 +78,12 @@ export default function Demo() {
 ```
 
 TypeScript, Tailwind CSS 4, the `@/*` alias, `components/ui`, and `lib/utils.ts`
-are already configured. No TypeScript or Tailwind setup is needed. This is a
-shadcn-compatible directory structure, not a shadcn CLI-initialized project.
-For future CLI-managed shadcn components, run `npx shadcn@latest init` and select
-`@/components`, `@/components/ui`, `@/lib/utils`, and `app/globals.css`; review
-its proposed CSS changes before accepting them so the existing Chroma tokens
-and custom UI components are preserved. Keeping reusable primitives in
-`components/ui` makes CLI-generated imports and shared component locations agree.
+are already configured. `components.json` selects the shadcn New York registry
+and existing aliases. The owned primitives are adapted to Precision Chroma;
+do not rerun initialization or overwrite the current components and theme.
+Review new registry components before adapting their token meanings and states.
+See [the component foundation](docs/DESIGN.md#component-foundation) for the
+Button, field, recovery and surface contracts.
 
 Use one `SyntraHero` per page: the artwork uses fixed SVG IDs. On Home, Explore
 services jumps to the Services section; the demo links to the same section.
@@ -95,15 +130,4 @@ D1 retains contact details, messages, and admin notes, so restrict access and se
 retention and deletion procedures before accepting real requests. Use synthetic
 submissions for local checks; do not send private fields or references to analytics.
 
-For the local-only Worker check (in-memory SQLite, no Cloudflare connection):
-
-```bash
-cd workers/intake-worker
-node --test worker.test.mjs
-```
-
-Phase 7A-1 is local/offline only. The test is not a deployment or evidence of
-production delivery. Do not provision remote resources or deploy without separate
-Gate 7B approval; use the [deployment runbook](workers/intake-worker/DEPLOY.md)
-once approved. See the [repair handoff](docs/repair-handoff.md) for the runtime
-contract and verification boundaries.
+For the offline intake checks and separately approved remote operations, see the [Worker runbook](workers/intake-worker/DEPLOY.md).

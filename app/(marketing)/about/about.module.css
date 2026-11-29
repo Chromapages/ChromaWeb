@@ -1,0 +1,42 @@
+.page p {
+  text-wrap: pretty;
+}
+
+@media (64rem <= width < 80rem) {
+  .page {
+    --cp-gutter: 32px;
+  }
+  .page > :global(.cp-section) {
+    padding-block: 40px;
+  }
+  .page :global(#hero-title) {
+    max-width: 26ch;
+  }
+  .page :global(#hero-title + p) {
+    margin-top: 20px;
+  }
+  .page :global(#hero-title + p + div) {
+    margin-top: 24px;
+  }
+  .studio :global(.cp-grid) {
+    column-gap: 32px;
+  }
+  .studio article {
+    padding-top: 20px;
+  }
+  .studio h2 {
+    font-size: 32px;
+  }
+  .page > section > :global(.cp-container) > ul {
+    margin-top: 24px;
+  }
+  .page > section > :global(.cp-container) > ul > li {
+    padding-block: 16px;
+  }
+  .page > section > :global(.cp-container) > ul > li > h3 {
+    grid-column: span 3;
+  }
+  .page > section > :global(.cp-container) > ul > li > p {
+    grid-column: span 9;
+  }
+}

@@ -20,6 +20,7 @@ exports.loadTs = function loadTs(relativePath, mocks = {}) {
     const originalRequire = mod.require.bind(mod);
     mod.require = (id) => {
       if (Object.hasOwn(mocks, id)) return mocks[id];
+      if (id.endsWith('.css')) return {};
       if (id.startsWith('@/')) return load(path.join(root, id.slice(2)));
       if (id.startsWith('.')) return load(path.resolve(path.dirname(filename), id));
       return originalRequire(id);

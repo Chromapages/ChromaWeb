@@ -39,6 +39,23 @@ test('intake rejects invalid input and honeypots without contacting the Worker',
   assert.equal((await POST(new Request('https://site.invalid/api/intake', { method: 'POST', body: '{' }))).status, 400);
 });
 
+test('intake rejects cross-site or non-JSON requests before forwarding', async () => {
+  const POST = intake();
+  global.fetch = () => assert.fail('rejected intake must not leave the server');
+  const crossSite = new Request('https://site.invalid/api/intake', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://untrusted.invalid', 'Sec-Fetch-Site': 'cross-site' },
+    body: JSON.stringify(submission),
+  });
+  assert.equal((await POST(crossSite)).status, 403);
+  const textPlain = new Request('https://site.invalid/api/intake', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(submission),
+  });
+  assert.equal((await POST(textPlain)).status, 400);
+});
+
 test('intake fails closed for missing or unsafe Worker configuration', async () => {
   const POST = intake();
   let calls = 0;
@@ -56,6 +73,38 @@ test('intake fails closed for missing or unsafe Worker configuration', async () 
     assert.equal((await POST(request())).status, 503);
   }
   assert.equal(calls, 0);
+});
+
+test('the intake HTTP override is loopback-only and development-only', async () => {
+  const POST = intake();
+  process.env.NODE_ENV = 'development';
+  process.env.LOCAL_INTAKE_SECRET = 'isolated-preview-fixture';
+  global.fetch = () => assert.fail('an invalid local origin must not be contacted');
+  for (const origin of ['http://worker.invalid:8789', 'http://127.0.0.1:8789/other']) {
+    process.env.LOCAL_INTAKE_URL = origin;
+    assert.equal((await POST(request())).status, 503);
+  }
+  process.env.LOCAL_INTAKE_URL = 'http://127.0.0.1:8789';
+  delete process.env.LOCAL_INTAKE_SECRET;
+  assert.equal((await POST(request())).status, 503);
+  process.env.LOCAL_INTAKE_SECRET = 'isolated-preview-fixture';
+  let target;
+  const bookingToken = 'a3f918c2-a8df-44e8-b42e-aa34e87b379d';
+  global.fetch = async (url, options) => {
+    target = url;
+    assert.equal(options.headers.get('Authorization'),
+      url.startsWith('http:') ? 'Bearer isolated-preview-fixture' : 'Bearer offline-worker-token');
+    return Response.json({ ...acceptance, bookingToken }, { status: 201 });
+  };
+  const localReceipt = await POST(request());
+  assert.equal(localReceipt.status, 200);
+  assert.equal((await localReceipt.json()).bookingToken, bookingToken);
+  assert.equal(target, 'http://127.0.0.1:8789/requests');
+  process.env.NODE_ENV = 'production';
+  const productionReceipt = await POST(request());
+  assert.equal(productionReceipt.status, 200);
+  assert.equal('bookingToken' in await productionReceipt.json(), false);
+  assert.equal(target, 'https://worker.invalid/requests');
 });
 
 test('intake requires a 201 and a complete Worker receipt', async () => {
@@ -276,7 +325,7 @@ test('proof card follows explicit classification and omits invented results', ()
     const project = { title: 'Verified project', slug: 'verified', excerpt: 'Verified summary', proofClassification, client };
     const html = renderToStaticMarkup(React.createElement(ProjectCard, { project }));
     assert.match(html, /href="\/work\/verified"/);
-    assert.ok(html.includes(`>${label}</p>`));
+    assert.ok(html.includes(label), 'proof classification remains visible');
     assert.doesNotMatch(html, /Result:|Digital Transformation|Development|Design<|See Case Study/);
   }
 });
@@ -290,13 +339,14 @@ function findElement(node, predicate) {
   }
 }
 
-function requestForm({ hydrated = true } = {}) {
+function requestForm({ hydrated = true, failure } = {}) {
   const state = [];
   const refs = [];
   let stateIndex;
   let refIndex;
   let resets = 0;
   const events = [];
+  const sent = [];
   const RequestForm = loadTs('components/forms/request-form.tsx', {
     react: { ...React,
       useState(initial) {
@@ -306,12 +356,14 @@ function requestForm({ hydrated = true } = {}) {
       },
       useRef(current) { return refs[refIndex++] ??= { current }; },
       useEffect: () => {},
+      useLayoutEffect: () => {},
       useSyncExternalStore: (_subscribe, client, server) => hydrated ? client() : server(),
     },
     'next/navigation': { usePathname: () => '/contact' },
     'react-hook-form': { useForm: () => ({
       register: (name) => ({ name }), handleSubmit: (callback) => () => callback(submission),
-      watch: () => 'prospect', formState: { errors: {}, submitCount: 0 },
+      watch: () => 'prospect', subscribe: () => () => {},
+      formState: { errors: {}, submitCount: 0 },
       setFocus: () => {}, reset: () => { resets++; },
     }) },
     '@/components/ui/button': ({ children, type, disabled }) => React.createElement('button', { type, disabled }, children),
@@ -319,64 +371,49 @@ function requestForm({ hydrated = true } = {}) {
   }).default;
   function render() {
     stateIndex = refIndex = 0;
-    return RequestForm();
+    return RequestForm({
+      requestType: 'prospect',
+      getDraft: () => undefined,
+      busy: false,
+      sending: false,
+      failure,
+      recoveryFocus: undefined,
+      onDraft: () => {},
+      onStart: () => {},
+      runExclusive: async (action) => { await action(); },
+      onSend: async (values) => { sent.push(values); },
+      onRetry: () => {},
+      onStartDifferent: () => {},
+    });
   }
   const form = findElement(render(), (node) => node.type === 'form');
   return {
     submit: () => form.props.onSubmit({ preventDefault() {} }),
-    focus: form.props.onFocusCapture,
     render,
     state,
     events,
+    sent,
     resets: () => resets,
   };
 }
 
-test('public form retains values and emits no success for failed or malformed responses', async () => {
-  for (const respond of [
-    async () => { throw new Error('offline'); },
-    async () => Response.json({ success: false }, { status: 502 }),
-    async () => new Response('bad JSON'),
-    async () => Response.json({ success: false, reference: 'REQ-0001' }),
-    async () => Response.json({ success: true }),
-  ]) {
-    const form = requestForm();
-    global.fetch = respond;
-    await form.submit();
-    const html = renderToStaticMarkup(form.render());
-    assert.match(html, /role="alert"[^>]*>We couldn’t confirm receipt/);
-    assert.match(html, /<textarea[^>]+name="message"/);
-    assert.doesNotMatch(html, /Your request was received|Reference:/);
-    assert.equal(form.resets(), 0);
-    assert.equal(form.events.length, 0);
-  }
+test('public form presents an unconfirmed failure without success or reset', () => {
+  const form = requestForm({ failure: 'unconfirmed' });
+  const html = renderToStaticMarkup(form.render());
+  assert.match(html, /Receipt not confirmed/);
+  assert.match(html, /We couldn’t confirm receipt/);
+  assert.match(html, /<textarea[^>]+name="message"/);
+  assert.doesNotMatch(html, /Your request was received|Reference:|Book a call/);
+  assert.equal(form.resets(), 0);
 });
 
-test('public form records one accepted submission without private fields', async () => {
+test('public form delegates one validated submission without resetting', async () => {
   const form = requestForm();
-  form.focus(); form.focus();
-  assert.equal(form.events.filter((event) => event.name === 'form_start').length, 1);
-  let requests = 0;
-  global.fetch = async () => {
-    requests++;
-    return Response.json({ success: true, reference: 'REQ-0001' });
-  };
   await form.submit();
-  assert.equal(form.state[1], 'REQ-0001');
-  const receipt = form.render();
-  assert.match(renderToStaticMarkup(receipt), /Reference: REQ-0001/);
+  assert.equal(form.sent.length, 1);
+  assert.equal(form.sent[0].requestType, 'prospect');
+  assert.equal(form.sent[0].name, submission.name);
   assert.equal(form.resets(), 0);
-  findElement(receipt, (node) => node.props?.children === 'Send another request').props.onClick();
-  assert.equal(form.resets(), 1);
-  assert.match(renderToStaticMarkup(form.render()), /Send inquiry/);
-  assert.equal(requests, 1);
-  const events = form.events.filter((event) => event.name === 'form_submit');
-  assert.equal(events.length, 1);
-  const { name, ...payload } = events[0];
-  assert.equal(name, 'form_submit');
-  for (const field of ['name', 'email', 'company', 'message', 'reference']) {
-    assert.equal(field in payload, false);
-  }
 });
 
 test('the unhydrated form cannot submit and renders an honest no-script notice', async () => {
@@ -386,8 +423,8 @@ test('the unhydrated form cannot submit and renders an honest no-script notice',
   assert.match(html, /<fieldset disabled=""/);
   assert.match(html, /<button[^>]*type="submit"[^>]*disabled=""/);
   assert.doesNotMatch(html, /mailto:/);
-  global.fetch = () => assert.fail('unhydrated form must not send a request');
   await form.submit();
+  assert.equal(form.sent.length, 0);
   assert.deepEqual(form.events, []);
   assert.equal(form.resets(), 0);
 });
@@ -403,6 +440,7 @@ test('Services keeps canonical destinations, merges published copy, and retains 
   const Services = loadTs('app/(marketing)/services/page.tsx', {
     ...displayMocks,
     './sticky-services-stack.module.css': {},
+    './services.module.css': {},
     '@/lib/sanity/fetch': { getServices: async () => [
       { slug: 'landing-pages', title: 'Renamed in CMS', summary: 'A published campaign summary.' },
       { slug: 'advisory-audit', title: 'Advisory Audit', summary: 'Review your existing website.' },
@@ -439,6 +477,7 @@ test('Work labels temporary reference sites and removes them once approved clien
   let projects = [];
   const Work = loadTs('app/(marketing)/work/page.tsx', {
     './work-project-deck.module.css': {},
+    './work.module.css': {},
     ...displayMocks, '@/lib/sanity/fetch': { getCaseStudies: async () => projects },
   }).default;
   const html = renderToStaticMarkup(await Work());
@@ -468,6 +507,7 @@ test('Work stacks only eligible client screenshots and retains other case studie
   const Work = loadTs('app/(marketing)/work/page.tsx', {
     ...displayMocks,
     './work-project-deck.module.css': {},
+    './work.module.css': {},
     'next/image': ({ src, alt }) => React.createElement('img', { src, alt }),
     '@/lib/sanity/image': { urlFor: ({ asset }) => image(asset) },
     '@/lib/sanity/fetch': { getCaseStudies: async () => [
@@ -494,6 +534,7 @@ test('pricing passes empty offers and suppresses unapproved offer cards', async 
   const PricingSnapshot = loadTs('components/sections/pricing-snapshot.tsx', displayMocks).default;
   const PricingPage = loadTs('app/(marketing)/pricing/page.tsx', {
     ...displayMocks,
+    './pricing.module.css': {},
     '@/components/sections/pricing-snapshot': PricingSnapshot,
     '@/components/sections/faq-accordion': () => null,
   }).default;
@@ -533,6 +574,7 @@ test('Home renders the standards in order and keeps core content visible without
     '@/components/ui/button': ({ href, children, 'aria-label': label }) =>
       React.createElement('a', { href, 'aria-label': label }, children),
     './flip-label.css': {},
+    './home.module.css': {},
     '@/lib/sanity/fetch': { getCaseStudies: async () => [] },
   }).default;
   const html = renderToStaticMarkup(await Home());
@@ -572,6 +614,7 @@ test('Home keeps approved proof text when its image has no usable alt', async ()
   const Home = loadTs('app/(marketing)/page.tsx', {
     '@/components/ui/button': displayMocks['@/components/ui/button'],
     './flip-label.css': {},
+    './home.module.css': {},
     '@/lib/sanity/fetch': { getCaseStudies: async () => [{
       slug: 'verified', title: 'Verified work', excerpt: 'Verified narrative', proofClassification: 'clientProject',
       mainImage: { asset: { _ref: 'image-test-1920x1080-png' }, alt: '  ' },
@@ -621,6 +664,7 @@ test('homepage social cards and structured data share an origin and describe rea
   });
   const home = loadTs('app/(marketing)/page.tsx', {
     '@/lib/sanity/fetch': {}, '@/lib/sanity/image': {},
+    './home.module.css': {},
   }).metadata;
   const origin = 'https://example.com';
   assert.equal(metadata.metadataBase.origin, origin);

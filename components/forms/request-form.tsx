@@ -1,359 +1,457 @@
-"use client";
+'use client'
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { type SubmitEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useForm } from "react-hook-form";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
-import Button from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics/events";
-import { intakeResponseSchema, requestSchema, type RequestFormValues } from "@/lib/validation/request";
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  type SubmitEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import Link from 'next/link'
+import { useForm } from 'react-hook-form'
+import Button from '@/components/ui/button'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { requestSchema, type RequestFormValues } from '@/lib/validation/request'
+import type { IntakeRequestType } from '@/types/intake'
+import { inquiryTypes } from './inquiry-types'
 
-const requestTypes = {
-  prospect: {
-    label: "Project inquiry",
-    messageLabel: "What needs to change?",
-    messageHelp: "Tell us about your business, your current website, and what you would like it to do better.",
-    submitLabel: "Send inquiry",
-  },
-  client: {
-    label: "Client support",
-    messageLabel: "Support request",
-    messageHelp: "Describe the issue or update and include the page address, if relevant. Do not include passwords or payment details.",
-    submitLabel: "Send support request",
-  },
-  question: {
-    label: "Question",
-    messageLabel: "Your question",
-    messageHelp: "What would you like to know?",
-    submitLabel: "Send question",
-  },
-};
+export type InquiryDraft = Pick<
+  RequestFormValues,
+  'name' | 'email' | 'company' | 'message'
+>
+export type InquiryFailure = 'rejected' | 'unconfirmed' | 'conflict'
 
-const defaultValues: RequestFormValues = {
-  name: "",
-  email: "",
-  company: "",
-  requestType: "prospect",
-  message: "",
-  honeypot: "",
-};
+const emptyDraft: InquiryDraft = {
+  name: '',
+  email: '',
+  company: '',
+  message: '',
+}
+const fields = ['name', 'email', 'company', 'message'] as const
+type FieldName = (typeof fields)[number]
+const fieldId = (name: FieldName) => `request-${name}`
 
-const requestOptions = Object.entries(requestTypes);
-const fields = ["requestType", "name", "email", "company", "message"] as const;
-type FieldName = (typeof fields)[number];
+const failureText: Record<InquiryFailure, string> = {
+  rejected:
+    'We couldn’t accept this inquiry. Check your entries and try again.',
+  unconfirmed:
+    'We couldn’t confirm receipt. Retrying the same inquiry won’t send it twice.',
+  conflict:
+    'This retry doesn’t match the previous attempt. We couldn’t confirm receipt.',
+}
 
-const fieldId = (name: FieldName) => `request-${name}`;
-const unconfirmed = "We couldn’t confirm receipt. Your entries are still in this form. Please try again later.";
-const headingClass = "text-[clamp(1.5rem,2.25vw,2rem)] leading-tight font-bold tracking-tight";
+const recoveryHeading: Record<InquiryFailure, string> = {
+  rejected: 'Check your entries',
+  unconfirmed: 'Receipt not confirmed',
+  conflict: 'Retry did not match',
+}
+
+const primaryActionClass =
+  'touch-manipulation transition-none active:border-ink disabled:active:border-transparent aria-disabled:border-control aria-disabled:bg-surface-container aria-disabled:text-ink aria-disabled:active:border-control'
 
 // Keep the server markup and the first hydration render disabled.
-const subscribeToHydration = () => () => {};
-const hydratedOnClient = () => true;
-const hydratedOnServer = () => false;
+const subscribeToHydration = () => () => {}
+const hydratedOnClient = () => true
+const hydratedOnServer = () => false
 
-export default function RequestForm() {
-  const pathname = usePathname();
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const hydrated = useSyncExternalStore(subscribeToHydration, hydratedOnClient, hydratedOnServer);
-  const formStarted = useRef(false);
-  const submission = useRef<"idle" | "submitting" | "accepted">("idle");
-  const errorSummary = useRef<HTMLDivElement>(null);
-  const receiptHeading = useRef<HTMLHeadingElement>(null);
-  const focusRequestType = useRef(false);
+type RequestFormProps = {
+  requestType: IntakeRequestType
+  getDraft: (type: IntakeRequestType) => InquiryDraft | undefined
+  busy: boolean
+  sending: boolean
+  failure?: InquiryFailure
+  focusRecovery: boolean
+  onDraft: (type: IntakeRequestType, draft: InquiryDraft) => void
+  onStart: () => void
+  runExclusive: (action: () => Promise<void>) => Promise<void>
+  onSend: (values: RequestFormValues) => Promise<void>
+  onRetry: () => void
+  onStartDifferent: () => void
+}
+
+export default function RequestForm({
+  requestType,
+  getDraft,
+  busy,
+  sending,
+  failure,
+  focusRecovery,
+  onDraft,
+  onStart,
+  runExclusive,
+  onSend,
+  onRetry,
+  onStartDifferent,
+}: RequestFormProps) {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    hydratedOnClient,
+    hydratedOnServer
+  )
+  const errorSummary = useRef<HTMLDivElement>(null)
+  const recoveryTitle = useRef<HTMLHeadingElement>(null)
+  const lastRecoveryFocus = useRef(focusRecovery)
+  const [recoveryAnnounced, setRecoveryAnnounced] = useState(false)
 
   const {
     register,
     handleSubmit,
-    watch,
+    subscribe,
     formState: { errors, submitCount },
     reset,
     setFocus,
   } = useForm<RequestFormValues>({
     resolver: zodResolver(requestSchema),
-    defaultValues,
+    defaultValues: { ...emptyDraft, requestType, honeypot: '' },
     shouldFocusError: false,
-    reValidateMode: "onChange",
-  });
+    reValidateMode: 'onChange',
+  })
 
-  const copy = requestTypes[watch("requestType")];
-  const invalidFields = fields.filter((name) => errors[name]?.message);
-
-  useEffect(() => {
-    if (submitCount) {
-      errorSummary.current?.focus();
-    }
-  }, [submitCount]);
+  const copy = inquiryTypes[requestType]
+  const unresolved = failure === 'unconfirmed' || failure === 'conflict'
+  const invalidFields = fields.filter((name) => errors[name]?.message)
 
   useEffect(() => {
-    if (receipt) {
-      receiptHeading.current?.focus();
-    } else if (focusRequestType.current) {
-      focusRequestType.current = false;
-      setFocus("requestType");
-    }
-  }, [receipt, setFocus]);
+    const saved = getDraft(requestType)
+    if (saved) reset({ ...saved, requestType, honeypot: '' })
 
-  const submitRequest = handleSubmit(async (values) => {
-    const body = JSON.stringify(values);
-    setPending(true);
-    setSubmitError(null);
+    return subscribe({
+      formState: { values: true },
+      callback: ({ values }) => {
+        const { name, email, company, message } = values
+        onDraft(requestType, { name, email, company, message })
+      },
+    })
+  }, [getDraft, onDraft, requestType, reset, subscribe])
 
-    try {
-      const response = await fetch("/api/intake", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        signal: AbortSignal.timeout(15_000),
-      });
-      const accepted = intakeResponseSchema.safeParse(response.ok ? await response.json() : null);
-      if (!accepted.success) {
-        setSubmitError(unconfirmed);
-        return;
-      }
+  useEffect(() => {
+    if (submitCount) errorSummary.current?.focus()
+  }, [submitCount])
 
-      submission.current = "accepted";
-      setReceipt(accepted.data.reference);
-    } catch {
-      setSubmitError(unconfirmed);
-      return;
-    }
+  useLayoutEffect(() => {
+    const previous = lastRecoveryFocus.current
+    lastRecoveryFocus.current = focusRecovery
+    if (!focusRecovery || previous) return
 
-    trackEvent({
-      name: "form_submit",
-      location: "request-form",
-      pagePath: pathname,
-      pageType: "request",
-    });
-  });
+    // A late reply must not take focus from navigation or another control.
+    const active = document.activeElement
+    if (
+      document.visibilityState === 'hidden' ||
+      (active !== document.body &&
+        active !== document.documentElement &&
+        active?.id !== 'request-submit' &&
+        active?.id !== 'request-retry' &&
+        active?.id !== 'request-start-different')
+    )
+      return
 
-  const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!hydrated || submission.current !== "idle") {
-      return;
-    }
+    const title = recoveryTitle.current
+    const action =
+      title?.parentElement?.querySelector<HTMLButtonElement>(
+        '#request-retry, #request-start-different'
+      ) ??
+      title
+        ?.closest('form')
+        ?.querySelector<HTMLButtonElement>('#request-submit')
+    if (!title || !action) return
+    title.focus({ preventScroll: true })
 
-    // Take the lock before React Hook Form's asynchronous resolver can yield.
-    submission.current = "submitting";
-    try {
-      await submitRequest();
-    } finally {
-      if (submission.current === "submitting") {
-        submission.current = "idle";
-      }
-      setPending(false);
-    }
-  };
+    const viewport = window.visualViewport
+    const top = (viewport?.offsetTop ?? 0) + 8
+    const bottom =
+      (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - 8
+    const titleBox = title.getBoundingClientRect()
+    const actionBottom = action.getBoundingClientRect().bottom
+    // When zoom or the software keyboard leaves too little room, keep the heading in view.
+    const targetBottom =
+      actionBottom - titleBox.top <= bottom - top
+        ? actionBottom
+        : titleBox.bottom
+    const delta =
+      titleBox.top < top
+        ? titleBox.top - top
+        : Math.max(0, targetBottom - bottom)
+    if (delta) window.scrollBy({ top: delta, behavior: 'instant' })
+  }, [focusRecovery])
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!hydrated || busy || unresolved) return
+    setRecoveryAnnounced(false)
+    return runExclusive(() => handleSubmit(onSend)())
+  }
 
   const validationProps = (name: FieldName, help = false) => ({
-    "aria-invalid": errors[name] ? true : undefined,
-    "aria-describedby":
+    'aria-invalid': errors[name] ? true : undefined,
+    'aria-describedby':
       [
-        help ? `${fieldId(name)}-help` : null,
         errors[name] ? `${fieldId(name)}-error` : null,
-      ].filter(Boolean).join(" ") || undefined,
-  });
+        help ? `${fieldId(name)}-help` : null,
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined,
+  })
 
   const inputProps = (name: FieldName, help = false) => ({
     ...register(name),
     ...validationProps(name, help),
     id: fieldId(name),
-    className: inputClass,
-  });
+    readOnly: unresolved,
+  })
 
   return (
-    <div className="w-full max-w-[640px] rounded-panel border border-outline bg-surface-lowest p-6 sm:p-8">
-      {receipt ? (
-        <>
-          <h2
-            id="request-heading"
-            aria-describedby="request-reference"
-            ref={receiptHeading}
+    <div className="rounded-structural border-outline bg-surface-lowest w-full max-w-[640px] border p-5 sm:p-8">
+      <noscript>JavaScript is required to submit this form.</noscript>
+      <form
+        method="post"
+        noValidate
+        className="space-y-5"
+        aria-labelledby="request-heading"
+        aria-busy={sending}
+        onSubmit={onSubmit}
+      >
+        {invalidFields.length > 0 ? (
+          <Alert
+            ref={errorSummary}
+            variant="destructive"
+            role="group"
+            aria-labelledby="request-errors-heading"
             tabIndex={-1}
-            className={`${headingClass} scroll-mt-24 text-success`}
+            className="scroll-mt-6"
           >
-            Your request was received.
-          </h2>
-          <p id="request-reference" className="mt-4 wrap-anywhere">Reference: {receipt}</p>
-          <Button
-            type="button"
-            variant="tertiary"
-            className="cp-text-link mt-4"
-            onClick={() => {
-              reset();
-              submission.current = "idle";
-              focusRequestType.current = true;
-              setReceipt(null);
-            }}
-          >
-            Send another request
-          </Button>
-        </>
-      ) : (
-        <>
-          <h2 id="request-heading" className={headingClass}>Tell us what needs to change.</h2>
-          <p className="mt-4 text-muted">
-            Share your current website address, if you have one. A few sentences about the problem will help.
-          </p>
-          <noscript>JavaScript is required to submit this form.</noscript>
+            <AlertTitle id="request-errors-heading">
+              Check your answers
+            </AlertTitle>
+            <ul className="mt-2">
+              {invalidFields.map((name) => (
+                <li key={name}>
+                  <a
+                    href={`#${fieldId(name)}`}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setFocus(name)
+                    }}
+                    className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  >
+                    {errors[name]?.message}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
 
-          <form
-            className="mt-8 space-y-6"
-            method="post"
-            noValidate
-            aria-labelledby="request-heading"
-            aria-busy={pending}
-            onSubmit={onSubmit}
-            onFocusCapture={() => {
-              if (formStarted.current) {
-                return;
-              }
-              formStarted.current = true;
-              trackEvent({
-                name: "form_start",
-                location: "request-form",
-                pagePath: pathname,
-                pageType: "request",
-              });
-            }}
-          >
-            {invalidFields.length > 0 ? (
-              <div
-                ref={errorSummary}
-                role="group"
-                aria-labelledby="request-errors-heading"
-                tabIndex={-1}
-                className="scroll-mt-24 rounded-functional border border-error p-4 text-error"
-              >
-                <p id="request-errors-heading" className="font-semibold">Check your answers</p>
-                <ul className="mt-2">
-                  {invalidFields.map((name) => (
-                    <li key={name}>
-                      <a
-                        href={`#${fieldId(name)}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          setFocus(name);
-                        }}
-                        className="inline-flex min-h-11 items-center underline underline-offset-4"
-                      >
-                        {errors[name]?.message}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <fieldset disabled={!hydrated || pending} className="min-w-0 space-y-6">
-              <fieldset className="min-w-0">
-                <legend className="mb-3 font-semibold">Request type</legend>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {requestOptions.map(([value, option]) => {
-                    const isDefault = value === defaultValues.requestType;
-                    return (
-                      <label
-                        key={value}
-                        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-functional border border-control px-3 py-2 text-sm has-checked:border-accent has-checked:bg-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-disabled:cursor-default"
-                      >
-                        <input
-                          {...register("requestType")}
-                          {...validationProps("requestType")}
-                          id={isDefault ? fieldId("requestType") : `request-type-${value}`}
-                          type="radio"
-                          value={value}
-                          defaultChecked={isDefault}
-                          required
-                          className="size-4 shrink-0 scroll-mt-24 accent-accent"
-                        />
-                        {option.label}
-                      </label>
-                    );
-                  })}
-                </div>
-                {errors.requestType?.message ? (
-                  <p id={`${fieldId("requestType")}-error`} className="mt-2 text-sm text-error">
-                    {errors.requestType.message}
-                  </p>
-                ) : null}
-              </fieldset>
-
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Field name="name" label="Your name" required error={errors.name?.message}>
-                  <input {...inputProps("name")} type="text" autoComplete="name" required />
-                </Field>
-                <Field name="email" label="Email address" required error={errors.email?.message}>
-                  <input {...inputProps("email")} type="email" autoComplete="email" required />
-                </Field>
-                <Field name="company" label="Business name" error={errors.company?.message}>
-                  <input {...inputProps("company")} type="text" autoComplete="organization" maxLength={120} />
-                </Field>
-                <Field
-                  name="message"
-                  label={copy.messageLabel}
-                  help={copy.messageHelp}
-                  required
-                  error={errors.message?.message}
-                >
-                  <textarea {...inputProps("message", true)} rows={6} required />
-                </Field>
-              </div>
-
-              <div className="sr-only" aria-hidden="true">
-                <label htmlFor="request-honeypot">Leave this field empty</label>
-                <input {...register("honeypot")} id="request-honeypot" type="text" tabIndex={-1} autoComplete="off" />
-              </div>
-            </fieldset>
-
-            <p className="text-sm text-muted">
-              Before sending, read the <Link href="/privacy-policy" className="cp-text-link">Privacy policy</Link>.
-            </p>
-            {submitError ? (
-              <p role="alert" className="rounded-functional border border-error p-4 text-sm text-error">
-                {submitError}
-              </p>
-            ) : null}
-            <Button
-              type="submit"
-              disabled={!hydrated}
-              aria-disabled={pending || undefined}
-              className="w-full aria-disabled:cursor-wait aria-disabled:hover:bg-outline aria-disabled:active:bg-outline"
+        <fieldset disabled={!hydrated || sending} className="min-w-0">
+          <div className="grid gap-5 lg:grid-cols-2" onFocus={onStart}>
+            <Field
+              name="name"
+              label="Your name"
+              required
+              error={errors.name?.message}
             >
-              {pending ? "Sending…" : copy.submitLabel}
-            </Button>
-          </form>
+              <Input
+                {...inputProps('name')}
+                type="text"
+                autoComplete="name"
+                required
+              />
+            </Field>
+            <Field
+              name="email"
+              label="Email address"
+              required
+              error={errors.email?.message}
+            >
+              <Input
+                {...inputProps('email')}
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                required
+              />
+            </Field>
+            <Field
+              name="company"
+              label="Business name"
+              error={errors.company?.message}
+            >
+              <Input
+                {...inputProps('company')}
+                type="text"
+                autoComplete="organization"
+                maxLength={120}
+              />
+            </Field>
+            <Field
+              name="message"
+              label={copy.messageLabel}
+              help={copy.messageHelp}
+              required
+              error={errors.message?.message}
+            >
+              <Textarea {...inputProps('message', true)} rows={4} required />
+            </Field>
+          </div>
 
-          <p role="status" className="sr-only">{pending ? "Sending…" : ""}</p>
-        </>
-      )}
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="request-honeypot">Leave this field empty</label>
+            <input
+              {...register('honeypot')}
+              id="request-honeypot"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+        </fieldset>
+
+        <p className="border-outline text-muted border-t pt-3 text-sm">
+          Before sending, read the{' '}
+          <Link
+            href="/privacy-policy"
+            target="_blank"
+            rel="noopener"
+            className="text-primary font-semibold underline underline-offset-4 hover:decoration-2"
+          >
+            Privacy policy (opens in a new tab)
+          </Link>
+          .
+        </p>
+
+        {failure ? (
+          <Alert
+            variant="destructive"
+            role="region"
+            aria-labelledby="request-recovery-heading"
+          >
+            <AlertTitle
+              ref={recoveryTitle}
+              onFocus={() => setRecoveryAnnounced(true)}
+              id="request-recovery-heading"
+              tabIndex={-1}
+              aria-describedby="request-recovery-description"
+              className="font-display text-error w-fit max-w-full text-lg leading-tight font-bold"
+            >
+              {recoveryHeading[failure]}
+            </AlertTitle>
+            <AlertDescription id="request-recovery-description">
+              {failureText[failure]}
+            </AlertDescription>
+            {unresolved ? (
+              <>
+                {failure === 'unconfirmed' ? (
+                  <Button
+                    id="request-retry"
+                    type="button"
+                    aria-disabled={busy || undefined}
+                    className={`mt-3 w-full sm:w-auto ${primaryActionClass}`}
+                    onClick={() => {
+                      if (busy) return
+                      setRecoveryAnnounced(false)
+                      onRetry()
+                    }}
+                  >
+                    {sending ? 'Sending…' : 'Retry the same inquiry'}
+                  </Button>
+                ) : null}
+                <div className="border-outline mt-3 border-t pt-3">
+                  <p
+                    id="request-duplicate-warning"
+                    className="text-muted text-sm"
+                  >
+                    These entries are read-only. The previous attempt may
+                    already have been saved. Start a different inquiry only if
+                    you intend to send a separate request.
+                  </p>
+                  <Button
+                    id="request-start-different"
+                    type="button"
+                    variant={failure === 'conflict' ? 'primary' : 'tertiary'}
+                    aria-disabled={busy || undefined}
+                    aria-describedby="request-duplicate-warning"
+                    className={
+                      failure === 'conflict'
+                        ? `mt-1 w-full sm:w-auto ${primaryActionClass}`
+                        : 'mt-1 touch-manipulation transition-none'
+                    }
+                    onClick={() => {
+                      if (busy) return
+                      onStartDifferent()
+                      setFocus('name')
+                    }}
+                  >
+                    Start a different inquiry
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </Alert>
+        ) : null}
+        {!unresolved ? (
+          <Button
+            id="request-submit"
+            type="submit"
+            disabled={!hydrated}
+            aria-disabled={busy || undefined}
+            className={`w-full ${primaryActionClass}`}
+          >
+            {sending ? 'Sending…' : copy.submitLabel}
+          </Button>
+        ) : null}
+      </form>
+      <p
+        role="status"
+        className={busy && !sending ? 'text-muted mt-3 text-sm' : 'sr-only'}
+      >
+        {sending
+          ? 'Sending…'
+          : busy
+            ? 'Another inquiry is sending…'
+            : failure && !recoveryAnnounced
+              ? failureText[failure]
+              : ''}
+      </p>
     </div>
-  );
+  )
 }
 
 type FieldProps = {
-  name: Exclude<FieldName, "requestType">;
-  label: string;
-  required?: boolean;
-  help?: string;
-  error?: string;
-  children: React.ReactNode;
-};
-
-function Field({ name, label, required, help, error, children }: FieldProps) {
-  const id = fieldId(name);
-  return (
-    <div className={`min-w-0 space-y-2 ${name === "company" || name === "message" ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={id} className="block font-semibold">
-        {label} <span className="font-normal text-muted">({required ? "required" : "optional"})</span>
-      </label>
-      {children}
-      {help ? <p id={`${id}-help`} className="text-sm text-muted">{help}</p> : null}
-      {error ? <p id={`${id}-error`} className="text-sm text-error">{error}</p> : null}
-    </div>
-  );
+  name: FieldName
+  label: string
+  required?: boolean
+  help?: string
+  error?: string
+  children: React.ReactNode
 }
 
-const inputClass =
-  "min-h-12 w-full min-w-0 scroll-mt-24 rounded-functional border border-control bg-surface-lowest px-4 py-3 text-[1rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-error disabled:bg-bg";
+function Field({ name, label, required, help, error, children }: FieldProps) {
+  const id = fieldId(name)
+  return (
+    <div
+      className={`min-w-0 space-y-2 ${name === 'company' || name === 'message' ? 'lg:col-span-2' : ''}`}
+    >
+      <Label htmlFor={id}>
+        {label}{' '}
+        <span className="text-muted font-normal">
+          ({required ? 'required' : 'optional'})
+        </span>
+      </Label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="text-error text-sm">
+          {error}
+        </p>
+      ) : null}
+      {help ? (
+        <p id={`${id}-help`} className="text-muted text-sm">
+          {help}
+        </p>
+      ) : null}
+    </div>
+  )
+}

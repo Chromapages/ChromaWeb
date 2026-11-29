@@ -4,11 +4,23 @@ const test = require('node:test');
 const { loadTs } = require('./load-ts.cjs');
 
 function sessions(t, projectId = 'test-project') {
-  const previous = process.env.SANITY_API_WRITE_TOKEN;
+  const previous = {
+    token: process.env.SANITY_API_WRITE_TOKEN,
+    signing: process.env.SESSION_SIGNING_SECRET,
+    password: process.env.ADMIN_PASSWORD,
+  };
   process.env.SANITY_API_WRITE_TOKEN = 'test-write-token';
+  process.env.SESSION_SIGNING_SECRET = 'test-session-signing-secret-0123456789abcdef';
+  process.env.ADMIN_PASSWORD = 'test-admin-password';
   t.after(() => {
-    if (previous === undefined) delete process.env.SANITY_API_WRITE_TOKEN;
-    else process.env.SANITY_API_WRITE_TOKEN = previous;
+    for (const [key, value] of [
+      ['SANITY_API_WRITE_TOKEN', previous.token],
+      ['SESSION_SIGNING_SECRET', previous.signing],
+      ['ADMIN_PASSWORD', previous.password],
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
   const documents = new Map();
   const state = { failCreate: false, failRead: false, failDelete: false };
@@ -71,6 +83,25 @@ test('expired or malformed expiry records cannot authenticate', async (t) => {
   document.expiresAt = new Date(Date.now() - 1).toISOString();
   assert.equal(await session.isValidSessionToken(token), false);
   document.expiresAt = 'invalid';
+  assert.equal(await session.isValidSessionToken(token), false);
+});
+
+test('forged records and password rotation cannot authenticate', async (t) => {
+  const store = sessions(t);
+  const session = store.load();
+  const token = await session.createSessionToken();
+  assert.equal(await session.isValidSessionToken(token), true);
+
+  const forgedToken = 'ab'.repeat(32);
+  const forgedId = `adminSession.${createHash('sha256').update(forgedToken).digest('hex')}`;
+  store.documents.set(forgedId, {
+    _id: forgedId,
+    _type: 'adminSession',
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  });
+  assert.equal(await session.isValidSessionToken(forgedToken), false);
+
+  process.env.ADMIN_PASSWORD = 'changed-admin-password';
   assert.equal(await session.isValidSessionToken(token), false);
 });
 
@@ -165,7 +196,9 @@ test('proxy and requests endpoint await validation and reject invalid sessions',
   };
   const list = loadTs('app/api/admin/requests/route.ts', mocks);
   const update = loadTs('app/api/admin/requests/[id]/route.ts', mocks);
-  assert.equal((await list.GET()).status, 401);
+  const denied = await list.GET(listRequest('?cursor='));
+  assert.equal(denied.status, 401);
+  assert.equal(denied.headers.get('cache-control'), 'no-store');
   assert.equal((await update.PATCH(updateRequest({ status: 'done' }), updateContext())).status, 401);
 });
 
@@ -178,6 +211,7 @@ test('login issues no cookie if durable session creation fails', async (t) => {
   });
   let fail = true;
   const route = loadTs('app/api/admin/login/route.ts', {
+    'server-only': {},
     'next/server': nextServer,
     '@/lib/admin-session': {
       SESSION_COOKIE: 'admin', SESSION_MAX_AGE: 604800,
@@ -185,6 +219,11 @@ test('login issues no cookie if durable session creation fails', async (t) => {
         if (fail) throw new Error('Storage unavailable');
         return 'opaque-token';
       },
+    },
+    '@/lib/login-throttle': {
+      async assertLoginAllowed() {},
+      async recordLoginFailure() {},
+      async clearLoginFailures() {},
     },
   });
   const request = (password) => new Request('https://example.test/api/admin/login', {
@@ -201,12 +240,46 @@ test('login issues no cookie if durable session creation fails', async (t) => {
   assert.equal(success.cookies.get('admin').httpOnly, true);
 });
 
+test('login returns a bounded throttle response without a cookie', async (t) => {
+  const previous = process.env.ADMIN_PASSWORD;
+  process.env.ADMIN_PASSWORD = 'test-password';
+  t.after(() => {
+    if (previous === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = previous;
+  });
+  const route = loadTs('app/api/admin/login/route.ts', {
+    'server-only': {},
+    'next/server': nextServer,
+    '@/lib/admin-session': {
+      SESSION_COOKIE: 'admin', SESSION_MAX_AGE: 604800,
+      async createSessionToken() { return 'opaque-token'; },
+    },
+    '@/lib/login-throttle': {
+      async assertLoginAllowed() {
+        const error = new Error('throttled');
+        error.status = 429;
+        error.retryAfter = 60;
+        throw error;
+      },
+      async recordLoginFailure() {},
+      async clearLoginFailures() {},
+    },
+  });
+  const response = await route.POST(new Request('https://example.test/api/admin/login', {
+    method: 'POST', body: JSON.stringify({ password: 'test-password' }),
+  }));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('retry-after'), '60');
+  assert.equal(response.cookies.size, 0);
+});
+
 const storedRequest = {
   id: '350eff2e-95d8-4239-a37d-5f76e07ea29d', reference: 'REQ-0001', status: 'new', requestType: 'prospect',
   name: 'Offline Example', email: 'offline@example.invalid', company: '', projectType: '', budgetRange: '',
   message: 'A synthetic inquiry.', notes: '',
   createdAt: '2026-11-21T10:00:00.000Z', updatedAt: '2026-11-21T10:00:00.000Z',
 };
+const listRequest = (query = '') => new Request(`https://site.invalid/api/admin/requests${query}`);
 const updateContext = (id = storedRequest.id) => ({ params: Promise.resolve({ id }) });
 const updateRequest = (data) => new Request(`https://site.invalid/api/admin/requests/${storedRequest.id}`, {
   method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
@@ -230,24 +303,73 @@ function authenticatedRoutes(t) {
 
 test('authenticated request list requires Worker config and verifies the returned records', async (t) => {
   const { GET } = authenticatedRoutes(t);
-  let reply = { ok: true, requests: [{ ...storedRequest, internal: 'not returned' }] };
-  const fetchMock = t.mock.method(global, 'fetch', async (url, options) => {
-    assert.equal(url, 'https://worker.invalid/requests');
+  const cursor = 'position~a+ /?&=✓';
+  let respond = () => Response.json({
+    ok: true, requests: [{ ...storedRequest, internal: 'not returned' }], nextCursor: cursor,
+  });
+  const fetchMock = t.mock.method(global, 'fetch', async (_url, options) => {
     assert.equal(options.method, 'GET');
     assert.equal(options.headers.get('authorization'), 'Bearer offline-worker-token');
     assert.equal(options.cache, 'no-store');
-    return Response.json(reply);
+    return respond();
   });
+  for (const query of ['?cursor=', '?cursor=first&cursor=second']) {
+    const invalid = await GET(listRequest(query));
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.headers.get('cache-control'), 'no-store');
+  }
   delete process.env.WORKER_SECRET;
-  assert.equal((await GET()).status, 503);
+  const unavailable = await GET(listRequest());
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
   assert.equal(fetchMock.mock.callCount(), 0);
   process.env.WORKER_SECRET = 'offline-worker-token';
-  const response = await GET();
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { success: true, requests: [storedRequest] });
-  reply = { ok: true, requests: [{ ...storedRequest, status: 'unknown' }] };
-  assert.equal((await GET()).status, 502);
+
+  const first = await GET(listRequest());
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await first.json(), { success: true, requests: [storedRequest], nextCursor: cursor });
+  assert.equal(fetchMock.mock.calls[0].arguments[0], 'https://worker.invalid/requests');
+
+  const notifications = {
+    internal: { status: 'accepted', recordedAt: '2026-11-21T10:00:00.000Z', httpStatus: 204 },
+    acknowledgment: { status: 'ambiguous', recordedAt: '2026-11-21T10:01:00.000Z' },
+  };
+  respond = () => Response.json({ ok: true, nextCursor: null, requests: [{
+    ...storedRequest, notifications: { ...notifications,
+      internal: { ...notifications.internal, body: 'private provider response', token: 'private credential' },
+    },
+  }] });
+  const withEvidence = await GET(listRequest());
+  assert.equal(withEvidence.status, 200);
+  assert.equal(withEvidence.headers.get('cache-control'), 'no-store');
+  assert.deepEqual((await withEvidence.json()).requests[0].notifications, notifications);
+
+  respond = () => Response.json({ ok: true, requests: [], nextCursor: null });
+  const last = await GET(listRequest(`?${new URLSearchParams({ cursor, limit: '1' })}`));
+  assert.equal(last.status, 200);
+  assert.equal(last.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await last.json(), { success: true, requests: [], nextCursor: null });
+  const forwarded = new URL(fetchMock.mock.calls.at(-1).arguments[0]);
+  assert.equal(forwarded.origin + forwarded.pathname, 'https://worker.invalid/requests');
+  assert.deepEqual([...forwarded.searchParams], [['cursor', cursor]]);
+
+  for (const [status, reply] of [
+    [502, () => Response.json({ ok: true, requests: [storedRequest] })],
+    [502, () => Response.json({ ok: true, requests: [], nextCursor: '' })],
+    [502, () => Response.json({ ok: true, requests: [{ ...storedRequest, status: 'unknown' }], nextCursor: null })],
+    [502, () => Response.json({ ok: true, requests: [{ ...storedRequest, notifications: {
+      internal: { status: 'delivered', body: 'private provider response' },
+    } }], nextCursor: null })],
+    [502, () => new Response('private upstream diagnostic', { status: 400 })],
+    [504, () => { throw new DOMException('private upstream diagnostic', 'TimeoutError'); }],
+  ]) {
+    respond = reply;
+    const failed = await GET(listRequest());
+    assert.equal(failed.status, status);
+    assert.equal(failed.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await failed.json(), { success: false, message: 'Unable to load requests.' });
+  }
 });
 
 test('authenticated PATCH validates id/fields and maps Worker errors without exposing them', async (t) => {

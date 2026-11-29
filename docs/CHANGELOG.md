@@ -9,6 +9,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 ## [0.1.0] - 2026-04-03
 
 ### Added
+
 - initial project documentation set
 - `README.md`
 - `brief.md`
@@ -28,6 +29,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - initial PRD for the Chromapages marketing website
 
 ### Notes
+
 - project documentation established as the operating foundation for the website build
 - design-direction intentionally separated into dedicated design documentation
 - initial scope focused on a marketing site, not a SaaS platform or custom internal system
@@ -36,8 +38,30 @@ The format below follows a simple release-based structure. Dates and versions sh
 
 ## [Unreleased]
 
+### Added
+
 - Added the supplied Syntra hero in `components/ui/syntra-hero.tsx` and an isolated, no-index `/syntra-demo` preview with working in-page navigation, illustrative-metric labels, keyboard/touch exploration, reduced-motion support, and self-hosted Onest fonts. The existing homepage is unchanged.
+- Contact and confirmed inquiry receipts now offer a direct link to book a call.
+- Local-only intake preview atomically queues two notification intents and captures email bodies with independent retries. The internal recipient and acknowledgment Reply-To are `support@chromapages.com`. No live mail transport is configured.
+- Added local operator commands for separately approved one-time Hostinger Mail API checks of internal and prospect notifications; normal preview stays capture-only.
+- Added optional session-scoped delivery of newly saved localhost Contact notifications to a single approved test inbox and the support mailbox. Existing inquiries stay capture-only.
+- Added preview-only Calendly tracking on saved receipts and acknowledgments, signed booking events, and a separate portal booking status. No booking nudges are sent.
+- Added authenticated preview notification evidence and a Needs attention filter for delivery and booking exceptions, without a resend control.
+
+### Fixed
+
+- Contact states the General question minimum length, wraps the Privacy policy link within its sentence on narrow screens, and directs keyboard focus to recovery after a failed inquiry attempt.
+- The inquiry form labels the Privacy policy link as opening in a new tab, so reading it no longer clears a draft.
+- Contact shows the first inquiry field and optional booking link in the initial mobile view.
+- Services shows the first category in the initial mobile view and describes who each category is for without implying published prices.
+
+### Release tooling
+
+- Standardized the Next.js app and intake Worker tooling on Node.js 24.x LTS.
+- Added `npm run check` for route types, TypeScript, app and Worker lint, both test suites, and the build.
+
 ### Planned
+
 - content refinements based on final homepage and service messaging
 - updates to analytics event plan after real form and booking flow implementation
 - deployment notes updated once final host/domain configuration is confirmed
@@ -45,6 +69,7 @@ The format below follows a simple release-based structure. Dates and versions sh
 - API spec adjustments if form handling strategy changes
 
 ### Notes
+
 - keep this section current as work is in progress before the next tagged release
 - Updated `/syntra-demo` with the production Chromapages lockup and an isometric register mark, canonical site navigation, a distinct inquiry hover label, and illustrated standards. The homepage is unchanged.
 - Removed the demo’s receipt note, used the site’s Inter body font for the intro, and tightened the standards list spacing.
@@ -66,12 +91,26 @@ The format below follows a simple release-based structure. Dates and versions sh
 - Added a short, service-specific diagram animation and a “Good fit if” line to each of the five core Services panels.
 - Added three example deliverables and a related-service link to each core Services panel.
 - Tightened the 1024–1279px navbar: 80px height, smaller inquiry action, and narrower gutters and link spacing while preserving 44px targets.
+- Refined the homepage hero at 1024–1279px with navbar-aligned gutters, balanced columns, tighter type and spacing, compact actions, and a five-column standards row for laptop viewports.
+- Adapted Services panels at 1024–1279px with a compact number/label rail, wider copy, side-by-side diagrams, and navbar-aligned gutters; mobile, wide desktop, and static accessibility fallbacks retain their existing behavior.
+- Refined the Work deck at 1024–1279px with navbar-aligned gutters, less space above previews, viewport-height-aware cards, and a separate project-label strip that leaves screenshots unobscured.
+- Clear Work deck transforms and blur when switching to the static list for narrower screens, reduced motion, or keyboard navigation.
+- Tightened the Process page at 1024–1279px with navbar-aligned gutters, reduced section spacing, and a wider question list while preserving copy, type readability, and other viewport layouts.
+- Tightened Pricing at 1024–1279px with navbar-aligned gutters, compact section spacing, and a two-column FAQ while preserving inquiry links, native disclosures, and other viewport layouts.
+- Tightened About at 1024–1279px with navbar-aligned gutters, compact section spacing, balanced studio headings, and wider standards descriptions while preserving content and other viewport layouts.
+- Refined Contact at 1024–1279px with navbar-aligned gutters, compact panel and form spacing, and balanced headings while preserving input sizes, validation, inquiry states, and booking links.
+- Refined the remaining homepage bands at 1024–1279px with navbar-aligned gutters, compact service previews, tighter comparison and inquiry spacing, and a full-width three-column Process question row while preserving copy, links, and interactive controls.
+- Adapted the homepage below 640px with fluid mobile headings, earlier full-width inquiry actions, a compact standards grid and hero illustration, and tighter service, comparison, Process, and inquiry spacing; retained copy, controls, and tablet/laptop layouts.
+- Refined Services below 640px with compact panel numbering, diagrams and spacing, balanced mobile headings, and a full-width closing inquiry action while preserving all service guidance, links, and static mobile scrolling.
+- Refined Work below 640px with flush card image corners, stepped 16px project titles, compact card and section spacing that keeps two cards visible at 320×568, and a full-width closing inquiry action while preserving reference labels, case-study states, and desktop deck motion.
+- Refined Process below 640px with balanced mobile headings, full-width hero and inquiry actions that fit within 320×568, collapsed duplicate section spacing around the divider, and tighter question rows while preserving copy and tablet/laptop layouts.
 
 ---
 
 ## Versioning Guidance
 
 ### Suggested Format
+
 Use semantic-style versioning for documentation and project milestones where useful:
 
 - `0.x.x` for early pre-launch iterations
@@ -80,6 +119,7 @@ Use semantic-style versioning for documentation and project milestones where use
 - increment patch versions for small fixes and clarifications
 
 ### Example
+
 - `0.1.0` — initial docs baseline
 - `0.2.0` — content and structure revisions
 - `0.3.0` — technical and launch-readiness updates
@@ -90,6 +130,7 @@ Use semantic-style versioning for documentation and project milestones where use
 ## Change Log Rules
 
 When adding entries:
+
 - use the release date
 - keep items specific
 - group by Added / Changed / Fixed / Removed when relevant
