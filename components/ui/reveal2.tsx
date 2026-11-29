@@ -27,6 +27,7 @@ interface Reveal2Props {
   orientation?: "horizontal" | "vertical";
   initialPosition?: number;
   dividerWidth?: number;
+  projectTitle?: string;
   caption?: string;
   className?: string;
 }
@@ -65,6 +66,7 @@ export function Reveal2({
   orientation = "horizontal",
   initialPosition = 50,
   dividerWidth = 4,
+  projectTitle,
   caption = reveal2Demo.caption,
   className,
 }: Reveal2Props) {
@@ -134,8 +136,9 @@ export function Reveal2({
             </div>}
           </div>
           <figcaption className="mt-4 space-y-2 text-sm leading-relaxed text-muted">
+            {projectTitle && <h3 className="text-base font-semibold text-ink">{projectTitle}</h3>}
             {caption && <p>{caption}</p>}
-            <p id={instructionsId}>Drag or tap to compare. Keyboard: arrow keys adjust the divider; Home and End reveal either image.</p>
+            <p id={instructionsId} className="sr-only">Drag or tap to compare. Keyboard: arrow keys adjust the divider; Home and End reveal either image.</p>
           </figcaption>
           <noscript><style>{".reveal2-control { display: none; }"}</style><p className="mt-2 text-sm text-muted">Both versions are shown together. Enable JavaScript to move the divider.</p></noscript>
         </figure>

@@ -48,7 +48,13 @@ export default async function HomePage() {
     <>
       <SyntraHero home hasApprovedWork={projects.length > 0} />
       <ServicesGrid />
-      <Reveal2 id="compare" beforeLabel="Grayscale" afterLabel="Color" />
+      <Reveal2
+        id="compare"
+        beforeLabel="Grayscale"
+        afterLabel="Color"
+        projectTitle="Service business website refresh"
+        caption="Placeholder project summary: A website redesign focused on clearer service information, simpler navigation, and an easier path to get in touch."
+      />
       <FeaturedWork projects={projects} />
       <ProcessSteps />
       <CtaBlock showPrepChecklist />
