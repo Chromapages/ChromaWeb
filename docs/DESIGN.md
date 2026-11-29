@@ -33,9 +33,12 @@ Use solid surfaces, restrained 1px dividers, and 8px control / 12px panel / 16px
 
 1. **Hero** — the Syntra-inspired layout pairs the headline, inquiry link, rotating Services label, and five standards with the interactive Chromapages delivery stack. The stack itself reveals the stages; without JavaScript they are listed below it. Ambient motion loops while the illustration is visible, pauses in hidden tabs, and respects reduced motion. Link to Work only when eligible projects are present.
 2. **Services** — the MotionFlow-inspired three-card grid keeps the existing featured service names, summaries, outcomes, detail links, and full-catalog action. A website progress preview, focused-campaign panel, and update timeline are explicitly illustrative, not measured results. The split-line heading and card mockups animate once as the section enters view; reduced motion, forced colors, and JavaScript-off keep the finished state readable. The service index remains the full catalog.
-3. **Work** — only approved, explicitly classified projects. Omit the band when empty; the dedicated Work page still explains the empty state. Keep project text and its link visible with or without media. Render a responsive image only with valid media and useful alt text.
-4. **Process** — four concrete stages on the low surface, with a stronger inset for key questions. No guarantees about scope, price, or schedule.
-5. **Inquiry** — Ink anchor with a short preparation checklist and “Send an inquiry” to `/contact`. An inquiry does not book a call.
+3. **Compare** — immediately below Services, the Reveal2 slider shows the supplied grayscale/color street-photo pair as an illustrative comparison, not client proof or a measured improvement. Use shared Badge and brand tokens. A native range handles mouse, touch, arrow keys, Home and End; no automatic movement or motion effect is needed. Images are local, responsive and lazy-loaded. Without JavaScript, the midpoint remains visible with an explanatory note.
+4. **Work** — only approved, explicitly classified projects. Omit the band when empty; the dedicated Work page still explains the empty state. Keep project text and its link visible with or without media. Render a responsive image only with valid media and useful alt text.
+5. **Process** — four concrete stages on the low surface, with a stronger inset for key questions. No guarantees about scope, price, or schedule.
+6. **Inquiry** — Ink anchor with a short preparation checklist and “Send an inquiry” to `/contact`. An inquiry does not book a call.
+
+The comparison photo sources were supplied with Reveal2: [grayscale](https://cdn.21st.dev/assets/mirror/80/80b345ab0dcfea4a00aee2ec057b593b58393356da98f1c9dbfa88af4139f83e.jpg) and [color](https://cdn.21st.dev/assets/mirror/73/738507f9b55be524b973f5298ca2661bf7fa22eeab77c8b6280d7af07c66a082.jpg). Local WebP derivatives live in `public/images/comparison/`; these examples do not document a Chromapages project.
 
 ## Services catalog
 

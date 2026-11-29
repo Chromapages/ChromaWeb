@@ -555,7 +555,14 @@ test('Home renders the standards in order and keeps core content visible without
     assert.match(html, new RegExp(`<a\\b[^>]*href="/services/${slug}"`));
   }
   assert.doesNotMatch(html, /Case studies are not available|id="work-title"|href="(?:#work|\/work\/[^"]*)"/);
-  assert.doesNotMatch(html, /Trusted by industry leaders|Partner logos?|Works with Slack|AI Intelligence|<img\b/i);
+  assert.doesNotMatch(html, /Trusted by industry leaders|Partner logos?|Works with Slack|AI Intelligence/i);
+  const comparison = html.match(/<section\b[^>]*id="compare"[^>]*>(.*?)<\/section>/s);
+  assert.ok(comparison, 'the comparison must remain separate from approved project proof');
+  assert.match(comparison[1], /src="[^"]*before\.webp/);
+  assert.match(comparison[1], /src="[^"]*after\.webp/);
+  assert.doesNotMatch(html.replace(comparison[0], ''), /<img\b/);
+  assert.ok(html.indexOf('id="services"') < html.indexOf('id="compare"'));
+  assert.ok(html.indexOf('id="compare"') < html.indexOf('id="process"'));
   const hero = html.match(/<section\b[^>]*aria-labelledby="n3-title"[^>]*>(.*?)<section\b[^>]*aria-labelledby="services-title"/s);
   assert.ok(hero);
   assert.doesNotMatch(hero[1], /After a successful submission|<summary\b|Pause illustration motion/);
@@ -578,7 +585,9 @@ test('Home keeps approved proof text when its image has no usable alt', async ()
   assert.match(html, /href="\/work\/verified"[^>]*>View project/);
   assert.match(html, /Client project/);
   assert.match(html, /Verified narrative/);
-  assert.doesNotMatch(html, /<img\b/);
+  const work = html.match(/<section\b[^>]*id="work"[^>]*>(.*?)<\/section>/s);
+  assert.ok(work);
+  assert.doesNotMatch(work[1], /<img\b/);
 });
 
 test('site origin normalizes HTTP(S) URLs without accepting credentials, queries or fragments', () => {

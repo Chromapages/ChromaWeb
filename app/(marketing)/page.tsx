@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SyntraHero from "@/components/ui/syntra-hero";
 import FeaturedWork from "@/components/sections/featured-work";
 import ServicesGrid from "@/components/sections/services-grid";
+import Reveal2 from "@/components/ui/reveal2";
 import ProcessSteps from "@/components/sections/process-steps";
 import CtaBlock from "@/components/sections/cta-block";
 import { getCaseStudies } from "@/lib/sanity/fetch";
@@ -47,6 +48,7 @@ export default async function HomePage() {
     <>
       <SyntraHero home hasApprovedWork={projects.length > 0} />
       <ServicesGrid />
+      <Reveal2 id="compare" beforeLabel="Grayscale" afterLabel="Color" />
       <FeaturedWork projects={projects} />
       <ProcessSteps />
       <CtaBlock showPrepChecklist />
