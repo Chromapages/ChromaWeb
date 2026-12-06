@@ -45,7 +45,7 @@ Key environment variables:
 
 | Variable | Description | Default |
 |---|---|---|
-| `NEXT_PUBLIC_SANITY_PROJECT_ID` | Sanity Project ID | `13w6gq5t` |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID` | Sanity Project ID | `p2r5601j` |
 | `NEXT_PUBLIC_SANITY_DATASET` | Sanity Dataset | `production` |
 | `NEXT_PUBLIC_SANITY_API_VERSION` | Sanity API Version | `2026-08-15` |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 ID | *(Optional)* |

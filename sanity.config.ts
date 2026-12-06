@@ -5,9 +5,7 @@ import {structureTool} from "sanity/structure";
 
 import {schemaTypes} from "./src/sanity/schemaTypes";
 import {InsightStudioPreview, InsightsPageStudioPreview} from "./src/sanity/insightsPreview";
-
-const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "13w6gq5t";
-const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production";
+import {dataset, projectId} from "./src/sanity/lib/env";
 
 export default defineConfig({
   name: "chromapages",
