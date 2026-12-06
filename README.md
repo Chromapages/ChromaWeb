@@ -53,6 +53,21 @@ Key environment variables:
 > [!NOTE]
 > Never commit secrets or API tokens. Sanity project IDs and dataset names are public identifiers.
 
+### Contact intake and staff inbox
+
+Project Fit uses the existing public `/contact` form. It returns a request
+reference after the intake Worker confirms storage in D1. Staff manage these
+requests at `/portal-admin`, which uses its own signed session and does not use
+the demo `/portal` identity or store.
+
+Configure the Next.js host with the server-only `WORKER_URL` (HTTPS origin) and
+matching `WORKER_SECRET`. Also configure a strong `ADMIN_PASSWORD`, a random
+`SESSION_SIGNING_SECRET` of at least 32 characters, and a write token scoped to
+the intended Sanity session store (`SANITY_API_WRITE_TOKEN`). The host must
+supply the trusted client IP and enforce shared rate limits on submissions and
+staff login. Use isolated Worker, D1, Sanity storage and credentials for
+preview; see the [intake deployment runbook](workers/intake-worker/DEPLOY.md).
+
 ### 4. Run Development Server
 
 ```bash

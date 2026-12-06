@@ -1,0 +1,29 @@
+.staff-intake .cp-container {
+  width: min(100% - 2rem, 84rem);
+  margin-inline: auto;
+}
+
+.staff-intake .rounded-functional {
+  border-radius: 0.375rem;
+}
+
+.staff-intake .rounded-panel {
+  border-radius: 0.75rem;
+}
+
+.staff-intake .text-muted-dark {
+  color: #cbd5e1;
+}
+
+.staff-intake .border-muted-dark,
+.staff-intake .border-outline-dark {
+  border-color: #64748b;
+}
+
+.staff-intake .text-accent-bright {
+  color: #a5b4fc;
+}
+
+.staff-intake button[aria-pressed="true"] {
+  border-color: #a5b4fc;
+}

@@ -2,9 +2,20 @@ import {NextResponse} from "next/server";
 import type {NextRequest} from "next/server";
 
 import {SESSION_COOKIE_NAME, decodeSessionToken} from "./lib/portal/auth";
+import {SESSION_COOKIE as INTAKE_COOKIE, isValidSessionToken} from "./lib/admin-session";
 
-export const proxy = (request: NextRequest): NextResponse => {
+export const proxy = async (request: NextRequest): Promise<NextResponse> => {
   const {pathname} = request.nextUrl;
+  if (pathname === "/portal-admin" || pathname.startsWith("/portal-admin/")) {
+    const signedIn = await isValidSessionToken(request.cookies.get(INTAKE_COOKIE)?.value);
+    if (pathname === "/portal-admin/login" ? signedIn : !signedIn) {
+      return NextResponse.redirect(new URL(signedIn ? "/portal-admin" : "/portal-admin/login", request.url));
+    }
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
 
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal/");
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
@@ -42,5 +53,5 @@ export const proxy = (request: NextRequest): NextResponse => {
 };
 
 export const config = {
-  matcher: ["/portal/:path*", "/admin/:path*"],
+  matcher: ["/portal/:path*", "/admin/:path*", "/portal-admin/:path*"],
 };
