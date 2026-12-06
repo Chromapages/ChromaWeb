@@ -15,6 +15,8 @@ export const AdminNav: React.FC<{session: PortalSession}> = ({session}) => {
   const navItems = [
     {href: "/admin", label: "Delivery Queue", exact: true},
     {href: "/admin/clients", label: "Clients & Projects"},
+    {href: "/portal-admin", label: "Contact Inbox"},
+    ...(session.isStudioAdmin ? [{href: "/portal/team", label: "Team Invitations"}] : []),
   ];
 
   const handleSignOut = async () => {

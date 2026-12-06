@@ -4,16 +4,16 @@ import React from "react";
 
 import {CategoryBadge, PriorityBadge, StatusBadge} from "@/components/portal/PortalBadge";
 import {PortalCard} from "@/components/portal/PortalCard";
-import {getCurrentSession} from "@/lib/portal/auth";
-import {getRequests} from "@/lib/portal/dataStore";
+import {getPortalContext} from "@/lib/portal/auth";
 
 export default async function PortalOverviewPage() {
-  const session = await getCurrentSession();
-  if (!session) {
+  const portal = await getPortalContext();
+  if (!portal) {
     redirect("/login?redirect=/portal");
   }
 
-  const allRequests = getRequests(session.organizationId);
+  const {session, store} = portal;
+  const allRequests = store.getRequests(session.organizationId);
 
   const needsResponse = allRequests.filter(
     (r) =>

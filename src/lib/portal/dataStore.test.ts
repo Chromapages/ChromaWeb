@@ -1,6 +1,10 @@
 import {beforeEach, describe, expect, it} from "vitest";
 
-import {
+import {createDataStore, type DataStore} from "./dataStore";
+import {portalFixture} from "./dataStore.fixture";
+import type {PortalSession} from "./types";
+
+let {
   approveDeliverable,
   approveEstimate,
   createEstimate,
@@ -17,10 +21,8 @@ import {
   rejectEstimate,
   requestDeliverableRevision,
   requestReopen,
-  resetDataStore,
   updateRequestStatus,
-} from "./dataStore";
-import type {PortalSession} from "./types";
+}: DataStore = createDataStore(portalFixture());
 
 const clientOwnerSession: PortalSession = {
   uid: "user-sarah-apex",
@@ -57,7 +59,12 @@ const staffSession: PortalSession = {
 
 describe("DataStore & Multi-Tenant Isolation", () => {
   beforeEach(() => {
-    resetDataStore();
+    ({
+      approveDeliverable, approveEstimate, createEstimate, createInternalNote,
+      createMessage, createRequest, getEstimates, getInternalNotes, getMessages,
+      getProjectById, getRequestById, getRequests, publishDeliverable, rejectEstimate,
+      requestDeliverableRevision, requestReopen, updateRequestStatus,
+    } = createDataStore(portalFixture()));
   });
 
   it("enforces multi-tenant query isolation for requests", () => {

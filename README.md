@@ -53,6 +53,72 @@ Key environment variables:
 > [!NOTE]
 > Never commit secrets or API tokens. Sanity project IDs and dataset names are public identifiers.
 
+### Client workspace
+
+`/portal` and `/admin` use Supabase Auth and PostgreSQL. Disable public sign-ups
+in the ChromaPages project. Apply `supabase/migrations/` before enabling sign-in
+on a host. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and the server-only
+`SUPABASE_SECRET_KEY` there. Use a separate project for preview environments.
+
+Set `PORTAL_ORIGIN` to the host's canonical origin, permit
+`<PORTAL_ORIGIN>/api/auth/recovery` in Supabase Auth redirect settings, and configure
+SMTP before relying on password reset emails for customers.
+Set Supabase's Site URL to the intended portal host. The recovery email template
+can include `{{ .Token }}` and link to `{{ .SiteURL }}/reset-password?mode=code`
+so recipients can enter the code from any browser.
+Set `PRIVATE_PREVIEW=1` on the preview app to require a valid Supabase sign-in
+before showing preview pages. Sign-in, recovery, and invitation entry remain accessible.
+
+For first-time setup, create the approved first administrator in Supabase Auth,
+then run the SQL below as the database owner. It grants access only to the named,
+confirmed Auth account, and only when there are no existing portal users. Replace
+`admin@example.com` with the approved email and verify exactly one row is updated.
+
+```sql
+with first_admin as (
+  select id, lower(email) as email
+  from auth.users
+  where lower(email) = 'admin@example.com'
+    and email_confirmed_at is not null
+    and not is_anonymous
+)
+update public.portal_state p
+set revision = revision + 1,
+    snapshot = snapshot || jsonb_build_object(
+      'organizations', jsonb_build_array(jsonb_build_object(
+        'id', 'studio', 'name', 'ChromaPages', 'slug', 'chromapages',
+        'createdAt', now(), 'updatedAt', now()
+      )),
+      'users', jsonb_build_array(jsonb_build_object(
+        'uid', a.id, 'email', a.email, 'displayName', 'Studio Admin',
+        'currentOrganizationId', 'studio', 'isStaff', true, 'isStudioAdmin', true,
+        'createdAt', now(), 'updatedAt', now()
+      ))
+    )
+from first_admin a
+where p.id = 1 and p.snapshot->'users' = '[]'::jsonb
+  and p.snapshot->'organizations' = '[]'::jsonb;
+```
+
+From **Clients & Projects**, create the customer's workspace and project. Then
+from **Team Invitations**, select that workspace, create a single-use link, and
+share it privately with the intended email recipient. The link creates no public
+account and is displayed only when issued. Existing accounts use their current
+password when joining another workspace.
+
+### Contact intake and staff inbox
+
+Project Fit uses the existing public `/contact` form. It returns a request
+reference after the intake Worker confirms storage in Supabase. Staff manage these
+requests at `/portal-admin`, which requires a Supabase staff account. Portal
+client accounts cannot read the inbox or its API.
+
+Configure the Next.js host with the server-only `WORKER_URL` (HTTPS origin) and
+matching `WORKER_SECRET`. The host must supply the trusted client IP and
+enforce shared submission rate limits. Use isolated Worker, Supabase and
+Sanity resources for preview where production contains live data; see the
+[intake deployment runbook](workers/intake-worker/DEPLOY.md).
+
 ### 4. Run Development Server
 
 ```bash

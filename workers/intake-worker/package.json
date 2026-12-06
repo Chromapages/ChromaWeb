@@ -1,0 +1,22 @@
+{
+  "name": "chromaweb-intake",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test worker.test.mjs local/*.test.mjs",
+    "preview:local": "node local/preview.mjs",
+    "captures": "node local/preview.mjs --captures",
+    "deploy": "wrangler deploy",
+    "deploy:preview": "wrangler deploy --env preview",
+    "dry-run": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "dependencies": {
+    "hostinger-mail-api-sdk": "^1.20.0"
+  }
+}

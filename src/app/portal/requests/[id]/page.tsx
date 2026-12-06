@@ -34,7 +34,7 @@ export default function RequestDetailPage() {
   const [messages, setMessages] = useState<RequestMessage[]>([]);
   const [estimates, setEstimates] = useState<Estimate[]>([]);
   const [events, setEvents] = useState<RequestEvent[]>([]);
-  const session: PortalSession | null = null;
+  const [currentSession, setCurrentSession] = useState<PortalSession | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -47,6 +47,7 @@ export default function RequestDetailPage() {
       const res = await fetch(`/api/portal/requests/${requestId}`);
       const data = (await res.json()) as {
         request?: PortalRequest;
+        session?: PortalSession;
         messages?: RequestMessage[];
         estimates?: Estimate[];
         events?: RequestEvent[];
@@ -59,6 +60,7 @@ export default function RequestDetailPage() {
       }
 
       setPortalRequest(data.request);
+      setCurrentSession(data.session ?? null);
       setMessages(data.messages || []);
       setEstimates(data.estimates || []);
       setEvents(data.events || []);
@@ -77,6 +79,7 @@ export default function RequestDetailPage() {
         const res = await fetch(`/api/portal/requests/${requestId}`);
         const data = (await res.json()) as {
           request?: PortalRequest;
+          session?: PortalSession;
           messages?: RequestMessage[];
           estimates?: Estimate[];
           events?: RequestEvent[];
@@ -88,6 +91,7 @@ export default function RequestDetailPage() {
             setErrorMsg(data.error || "Request not found.");
           } else {
             setPortalRequest(data.request);
+            setCurrentSession(data.session ?? null);
             setMessages(data.messages || []);
             setEstimates(data.estimates || []);
             setEvents(data.events || []);
@@ -149,7 +153,7 @@ export default function RequestDetailPage() {
     const res = await fetch(`/api/portal/requests/${requestId}`, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({action: "approve_deliverable"}),
+      body: JSON.stringify({action: "approve_deliverable", version: portalRequest?.deliverable?.version}),
     });
     const data = (await res.json()) as {success?: boolean; error?: string};
     if (!res.ok || !data.success) {
@@ -162,7 +166,7 @@ export default function RequestDetailPage() {
     const res = await fetch(`/api/portal/requests/${requestId}`, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({action: "request_revision", notes}),
+      body: JSON.stringify({action: "request_revision", notes, version: portalRequest?.deliverable?.version}),
     });
     const data = (await res.json()) as {success?: boolean; error?: string};
     if (!res.ok || !data.success) {
@@ -201,7 +205,7 @@ export default function RequestDetailPage() {
     return <div className="py-16 text-center text-xs text-ink/50">Loading request details...</div>;
   }
 
-  if (errorMsg || !portalRequest) {
+  if (errorMsg || !portalRequest || !currentSession) {
     return (
       <div className="py-16 text-center space-y-3">
         <p className="text-sm font-bold text-red-600">{errorMsg || "Request not found."}</p>
@@ -211,18 +215,6 @@ export default function RequestDetailPage() {
       </div>
     );
   }
-
-  // Fallback mock session for local rendering if needed
-  const currentSession: PortalSession = session || {
-    uid: portalRequest.requesterId,
-    email: portalRequest.requesterEmail,
-    displayName: portalRequest.requesterName,
-    role: "client_owner",
-    organizationId: portalRequest.organizationId,
-    organizationName: "Client Organization",
-    isStaff: false,
-    isStudioAdmin: false,
-  };
 
   return (
     <div className="space-y-6">

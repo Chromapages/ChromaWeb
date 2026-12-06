@@ -10,7 +10,10 @@ import {PortalButton} from "@/components/portal/PortalButton";
 const LoginFormInner = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/portal";
+  const redirectPath = searchParams.get("redirect") || "";
+  const redirectUrl = /^\/(?:portal|portal-admin|admin|contact)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(redirectPath)
+    ? redirectPath
+    : "/portal";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,11 +56,6 @@ const LoginFormInner = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleQuickLogin = (userEmail: string) => {
-    setEmail(userEmail);
-    setPassword("password123");
   };
 
   return (
@@ -159,54 +157,6 @@ const LoginFormInner = () => {
         </PortalButton>
       </form>
 
-      {/* Development Quick Role Switcher */}
-      <div className="mt-8 pt-6 border-t border-ink/10">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-ink/50 text-center mb-2.5">
-          Quick-Fill Test Accounts
-        </p>
-        <div className="grid grid-cols-1 gap-1.5 text-left text-xs">
-          <button
-            className="px-2.5 py-1.5 rounded-md border border-ink/10 hover:bg-ink/5 text-ink/80 flex items-center justify-between cursor-pointer"
-            onClick={() => handleQuickLogin("sarah.jenkins@apexlegal.example.com")}
-            type="button"
-          >
-            <span>Sarah Jenkins (Apex Owner)</span>
-            <span className="text-[10px] text-teal font-semibold">Client Owner</span>
-          </button>
-          <button
-            className="px-2.5 py-1.5 rounded-md border border-ink/10 hover:bg-ink/5 text-ink/80 flex items-center justify-between cursor-pointer"
-            onClick={() => handleQuickLogin("marcus.vance@apexlegal.example.com")}
-            type="button"
-          >
-            <span>Marcus Vance (Apex Member)</span>
-            <span className="text-[10px] text-ink/60 font-semibold">Client Member</span>
-          </button>
-          <button
-            className="px-2.5 py-1.5 rounded-md border border-ink/10 hover:bg-ink/5 text-ink/80 flex items-center justify-between cursor-pointer"
-            onClick={() => handleQuickLogin("elena.rostova@beaconwealth.example.com")}
-            type="button"
-          >
-            <span>Elena Rostova (Beacon Wealth)</span>
-            <span className="text-[10px] text-purple-700 font-semibold">Org B Owner</span>
-          </button>
-          <button
-            className="px-2.5 py-1.5 rounded-md border border-ink/10 hover:bg-ink/5 text-ink/80 flex items-center justify-between cursor-pointer"
-            onClick={() => handleQuickLogin("alex.morales@chromapages.com")}
-            type="button"
-          >
-            <span>Alex Morales (Staff Delivery)</span>
-            <span className="text-[10px] text-indigo font-semibold">Studio Staff</span>
-          </button>
-          <button
-            className="px-2.5 py-1.5 rounded-md border border-ink/10 hover:bg-ink/5 text-ink/80 flex items-center justify-between cursor-pointer"
-            onClick={() => handleQuickLogin("devin.cross@chromapages.com")}
-            type="button"
-          >
-            <span>Devin Cross (Admin Lead)</span>
-            <span className="text-[10px] text-indigo font-bold">Studio Admin</span>
-          </button>
-        </div>
-      </div>
     </div>
   </div>
   );

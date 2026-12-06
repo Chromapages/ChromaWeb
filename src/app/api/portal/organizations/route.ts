@@ -1,32 +1,30 @@
 import {NextResponse} from "next/server";
 
-import {getCurrentSession, switchOrganization} from "@/lib/portal/auth";
-import {
-  createOrganization,
-  createProject,
-  getOrganizationById,
-  getOrganizationMemberships,
-  getOrganizations,
-  getProjects,
-} from "@/lib/portal/dataStore";
+import {getPortalContext} from "@/lib/portal/auth";
+import {portalWriteError} from "@/lib/portal/repository";
 
 export const GET = async (request: Request): Promise<NextResponse> => {
-  const session = await getCurrentSession();
-  if (!session) {
+  const portal = await getPortalContext();
+  if (!portal) {
     return NextResponse.json({error: "Unauthenticated"}, {status: 401});
   }
+  const {session, store} = portal;
 
   const {searchParams} = new URL(request.url);
   const listAll = searchParams.get("all") === "true";
 
   if (listAll && (session.isStaff || session.isStudioAdmin)) {
-    const orgs = getOrganizations();
-    return NextResponse.json({organizations: orgs});
+    const orgs = store.getOrganizations();
+    return NextResponse.json({organizations: orgs, staff: store.getStaff()});
   }
 
-  const org = getOrganizationById(session.organizationId);
-  const projects = getProjects(session.organizationId);
-  const members = getOrganizationMemberships(session.organizationId);
+  const orgId = searchParams.get("orgId") || session.organizationId;
+  if (!session.isStudioAdmin && orgId !== session.organizationId) {
+    return NextResponse.json({error: "Access denied"}, {status: 403});
+  }
+  const org = store.getOrganizationById(orgId);
+  const projects = store.getProjects(orgId);
+  const members = store.getOrganizationMemberships(orgId);
 
   return NextResponse.json({
     organization: org,
@@ -36,10 +34,11 @@ export const GET = async (request: Request): Promise<NextResponse> => {
 };
 
 export const POST = async (request: Request): Promise<NextResponse> => {
-  const session = await getCurrentSession();
-  if (!session) {
+  const portal = await getPortalContext();
+  if (!portal) {
     return NextResponse.json({error: "Unauthenticated"}, {status: 401});
   }
+  const {session, store, save} = portal;
 
   try {
     const body = (await request.json()) as {
@@ -53,10 +52,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       if (!body.organizationId) {
         return NextResponse.json({error: "Organization ID is required"}, {status: 400});
       }
-      const res = switchOrganization(session.uid, body.organizationId);
-      if (!res.success) {
-        return NextResponse.json({error: res.error}, {status: 403});
+      if (!store.switchOrganization(session.uid, body.organizationId)) {
+        return NextResponse.json({error: "Access denied"}, {status: 403});
       }
+      await save();
       return NextResponse.json({success: true});
     }
 
@@ -65,10 +64,12 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         return NextResponse.json({error: "Project name is required"}, {status: 400});
       }
       const targetOrgId = body.organizationId || session.organizationId;
-      if (!session.isStaff && !session.isStudioAdmin && session.role !== "client_owner") {
+      if (!session.isStaff && !session.isStudioAdmin &&
+          (session.role !== "client_owner" || targetOrgId !== session.organizationId)) {
         return NextResponse.json({error: "Access denied"}, {status: 403});
       }
-      const newProj = createProject(targetOrgId, body.name.trim(), body.domain?.trim());
+      const newProj = store.createProject(targetOrgId, body.name.trim(), body.domain?.trim());
+      await save();
       return NextResponse.json({success: true, project: newProj}, {status: 201});
     }
 
@@ -79,13 +80,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       if (!body.name?.trim()) {
         return NextResponse.json({error: "Organization name is required"}, {status: 400});
       }
-      const newOrg = createOrganization(body.name.trim(), body.domain?.trim());
+      const newOrg = store.createOrganization(body.name.trim(), body.domain?.trim());
+      await save();
       return NextResponse.json({success: true, organization: newOrg}, {status: 201});
     }
 
     return NextResponse.json({error: "Unrecognized action"}, {status: 400});
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Failed organization action";
-    return NextResponse.json({error: msg}, {status: 500});
+    return portalWriteError(err, "Failed organization action");
   }
 };

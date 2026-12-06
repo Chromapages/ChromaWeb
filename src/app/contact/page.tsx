@@ -1,7 +1,8 @@
 import type {Metadata} from "next";
-
-import {PageEmpty} from "@/components/content/PagePrimitives";
+import {connection} from "next/server";
+import {randomUUID} from "node:crypto";
 import {ContactPage} from "@/components/content/SingletonPages";
+import {hasIntakeWorker} from "@/lib/intake-worker";
 import {buildMetadata} from "@/lib/seo";
 import {getContactPage} from "@/sanity/lib/contentPages";
 
@@ -11,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactRoute() {
+  await connection();
   const contactPage = await getContactPage();
-  return contactPage.data ? <ContactPage data={contactPage.data} /> : <PageEmpty title="Contact" />;
+  return <ContactPage data={contactPage.data ?? {}} intakeAvailable={hasIntakeWorker()} attemptKey={randomUUID()} />;
 }

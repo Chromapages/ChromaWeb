@@ -211,9 +211,13 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data}: {data: ContactPageData}) {
+export function ContactPage({data, intakeAvailable, attemptKey}: {
+  data: Partial<ContactPageData>;
+  intakeAvailable: boolean;
+  attemptKey: string;
+}) {
   const formNotice = data.formNotice;
-  const formAvailable = !data.formNotice;
+  const formAvailable = intakeAvailable && !data.formNotice;
 
   return (
     <main id="main-content" tabIndex={-1}>
@@ -258,7 +262,7 @@ export function ContactPage({data}: {data: ContactPageData}) {
           </div>
 
           <div>
-            <ProjectFitForm available={formAvailable} notice={formNotice} />
+            <ProjectFitForm attemptKey={attemptKey} available={formAvailable} notice={formNotice} />
           </div>
         </div>
       </section>

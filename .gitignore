@@ -1,5 +1,8 @@
 # Dependencies
 /node_modules
+workers/**/node_modules/
+workers/**/.wrangler/
+workers/**/.dev.vars*
 /.pnpm-store
 /.pnp
 .pnp.js

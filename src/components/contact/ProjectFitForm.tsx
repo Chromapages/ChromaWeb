@@ -1,6 +1,6 @@
 "use client";
 
-import {useActionState} from "react";
+import {useActionState, useEffect, useRef} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
 
@@ -8,8 +8,24 @@ const initialState: ProjectFitState = {
   success: false,
 };
 
-export function ProjectFitForm({available = true, notice}: {available?: boolean; notice?: string | null}) {
+export function ProjectFitForm({attemptKey, available, notice}: {
+  attemptKey: string;
+  available: boolean;
+  notice?: string | null;
+}) {
   const [state, formAction, isPending] = useActionState(submitProjectFit, initialState);
+  const form = useRef<HTMLFormElement>(null);
+  const draft = useRef<FormData | null>(null);
+  useEffect(() => {
+    if (isPending || !state.message || !draft.current || !form.current) return;
+    for (const [name, value] of draft.current) {
+      const field = form.current.elements.namedItem(name);
+      if (typeof value === "string" && (field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) {
+        field.value = value;
+      }
+    }
+  }, [isPending, state.message]);
 
   if (state.success) {
     return (
@@ -25,12 +41,12 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
           <p className="mt-4 text-base leading-relaxed text-ink/80">
             {state.message}
           </p>
+          {state.reference ? <p className="mt-3 font-semibold">Reference: {state.reference}</p> : null}
           <div className="mt-8 rounded-lg bg-ink/[0.03] p-5 text-sm text-ink/70">
             <h3 className="font-semibold text-ink">What happens next:</h3>
             <ul className="mt-2 space-y-1.5 list-disc pl-4 text-xs">
               <li>Review current digital footprint against stated goals</li>
               <li>Evaluate scope fit & initial commercial parameters</li>
-              <li>Partner direct response within 24 business hours</li>
             </ul>
           </div>
         </div>
@@ -39,7 +55,10 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
   }
 
   return (
-    <form action={formAction} aria-describedby={available ? undefined : "project-fit-unavailable-notice"} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 shadow-[0_1px_3px_rgba(15,17,21,0.04)]">
+    <form ref={form} action={formAction} onSubmit={(event) => {
+      draft.current = new FormData(event.currentTarget);
+    }} aria-describedby={available ? undefined : "project-fit-unavailable-notice"} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 shadow-[0_1px_3px_rgba(15,17,21,0.04)]">
+      <input type="hidden" name="attemptKey" value={attemptKey} />
       {/* Anti-spam Honeypot Field */}
       <input type="text" name="hpField" className="hidden" tabIndex={-1} autoComplete="off" />
 
@@ -69,6 +88,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
                 required
                 name="name"
                 type="text"
+                maxLength={120}
                 placeholder="Jane Doe"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
@@ -83,6 +103,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
                 required
                 name="email"
                 type="email"
+                maxLength={254}
                 placeholder="jane@company.com"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
@@ -99,6 +120,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
                 required
                 name="company"
                 type="text"
+                maxLength={120}
                 placeholder="Apex Advisory Group"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
@@ -112,6 +134,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
               <input
                 name="website"
                 type="text"
+                maxLength={500}
                 placeholder="https://company.com"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
@@ -152,6 +175,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             <textarea
               required
               name="trigger"
+              maxLength={1500}
               rows={3}
               placeholder="We recently expanded into advisory services and raised our fees, but our website still looks like a basic tax filing office."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
@@ -166,6 +190,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             <textarea
               required
               name="desiredAction"
+              maxLength={1500}
               rows={2}
               placeholder="Book a high-value consultation, understand our partner depth, and trust our pricing before the first call."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
@@ -253,6 +278,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             Additional Context or Specific Notes
             <textarea
               name="notes"
+              maxLength={3000}
               rows={2}
               placeholder="Any specific integrations, team requirements, or reference websites..."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
