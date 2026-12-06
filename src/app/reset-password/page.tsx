@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
+import {useRouter, useSearchParams} from "next/navigation";
 import React, {Suspense, useState} from "react";
 
 import {PortalButton} from "@/components/portal/PortalButton";
 
 function ResetPasswordForm() {
   const mode = useSearchParams().get("mode");
+  const router = useRouter();
   const isUpdate = mode === "update";
+  const isCode = mode === "code";
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -24,11 +27,16 @@ function ResetPasswordForm() {
       const response = await fetch("/api/auth/recovery", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(isUpdate ? {password} : {email: email.trim()}),
+        body: JSON.stringify(isUpdate ? {password} : isCode ? {email: email.trim(), code} : {email: email.trim()}),
       });
       const result = (await response.json()) as {error?: string};
       if (!response.ok) {
         setError(result.error ?? "Password recovery failed.");
+        return;
+      }
+      if (isCode) {
+        setCode("");
+        router.replace("/reset-password?mode=update");
         return;
       }
       setPassword("");
@@ -58,7 +66,7 @@ function ResetPasswordForm() {
             Reset Your Password
           </h1>
           <p className="mt-1 text-xs text-ink/65">
-            {isUpdate ? "Choose a new password" : "Enter your email to receive password reset instructions"}
+            {isUpdate ? "Choose a new password" : isCode ? "Enter the code from your setup email" : "Enter your email to receive password reset instructions"}
           </p>
         </div>
 
@@ -67,13 +75,13 @@ function ResetPasswordForm() {
             <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-xs text-green-900 leading-relaxed">
               {isUpdate
                 ? "Your password has been updated. Sign in again."
-                : "If an account exists, you’ll receive a reset link. Open it in the same browser that requested it."}
+                : "If an account exists, you’ll receive password setup instructions."}
             </div>
             <Link
               className="inline-block text-sm font-semibold text-teal hover:underline focus-visible:outline-2 focus-visible:outline-teal"
-              href="/login"
+              href={isUpdate ? "/login" : "/reset-password?mode=code"}
             >
-              &larr; Return to Sign In
+              {isUpdate ? "Return to Sign In" : "Enter recovery code"}
             </Link>
           </div>
         ) : (
@@ -108,6 +116,22 @@ function ResetPasswordForm() {
               />
             </div>}
 
+            {isCode ? (
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1" htmlFor="reset-code">Recovery code</label>
+                <input
+                  autoComplete="one-time-code"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-ink/20 bg-white"
+                  id="reset-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  onChange={(event) => setCode(event.target.value)}
+                  pattern="[0-9]{6}"
+                  required
+                  value={code}
+                />
+              </div>
+            ) : null}
             {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
 
             <PortalButton
@@ -118,7 +142,7 @@ function ResetPasswordForm() {
               type="submit"
               variant="primary"
             >
-              {isUpdate ? "Update Password" : "Send Reset Instructions"}
+              {isUpdate ? "Update Password" : isCode ? "Verify Code" : "Send Reset Instructions"}
             </PortalButton>
 
             <div className="text-center pt-2">

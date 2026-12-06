@@ -7,7 +7,8 @@ import {portalAuth} from "@/lib/portal/supabase";
 
 const recoveryCookie = "chromapages_recovery";
 const recoveryInput = z.union([
-  z.object({email: z.email().max(254)}),
+  z.object({email: z.email().max(254), code: z.string().regex(/^\d{6}$/)}).strict(),
+  z.object({email: z.email().max(254)}).strict(),
   z.object({password: z.string().min(8).max(256)}),
 ]);
 
@@ -44,6 +45,20 @@ export async function POST(request: Request) {
   const auth = await portalAuth(true);
   const origin = process.env.PORTAL_ORIGIN;
   if (!auth || !origin) return NextResponse.json({error: "Password recovery is unavailable."}, {status: 503});
+
+  if ("code" in input.data) {
+    const {data, error} = await auth.auth.verifyOtp({
+      email: input.data.email, token: input.data.code, type: "recovery",
+    });
+    if (error || !data.user) {
+      return NextResponse.json({error: "That code is invalid or has expired."}, {status: 401});
+    }
+    (await cookies()).set(recoveryCookie, data.user.id, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+      path: "/api/auth/recovery", maxAge: 600,
+    });
+    return NextResponse.json({success: true});
+  }
 
   if ("email" in input.data) {
     const redirectTo = new URL("/api/auth/recovery", origin).href;
