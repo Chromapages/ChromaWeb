@@ -4,6 +4,7 @@
   "main": "src/worker.js",
   // Match the workerd runtime pinned by the Wrangler lockfile.
   "compatibility_date": "2026-11-19",
+  "compatibility_flags": ["fetch_redirect_error"],
   "send_metrics": false,
   "preview_urls": false,
   "observability": {
