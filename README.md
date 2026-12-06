@@ -63,6 +63,9 @@ on a host. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and the server-only
 Set `PORTAL_ORIGIN` to the host's canonical origin, permit
 `<PORTAL_ORIGIN>/api/auth/recovery` in Supabase Auth redirect settings, and configure
 SMTP before relying on password reset emails for customers.
+Set Supabase's Site URL to the intended portal host. The recovery email template
+can include `{{ .Token }}` and link to `{{ .SiteURL }}/reset-password?mode=code`
+so recipients can enter the code from any browser.
 Set `PRIVATE_PREVIEW=1` on the preview app to require a valid Supabase sign-in
 before showing preview pages. Sign-in, recovery, and invitation entry remain accessible.
 

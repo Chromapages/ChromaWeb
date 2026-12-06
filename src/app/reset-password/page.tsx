@@ -124,9 +124,9 @@ function ResetPasswordForm() {
                   className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-ink/20 bg-white"
                   id="reset-code"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={10}
                   onChange={(event) => setCode(event.target.value)}
-                  pattern="[0-9]{6}"
+                  pattern="[0-9]{6,10}"
                   required
                   value={code}
                 />

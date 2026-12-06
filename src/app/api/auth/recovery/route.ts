@@ -7,7 +7,7 @@ import {portalAuth} from "@/lib/portal/supabase";
 
 const recoveryCookie = "chromapages_recovery";
 const recoveryInput = z.union([
-  z.object({email: z.email().max(254), code: z.string().regex(/^\d{6}$/)}).strict(),
+  z.object({email: z.email().max(254), code: z.string().regex(/^\d{6,10}$/)}).strict(),
   z.object({email: z.email().max(254)}).strict(),
   z.object({password: z.string().min(8).max(256)}),
 ]);
