@@ -2,24 +2,42 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import React, {useState} from "react";
+import {useSearchParams} from "next/navigation";
+import React, {Suspense, useState} from "react";
 
 import {PortalButton} from "@/components/portal/PortalButton";
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
+  const mode = useSearchParams().get("mode");
+  const isUpdate = mode === "update";
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/recovery", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(isUpdate ? {password} : {email: email.trim()}),
+      });
+      const result = (await response.json()) as {error?: string};
+      if (!response.ok) {
+        setError(result.error ?? "Password recovery failed.");
+        return;
+      }
+      setPassword("");
       setIsSubmitted(true);
-    }, 600);
+    } catch {
+      setError("Password recovery failed. Try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -40,14 +58,16 @@ export default function ResetPasswordPage() {
             Reset Your Password
           </h1>
           <p className="mt-1 text-xs text-ink/65">
-            Enter your email to receive password reset instructions
+            {isUpdate ? "Choose a new password" : "Enter your email to receive password reset instructions"}
           </p>
         </div>
 
         {isSubmitted ? (
           <div className="space-y-4 text-center">
             <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-xs text-green-900 leading-relaxed">
-              If an active account exists for <strong>{email}</strong>, a secure password reset link has been dispatched to your inbox.
+              {isUpdate
+                ? "Your password has been updated. Sign in again."
+                : "If an account exists, you’ll receive a reset link. Open it in the same browser that requested it."}
             </div>
             <Link
               className="inline-block text-sm font-semibold text-teal hover:underline focus-visible:outline-2 focus-visible:outline-teal"
@@ -58,7 +78,21 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
+            {mode === "expired" ? <p role="status" className="text-xs text-ink/70">That link could not be verified. Request a new link.</p> : null}
+            {isUpdate ? <div>
+              <label className="block text-xs font-semibold text-ink mb-1" htmlFor="reset-password">New Password</label>
+              <input
+                autoComplete="new-password"
+                className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-ink/20 bg-white"
+                id="reset-password"
+                minLength={8}
+                maxLength={256}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                type="password"
+                value={password}
+              />
+            </div> : <div>
               <label className="block text-xs font-semibold text-ink mb-1" htmlFor="reset-email">
                 Account Email
               </label>
@@ -72,7 +106,9 @@ export default function ResetPasswordPage() {
                 type="email"
                 value={email}
               />
-            </div>
+            </div>}
+
+            {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
 
             <PortalButton
               className="w-full"
@@ -82,7 +118,7 @@ export default function ResetPasswordPage() {
               type="submit"
               variant="primary"
             >
-              Send Reset Instructions
+              {isUpdate ? "Update Password" : "Send Reset Instructions"}
             </PortalButton>
 
             <div className="text-center pt-2">
@@ -98,4 +134,8 @@ export default function ResetPasswordPage() {
       </div>
     </main>
   );
+}
+
+export default function ResetPasswordPage() {
+  return <Suspense fallback={<p>Loading password recovery…</p>}><ResetPasswordForm /></Suspense>;
 }

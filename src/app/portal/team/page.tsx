@@ -5,30 +5,51 @@ import React, {useEffect, useState} from "react";
 import {PortalButton} from "@/components/portal/PortalButton";
 import {PortalCard} from "@/components/portal/PortalCard";
 import {PortalModal} from "@/components/portal/PortalModal";
-import type {Invitation, Membership, UserRole} from "@/lib/portal/types";
+import type {Invitation, Membership, Organization, UserRole} from "@/lib/portal/types";
+
+type PendingInvitation = Omit<Invitation, "tokenHash" | "tokenPlain">;
 
 export default function PortalTeamPage() {
   const [members, setMembers] = useState<Membership[]>([]);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [targetOrgId, setTargetOrgId] = useState("");
+  const orgQuery = targetOrgId ? `?orgId=${encodeURIComponent(targetOrgId)}` : "";
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<UserRole>("client_member");
   const [isSendingInvite, setIsSendingInvite] = useState(false);
   const [inviteError, setInviteError] = useState("");
+  const [inviteLink, setInviteLink] = useState("");
+
+  useEffect(() => {
+    let ignore = false;
+    const loadOrganizations = async () => {
+      try {
+        const response = await fetch("/api/portal/organizations?all=true");
+        const data = (await response.json()) as {organizations?: Organization[]};
+        if (!ignore && data.organizations) setOrganizations(data.organizations);
+      } catch {
+        // The current workspace still works when the studio list is unavailable.
+      }
+    };
+    void loadOrganizations();
+    return () => {ignore = true;};
+  }, []);
 
   useEffect(() => {
     let ignore = false;
     const load = async () => {
       try {
         const [orgRes, invRes] = await Promise.all([
-          fetch("/api/portal/organizations"),
-          fetch("/api/portal/invitations"),
+          fetch(`/api/portal/organizations${orgQuery}`),
+          fetch(`/api/portal/invitations${orgQuery}`),
         ]);
 
         const orgData = (await orgRes.json()) as {members?: Membership[]};
-        const invData = (await invRes.json()) as {invitations?: Invitation[]};
+        const invData = (await invRes.json()) as {invitations?: PendingInvitation[]};
 
         if (!ignore && orgData.members) setMembers(orgData.members);
         if (!ignore && invData.invitations) setInvitations(invData.invitations);
@@ -42,17 +63,17 @@ export default function PortalTeamPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [orgQuery]);
 
   const refreshTeamData = async () => {
     try {
       const [orgRes, invRes] = await Promise.all([
-        fetch("/api/portal/organizations"),
-        fetch("/api/portal/invitations"),
+        fetch(`/api/portal/organizations${orgQuery}`),
+        fetch(`/api/portal/invitations${orgQuery}`),
       ]);
 
       const orgData = (await orgRes.json()) as {members?: Membership[]};
-      const invData = (await invRes.json()) as {invitations?: Invitation[]};
+      const invData = (await invRes.json()) as {invitations?: PendingInvitation[]};
 
       if (orgData.members) setMembers(orgData.members);
       if (invData.invitations) setInvitations(invData.invitations);
@@ -72,16 +93,16 @@ export default function PortalTeamPage() {
       const res = await fetch("/api/portal/invitations", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({email: inviteEmail.trim(), role: inviteRole}),
+        body: JSON.stringify({email: inviteEmail.trim(), role: inviteRole, organizationId: targetOrgId || undefined}),
       });
 
-      const data = (await res.json()) as {success?: boolean; error?: string};
-      if (!res.ok || !data.success) {
-        setInviteError(data.error || "Failed to dispatch invitation.");
+      const data = (await res.json()) as {invitation?: {tokenPlain?: string}; error?: string};
+      if (!res.ok || !data.invitation?.tokenPlain) {
+        setInviteError(data.error || "Failed to create invitation.");
         return;
       }
 
-      setIsInviteModalOpen(false);
+      setInviteLink(new URL(`/invite/${data.invitation.tokenPlain}`, window.location.origin).href);
       setInviteEmail("");
       await refreshTeamData();
     } catch (err: unknown) {
@@ -96,11 +117,12 @@ export default function PortalTeamPage() {
     if (!confirm("Are you sure you want to revoke this invitation?")) return;
 
     try {
-      await fetch("/api/portal/invitations", {
+      const res = await fetch("/api/portal/invitations", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({action: "revoke", invitationId}),
+        body: JSON.stringify({action: "revoke", invitationId, organizationId: targetOrgId || undefined}),
       });
+      if (!res.ok) throw new Error("Failed to revoke invitation.");
       await refreshTeamData();
     } catch {
       alert("Failed to revoke invitation.");
@@ -126,6 +148,24 @@ export default function PortalTeamPage() {
           <span>Invite Member</span>
         </PortalButton>
       </div>
+      {organizations.length > 0 ? (
+        <label className="block text-xs font-semibold">
+          Workspace
+          <select
+            className="ml-2 rounded-lg border border-ink/20 bg-white p-2"
+            onChange={(event) => {
+              setIsLoading(true);
+              setMembers([]);
+              setInvitations([]);
+              setTargetOrgId(event.target.value);
+            }}
+            value={targetOrgId}
+          >
+            <option value="">Current workspace</option>
+            {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
+          </select>
+        </label>
+      ) : null}
 
       {isLoading ? (
         <div className="py-12 text-center text-xs text-ink/50">Loading team roster...</div>
@@ -171,7 +211,7 @@ export default function PortalTeamPage() {
 
           {/* Pending Invitations Card */}
           <PortalCard
-            subtitle="Single-use, expiring invitations dispatched to prospective members."
+            subtitle="Single-use invitations expire after seven days."
             title={`Pending Invitations (${invitations.length})`}
           >
             {invitations.length === 0 ? (
@@ -218,12 +258,27 @@ export default function PortalTeamPage() {
 
       {/* Invite Member Modal */}
       <PortalModal
-        description="Invited contacts will receive a secure email invitation with a one-time onboarding link."
+        description="Create a one-time link to share privately with the person you invite."
         isOpen={isInviteModalOpen}
-        onClose={() => setIsInviteModalOpen(false)}
+        onClose={() => {
+          setInviteLink("");
+          setIsInviteModalOpen(false);
+        }}
         title="Invite New Team Member"
       >
-        <form className="space-y-4" onSubmit={handleSendInvite}>
+        {inviteLink ? (
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold" htmlFor="private-invite-link">Private invitation link</label>
+            <input
+              className="w-full rounded-lg border border-ink/20 px-3 py-2 text-xs"
+              id="private-invite-link"
+              onFocus={(event) => event.currentTarget.select()}
+              readOnly
+              value={inviteLink}
+            />
+            <p className="text-xs text-ink/65">Copy this link now. It won’t be shown again.</p>
+          </div>
+        ) : <form className="space-y-4" onSubmit={handleSendInvite}>
           <div>
             <label className="block text-xs font-semibold text-ink mb-1" htmlFor="invite-email">
               Colleague Email Address <span className="text-red-600">*</span>
@@ -274,10 +329,10 @@ export default function PortalTeamPage() {
               type="submit"
               variant="primary"
             >
-              Dispatch Invitation
+              Create Invitation Link
             </PortalButton>
           </div>
-        </form>
+        </form>}
       </PortalModal>
     </div>
   );

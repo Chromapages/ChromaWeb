@@ -1,6 +1,5 @@
-import { cookies } from 'next/headers'
 import { z } from 'zod'
-import { isValidSessionToken, SESSION_COOKIE } from '@/lib/admin-session'
+import { getCurrentSession } from '@/lib/portal/auth'
 import {
   fetchIntakeWorker,
   intakeRequestSchema,
@@ -23,11 +22,11 @@ export const PATCH = async (
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) => {
-  const session = (await cookies()).get(SESSION_COOKIE)
-  if (!(await isValidSessionToken(session?.value))) {
+  const session = await getCurrentSession()
+  if (!session?.isStaff) {
     return Response.json(
       { success: false, message: 'Unauthorized.' },
-      { status: 401, headers: noStore }
+      { status: session ? 403 : 401, headers: noStore }
     )
   }
 

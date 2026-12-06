@@ -12,6 +12,7 @@
     "logs": { "enabled": true, "invocation_logs": false },
     "traces": { "enabled": true }
   },
+  "vars": { "INTAKE_BACKEND": "supabase" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -22,6 +23,7 @@
   "env": {
     "preview": {
       "name": "chromaweb-intake-preview",
+      "vars": { "INTAKE_BACKEND": "supabase" },
       "d1_databases": [
         {
           "binding": "DB",

@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
           })
           if (signal?.aborted) return
           if (response.status === 401) {
-            router.replace('/portal-admin/login')
+            router.replace('/login?redirect=/portal-admin')
             return
           }
           if (!response.ok) throw new Error()
@@ -323,13 +323,13 @@ export default function AdminDashboardPage() {
     setLoggingOut(true)
     setError(null)
     try {
-      const response = await fetch('/api/admin/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         signal: AbortSignal.timeout(15_000),
       })
       const data = await response.json()
       if (!response.ok || data?.success !== true) throw new Error()
-      router.replace('/portal-admin/login')
+      router.replace('/login?redirect=/portal-admin')
     } catch {
       busy.current = false
       setLoggingOut(false)
@@ -353,7 +353,7 @@ export default function AdminDashboardPage() {
         }
       )
       if (response.status === 401) {
-        router.replace('/portal-admin/login')
+        router.replace('/login?redirect=/portal-admin')
         return
       }
       if (!response.ok) throw new Error()

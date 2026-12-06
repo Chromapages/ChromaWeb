@@ -9,9 +9,20 @@ npm run dry-run
 npm run dry-run -- --env preview
 ```
 
-Tests apply the real migration to in-memory SQLite. Dry runs package the Worker; they do not provision, deploy or verify a live D1 binding.
+Hosted Contact storage is Supabase Postgres. Apply the `contact_intake` migration
+in `supabase/migrations/`, then configure `SUPABASE_URL`, `SUPABASE_SECRET_KEY`,
+and `INTAKE_SECRET` in the intended Worker environment. Use a server-only
+Supabase key. Hosted deployments explicitly select Supabase and fail closed if
+its credentials are missing; they never fall back to writing to D1.
 
-Hosted migrations are `migrations/0001_create_requests.sql` and
+The existing D1 bindings are retained for rollback. No historical test records
+are imported into Supabase. Apply the migration and confirm a synthetic receipt,
+replay, and staff read in preview before deploying the production Worker.
+
+The local capture harness and its tests still use in-memory or local SQLite.
+Dry runs package the Worker; they do not verify hosted credentials.
+
+Historical D1 migrations are `migrations/0001_create_requests.sql` and
 `migrations/0002_intake_idempotency.sql`, plus
 `migrations/0003_openbot_intake.sql` for the hosted preview integration. Apply
 `0002` before deploying Worker code that serves `/requests/idempotent`, and
@@ -49,7 +60,7 @@ inquiries at this setup.
   credential and retries up to ten pending alerts without returning inquiry
   contents. The OpenBot recovery routine calls it after interruptions.
 
-After applying `0003` to the approved Preview D1 database, confirm the webhook
+After applying the Supabase Contact migration, confirm the webhook
 is active before enabling the Worker setting, so new alerts are never sent to
 a paused routine. Submit synthetic requests only. Then simulate an unavailable
 receiver without exposing secrets, restore it, and check recovery delivers

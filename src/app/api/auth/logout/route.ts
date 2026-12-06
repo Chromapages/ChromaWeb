@@ -1,17 +1,11 @@
-import {cookies} from "next/headers";
 import {NextResponse} from "next/server";
 
-import {SESSION_COOKIE_NAME} from "@/lib/portal/auth";
+import {portalAuth} from "@/lib/portal/supabase";
 
-export const POST = async (): Promise<NextResponse> => {
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
-
-  return NextResponse.json({success: true});
+export const POST = async () => {
+  const auth = await portalAuth(true);
+  const result = await auth?.auth.signOut({scope: "local"});
+  return result?.error
+    ? NextResponse.json({error: "Could not sign out. Try again."}, {status: 503})
+    : NextResponse.json({success: true});
 };

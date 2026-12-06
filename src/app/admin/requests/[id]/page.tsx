@@ -26,6 +26,7 @@ import type {
   RequestMessage,
   RequestPriority,
   RequestStatus,
+  UserProfile,
 } from "@/lib/portal/types";
 import {ALLOWED_TRANSITIONS, STATUS_LABELS} from "@/lib/portal/workflow";
 
@@ -70,22 +71,16 @@ export default function StaffRequestTriagePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const staffSession: PortalSession = {
-    uid: "user-alex-staff",
-    email: "alex.morales@chromapages.com",
-    displayName: "Alex Morales",
-    role: "staff",
-    organizationId: portalRequest?.organizationId || "org-apex-legal",
-    organizationName: "Studio Admin",
-    isStaff: true,
-    isStudioAdmin: true,
-  };
+  const [staffSession, setStaffSession] = useState<PortalSession | null>(null);
+  const [staff, setStaff] = useState<Pick<UserProfile, "uid" | "displayName">[]>([]);
 
   const fetchRequestDetails = async () => {
     try {
       const res = await fetch(`/api/portal/requests/${requestId}`);
       const data = (await res.json()) as {
         request?: PortalRequest;
+        session?: PortalSession;
+        staff?: typeof staff;
         messages?: RequestMessage[];
         internalNotes?: InternalNote[];
         estimates?: Estimate[];
@@ -99,6 +94,8 @@ export default function StaffRequestTriagePage() {
       }
 
       setPortalRequest(data.request);
+      setStaffSession(data.session ?? null);
+      setStaff(data.staff ?? []);
       setMessages(data.messages || []);
       setInternalNotes(data.internalNotes || []);
       setEstimates(data.estimates || []);
@@ -123,6 +120,8 @@ export default function StaffRequestTriagePage() {
         const res = await fetch(`/api/portal/requests/${requestId}`);
         const data = (await res.json()) as {
           request?: PortalRequest;
+          session?: PortalSession;
+          staff?: typeof staff;
           messages?: RequestMessage[];
           internalNotes?: InternalNote[];
           estimates?: Estimate[];
@@ -137,6 +136,8 @@ export default function StaffRequestTriagePage() {
         }
 
         setPortalRequest(data.request);
+        setStaffSession(data.session ?? null);
+        setStaff(data.staff ?? []);
         setMessages(data.messages || []);
         setInternalNotes(data.internalNotes || []);
         setEstimates(data.estimates || []);
@@ -318,7 +319,7 @@ export default function StaffRequestTriagePage() {
     return <div className="py-16 text-center text-xs text-ink/50">Loading request triage data...</div>;
   }
 
-  if (errorMsg || !portalRequest) {
+  if (errorMsg || !portalRequest || !staffSession?.isStaff) {
     return (
       <div className="py-16 text-center space-y-3">
         <p className="text-sm font-bold text-red-600">{errorMsg || "Request not found."}</p>
@@ -521,8 +522,7 @@ export default function StaffRequestTriagePage() {
                   value={assigneeId}
                 >
                   <option value="">-- Unassigned --</option>
-                  <option value="user-alex-staff">Alex Morales (Senior Dev)</option>
-                  <option value="user-devin-admin">Devin Cross (Studio Lead)</option>
+                  {staff.map((person) => <option key={person.uid} value={person.uid}>{person.displayName}</option>)}
                 </select>
               </div>
 

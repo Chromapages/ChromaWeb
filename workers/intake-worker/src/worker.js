@@ -4,6 +4,7 @@ import {
   queueInquiry,
   readInquiry,
 } from './openbot.js'
+import {contactStore, hasSupabaseIntake, supabaseIntakeConfigured} from './supabase.js'
 
 const statuses = new Set(['new', 'active', 'in_review', 'done'])
 const requestTypes = new Set(['prospect', 'client', 'question'])
@@ -168,6 +169,27 @@ async function create(request, env, ctx, key) {
   }
   const id = crypto.randomUUID()
   const createdAt = new Date().toISOString()
+  const respond = (saved) => {
+    if (Object.entries(submission).some(([field, value]) => saved[field] !== value)) {
+      return fail('idempotency_conflict', 409)
+    }
+    if (saved.id === id) log('intake.request_created')
+    deliver(saved.id)
+    return json({
+      ok: true,
+      id: saved.id,
+      reference: saved.reference,
+      createdAt: saved.createdAt,
+      bookingToken: saved.bookingToken ?? undefined,
+    }, 201)
+  }
+  if (hasSupabaseIntake(env)) {
+    const saved = await contactStore(env, 'save', {
+      ...submission, id, createdAt, keyHash, queueOpenBot: openBot,
+    })
+    return respond(saved)
+  }
+
   // The UUID reference satisfies NOT NULL and cannot escape the transaction.
   const statements = [
     db
@@ -229,25 +251,7 @@ async function create(request, env, ctx, key) {
     const {
       results: [saved],
     } = (await db.batch(statements)).at(-1)
-    if (
-      Object.entries(submission).some(
-        ([field, value]) => saved[field] !== value
-      )
-    ) {
-      return fail('idempotency_conflict', 409)
-    }
-    if (saved.id === id) log('intake.request_created')
-    deliver(saved.id)
-    return json(
-      {
-        ok: true,
-        id: saved.id,
-        reference: saved.reference,
-        createdAt: saved.createdAt,
-        bookingToken: saved.bookingToken ?? undefined,
-      },
-      201
-    )
+    return respond(saved)
   }
   const [
     ,
@@ -260,7 +264,7 @@ async function create(request, env, ctx, key) {
   return json({ ok: true, id, reference, createdAt, bookingToken }, 201)
 }
 
-async function list(params, db, bookings) {
+async function list(params, env, bookings) {
   for (const key of params.keys()) {
     if (key !== 'status' && key !== 'limit' && key !== 'cursor')
       return fail('invalid_query', 400)
@@ -303,13 +307,19 @@ async function list(params, db, bookings) {
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
   // Keep the SQLite sequence exact without exposing a new request field.
-  const { results } = await db
-    .prepare(
-      `SELECT ${bookings ? bookingColumns : columns}, CAST(seq AS TEXT) AS pageSequence
-    FROM intake_requests ${where} ORDER BY created_at DESC, seq DESC LIMIT ?`
-    )
-    .bind(...values, limit + 1)
-    .all()
+  const results = hasSupabaseIntake(env)
+    ? await contactStore(env, 'list', {
+        status, limit: limit + 1,
+        createdAt: cursor ? values.at(-2) : null,
+        seq: cursor ? values.at(-1) : null,
+      })
+    : (await env.DB
+        .prepare(
+          `SELECT ${bookings ? bookingColumns : columns}, CAST(seq AS TEXT) AS pageSequence
+        FROM intake_requests ${where} ORDER BY created_at DESC, seq DESC LIMIT ?`
+        )
+        .bind(...values, limit + 1)
+        .all()).results
   let nextCursor = null
   if (results.length > limit) {
     results.pop()
@@ -324,7 +334,7 @@ async function list(params, db, bookings) {
   return json({ ok: true, requests: results, nextCursor })
 }
 
-async function patch(request, id, db, bookings) {
+async function patch(request, id, env, bookings) {
   const body = await readObject(request, patchFields)
   if (body instanceof Response) return body
   const { status, notes } = body
@@ -335,25 +345,30 @@ async function patch(request, id, db, bookings) {
   ) {
     return fail('invalid_request', 400)
   }
-  const updated = await db
-    .prepare(
-      `UPDATE intake_requests
-    SET status = COALESCE(?, status), notes = COALESCE(?, notes), updated_at = ?
-    WHERE id = ? RETURNING ${bookings ? bookingColumns : columns}`
-    )
-    .bind(status ?? null, notes ?? null, new Date().toISOString(), id)
-    .first()
+  const updatedAt = new Date().toISOString()
+  const updated = hasSupabaseIntake(env)
+    ? await contactStore(env, 'patch', {id, status, notes, updatedAt})
+    : await env.DB
+        .prepare(
+          `UPDATE intake_requests
+        SET status = COALESCE(?, status), notes = COALESCE(?, notes), updated_at = ?
+        WHERE id = ? RETURNING ${bookings ? bookingColumns : columns}`
+        )
+        .bind(status ?? null, notes ?? null, updatedAt, id)
+        .first()
   if (!updated) return fail('not_found', 404)
   if (bookings) bookingEligibility(updated)
   log('intake.request_updated')
   return json({ ok: true, request: updated })
 }
 
-async function remove(id, db) {
-  const deleted = await db
-    .prepare('DELETE FROM intake_requests WHERE id = ? RETURNING id')
-    .bind(id)
-    .first()
+async function remove(id, env) {
+  const deleted = hasSupabaseIntake(env)
+    ? await contactStore(env, 'remove', {id})
+    : await env.DB
+        .prepare('DELETE FROM intake_requests WHERE id = ? RETURNING id')
+        .bind(id)
+        .first()
   if (!deleted) return fail('not_found', 404)
   log('intake.request_deleted')
   return json({ ok: true, deleted: true })
@@ -367,7 +382,8 @@ export default {
       return json({ ok: true, service: 'chromaweb-intake' })
 
     const { INTAKE_SECRET: secret, DB: db } = env
-    if (typeof secret !== 'string' || !secret.trim() || !db) {
+    const storageConfigured = hasSupabaseIntake(env) ? supabaseIntakeConfigured(env) : db
+    if (typeof secret !== 'string' || !secret.trim() || !storageConfigured) {
       console.error(JSON.stringify({ event: 'intake.error' }))
       return fail('service_unavailable', 503)
     }
@@ -395,7 +411,7 @@ export default {
         if (searchParams.size) return fail('invalid_query', 400)
         if (dispatch) return json({ ok: true, ...(await deliverInquiries(env)) })
         if (!uuidPattern.test(inquiry[1])) return fail('invalid_id', 400)
-        const record = await readInquiry(db, inquiry[1].toLowerCase())
+        const record = await readInquiry(env, inquiry[1].toLowerCase())
         return record
           ? json({ ok: true, inquiry: record })
           : fail('not_found', 404)
@@ -414,19 +430,22 @@ export default {
       if (pathname === '/requests') {
         if (method === 'POST')
           return await create(request, env, ctx)
-        if (method === 'GET') return await list(searchParams, db, bookings)
+        if (method === 'GET') return await list(searchParams, env, bookings)
       }
       const item = /^\/requests\/([^/]+)$/.exec(pathname)
       if (item && (method === 'PATCH' || method === 'DELETE')) {
         if (!uuidPattern.test(item[1])) return fail('invalid_id', 400)
         const id = item[1].toLowerCase()
         return method === 'PATCH'
-          ? await patch(request, id, db, bookings)
-          : await remove(id, db)
+          ? await patch(request, id, env, bookings)
+          : await remove(id, env)
       }
       return fail('not_found', 404)
-    } catch {
-      console.error(JSON.stringify({ event: 'intake.error' }))
+    } catch (error) {
+      console.error(JSON.stringify({
+        event: 'intake.error',
+        ...(hasSupabaseIntake(env) ? {kind: error?.name ?? 'UnknownError'} : {}),
+      }))
       return fail('internal_error', 500)
     }
   },

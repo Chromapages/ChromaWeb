@@ -1,11 +1,14 @@
+import {contactStore, hasSupabaseIntake} from './supabase.js'
+
 const encoder = new TextEncoder()
 
 export function openBotPreviewEnabled(env) {
   return env.OPENBOT_TRIAGE_ENVIRONMENT === 'preview'
 }
 
-export async function readInquiry(db, id) {
-  return db
+export async function readInquiry(env, id) {
+  if (hasSupabaseIntake(env)) return contactStore(env, 'triage_read', {id})
+  return env.DB
     .prepare(
       `SELECT r.id, r.reference, r.request_type AS requestType, r.message
        FROM intake_openbot_events e JOIN intake_requests r ON r.id = e.request_id
@@ -25,25 +28,29 @@ export function queueInquiry(db, id) {
 }
 
 export async function deliverInquiries(env, id = null) {
-  const { results } = await env.DB.prepare(
+  const results = hasSupabaseIntake(env)
+    ? await contactStore(env, 'triage_pending', {id})
+    : (await env.DB.prepare(
     `SELECT r.id, r.reference, r.request_type AS requestType, r.created_at AS createdAt
      FROM intake_openbot_events e JOIN intake_requests r ON r.id = e.request_id
      WHERE e.delivered_at IS NULL AND (? IS NULL OR e.request_id = ?)
      ORDER BY r.seq LIMIT 10`
   )
     .bind(id, id)
-    .all()
+    .all()).results
 
   const outcomes = await Promise.all(
     results.map((row) => deliverInquiry(env, row))
   )
   if (id !== null) return
   const delivered = outcomes.filter(Boolean).length
-  const { pending } = await env.DB.prepare(
+  const pending = hasSupabaseIntake(env)
+    ? await contactStore(env, 'triage_count')
+    : (await env.DB.prepare(
     'SELECT COUNT(*) AS pending FROM intake_openbot_events WHERE delivered_at IS NULL'
   )
     .bind()
-    .first()
+    .first()).pending
   return { attempted: results.length, delivered, pending }
 }
 
@@ -105,12 +112,17 @@ async function deliverInquiry(env, row) {
       console.error(JSON.stringify({ event: 'intake.openbot_not_accepted', status: response.status }))
       return false
     }
-    await env.DB.prepare(
-      `UPDATE intake_openbot_events SET delivered_at = ?
-       WHERE request_id = ? AND delivered_at IS NULL`
-    )
-      .bind(new Date().toISOString(), row.id)
-      .all()
+    const deliveredAt = new Date().toISOString()
+    if (hasSupabaseIntake(env)) {
+      await contactStore(env, 'triage_delivered', {id: row.id, deliveredAt})
+    } else {
+      await env.DB.prepare(
+        `UPDATE intake_openbot_events SET delivered_at = ?
+         WHERE request_id = ? AND delivered_at IS NULL`
+      )
+        .bind(deliveredAt, row.id)
+        .all()
+    }
     return true
   } catch {
     console.error(JSON.stringify({ event: 'intake.openbot_delivery_error' }))

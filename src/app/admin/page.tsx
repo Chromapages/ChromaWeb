@@ -12,6 +12,7 @@ import {
 import type {
   Organization,
   PortalRequest,
+  UserProfile,
 } from "@/lib/portal/types";
 
 type QueueTab = "active" | "unassigned" | "waiting_client" | "in_review" | "completed" | "all";
@@ -19,6 +20,7 @@ type QueueTab = "active" | "unassigned" | "waiting_client" | "in_review" | "comp
 export default function StaffDeliveryQueuePage() {
   const [requests, setRequests] = useState<PortalRequest[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [staff, setStaff] = useState<Pick<UserProfile, "uid" | "displayName">[]>([]);
   const [activeTab, setActiveTab] = useState<QueueTab>("active");
 
   const [orgFilter, setOrgFilter] = useState<string>("all");
@@ -34,8 +36,9 @@ export default function StaffDeliveryQueuePage() {
     const loadOrgs = async () => {
       try {
         const res = await fetch("/api/portal/organizations?all=true");
-        const data = (await res.json()) as {organizations?: Organization[]};
+        const data = (await res.json()) as {organizations?: Organization[]; staff?: typeof staff};
         if (!ignore && data.organizations) setOrganizations(data.organizations);
+        if (!ignore && data.staff) setStaff(data.staff);
       } catch {
         // Fallback
       }
@@ -257,8 +260,7 @@ export default function StaffDeliveryQueuePage() {
             >
               <option value="all">All Assignees</option>
               <option value="unassigned">Unassigned</option>
-              <option value="user-alex-staff">Alex Morales</option>
-              <option value="user-devin-admin">Devin Cross</option>
+              {staff.map((person) => <option key={person.uid} value={person.uid}>{person.displayName}</option>)}
             </select>
 
             <button
