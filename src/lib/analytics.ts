@@ -9,6 +9,8 @@ export const analyticsEvents = [
   "industry_vertical_explore_click",
   "insight_view",
   "project_fit_view",
+  "project_fit_start",
+  "project_fit_complete",
   "process_sequence_section_view",
   "process_sequence_cta_click",
 ] as const;
@@ -42,6 +44,7 @@ function sanitizeParameters(parameters: AnalyticsParameters) {
 }
 
 export function trackEvent(name: AnalyticsEventName, parameters: AnalyticsParameters = {}) {
-  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  if (typeof window === "undefined" || typeof window.gtag !== "function") return false;
   window.gtag("event", name, sanitizeParameters(parameters));
+  return true;
 }

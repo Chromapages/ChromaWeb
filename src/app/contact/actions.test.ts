@@ -57,7 +57,7 @@ describe("Project Fit submissions", () => {
 
   it("forwards validated details under the original attempt key and shows the stored reference", async () => {
     const result = await submitProjectFit({success: false}, projectFit());
-    expect(result).toMatchObject({success: true, reference: "REQ-9001"});
+    expect(result).toMatchObject({success: true, reference: "REQ-9001", requestType: "prospect"});
     const [url, init] = fetchDatabase.mock.calls[0];
     expect(url).toBe("https://abcdefghijklmnopqrst.supabase.co/rest/v1/rpc/chroma_contact_hostinger");
     expect(JSON.parse(init.body).input).toMatchObject({
@@ -81,8 +81,8 @@ describe("Project Fit submissions", () => {
     const fields = shortMessage(requestType);
     fields.set("company", "Ignored prospect field");
     const send = () => submitProjectFit({success: false}, fields);
-    expect(await send()).toMatchObject({success: true, reference: "REQ-9001"});
-    expect(await send()).toMatchObject({success: true, reference: "REQ-9001"});
+    expect(await send()).toMatchObject({success: true, reference: "REQ-9001", requestType});
+    expect(await send()).toMatchObject({success: true, reference: "REQ-9001", requestType});
     for (const [, {body}] of fetchDatabase.mock.calls) {
       expect(JSON.parse(body).input).toEqual({
         keyHash, company: "", projectType: "", budgetRange: "",

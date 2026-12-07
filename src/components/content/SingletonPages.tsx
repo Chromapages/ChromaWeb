@@ -212,11 +212,12 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data, intakeAvailable, attemptKey, serviceHint}: {
+export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient}: {
   data: Partial<ContactPageData>;
   intakeAvailable: boolean;
   attemptKey: string;
   serviceHint?: ProjectFitService;
+  existingClient: boolean;
 }) {
   const formNotice = data.formNotice?.trim();
   const formAvailable = intakeAvailable && !formNotice;
@@ -240,8 +241,13 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint}: {
             </p>
           </div>
 
-          <div>
-            {formAvailable ? <ProjectFitForm key={serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} /> : (
+          <div id="contact-form" className="scroll-mt-24">
+            {existingClient ? (
+              <p className="mb-4 text-sm leading-6 text-ink/75">
+                The client portal is closed. Contact the studio for help with an existing project.
+              </p>
+            ) : null}
+            {formAvailable ? <ProjectFitForm key={existingClient ? "client" : serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} existingClient={existingClient} /> : (
               <p role="status" className="rounded-xl border border-ink/15 bg-paper p-6 text-sm leading-6 text-ink/80">
                 {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
               </p>

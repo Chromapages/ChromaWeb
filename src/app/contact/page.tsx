@@ -13,11 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactRoute({searchParams}: {
-  searchParams: Promise<{service?: string | string[]}>;
+  searchParams: Promise<{service?: string | string[]; reason?: string | string[]}>;
 }) {
   await connection();
-  const [contactPage, {service}] = await Promise.all([getContactPage(), searchParams]);
-  const serviceHint = projectFitServices.find((name) => name !== "unsure" && name === service);
+  const [contactPage, {service, reason}] = await Promise.all([getContactPage(), searchParams]);
+  const existingClient = reason === "client";
+  const serviceHint = existingClient ? undefined : projectFitServices.find((name) => name !== "unsure" && name === service);
   const intakeAvailable = contactPage.data && !contactPage.data.formNotice?.trim() ? await isIntakeReady() : false;
-  return <ContactPage data={contactPage.data ?? {}} intakeAvailable={intakeAvailable} attemptKey={randomUUID()} serviceHint={serviceHint} />;
+  return <ContactPage data={contactPage.data ?? {}} intakeAvailable={intakeAvailable} attemptKey={randomUUID()} serviceHint={serviceHint} existingClient={existingClient} />;
 }

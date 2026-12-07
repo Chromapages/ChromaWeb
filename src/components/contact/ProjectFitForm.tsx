@@ -1,41 +1,53 @@
 "use client";
 
-import Link from "next/link";
 import {useActionState, useEffect, useRef, useState} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
+import {trackEvent} from "@/lib/analytics";
 import {intakeRequestTypes, type IntakeRequestType, type ProjectFitService} from "@/types/intake";
 
 const initialState: ProjectFitState = {
   success: false,
 };
 
-export function ProjectFitForm({attemptKey, serviceHint}: {
+const fieldClass = "rounded-lg border border-ink/55 bg-canvas px-4 py-3 text-ink focus-visible:outline-2 focus-visible:outline-teal";
+
+export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
   attemptKey: string;
   serviceHint?: ProjectFitService;
+  existingClient: boolean;
 }) {
-  const [reason, setReason] = useState<IntakeRequestType | "">(serviceHint ? "prospect" : "");
+  const [reason, setReason] = useState<IntakeRequestType | "">(existingClient ? "client" : serviceHint ? "prospect" : "");
   const [state, formAction, isPending] = useActionState(submitProjectFit, initialState);
   const form = useRef<HTMLFormElement>(null);
   const draft = useRef<FormData | null>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
+  const trackedStart = useRef(false);
+  const trackedCompletion = useRef(false);
   const isProspect = reason === "prospect";
   const isShortMessage = reason === "client" || reason === "question";
 
   useEffect(() => {
-    if (state.success) receiptHeading.current?.focus();
-  }, [state.success]);
+    if (!state.success) return;
+    receiptHeading.current?.focus();
+    if (state.requestType === "prospect" && !trackedCompletion.current) {
+      trackedCompletion.current = true;
+      trackEvent("project_fit_complete");
+    }
+  }, [state.success, state.requestType]);
 
   useEffect(() => {
     if (isPending || !state.message || !draft.current || !form.current) return;
+    const submittedForm = form.current;
     for (const [name, value] of draft.current) {
-      const field = form.current.elements.namedItem(name);
+      const field = submittedForm.elements.namedItem(name);
       if (typeof value === "string" && (field instanceof HTMLInputElement ||
         field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) {
         field.value = value;
       }
     }
-  }, [isPending, state.message]);
+    submittedForm.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')?.focus();
+  }, [isPending, state]);
 
   const fieldState = (name: string) => ({
     "aria-invalid": Boolean(state.errors?.[name]),
@@ -63,7 +75,14 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
   }
 
   return (
-    <form ref={form} action={formAction} onSubmit={(event) => {
+    <form ref={form} action={formAction} onChange={(event) => {
+      if (trackedStart.current) return;
+      const field = event.target;
+      const startingProject = field instanceof HTMLSelectElement && field.name === "requestType"
+        ? field.value === "prospect"
+        : isProspect;
+      if (startingProject) trackedStart.current = trackEvent("project_fit_start");
+    }} onSubmit={(event) => {
       draft.current = new FormData(event.currentTarget);
     }} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0">
       <input type="hidden" name="attemptKey" value={attemptKey} />
@@ -85,7 +104,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               value={reason}
               onChange={(event) => setReason(intakeRequestTypes.find((type) => type === event.target.value) ?? "")}
               {...fieldState("requestType")}
-              className="rounded-lg border border-ink/30 bg-canvas px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-teal"
+              className={`${fieldClass} text-base`}
             >
               <option value="">Choose a reason</option>
               <option value="prospect">New project</option>
@@ -105,7 +124,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 maxLength={120}
                 autoComplete="name"
                 {...fieldState("name")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               />
               {fieldError("name")}
             </label>
@@ -116,10 +135,11 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 required
                 name="email"
                 type="email"
+                spellCheck={false}
                 maxLength={254}
                 autoComplete="email"
                 {...fieldState("email")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               />
               {fieldError("email")}
             </label>
@@ -135,17 +155,11 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               maxLength={10000}
               rows={6}
               {...fieldState("message")}
-              className="rounded-lg border border-ink/30 bg-canvas px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-teal"
+              className={`${fieldClass} text-base`}
             />
             {fieldError("message")}
           </label>
         </fieldset>
-        {reason === "client" ? (
-          <p className="text-sm leading-6 text-ink/75">
-            For private project details or files, use your{" "}
-            <Link className="font-semibold text-indigo underline underline-offset-4" href="/portal">client portal</Link>.
-          </p>
-        ) : null}
 
         <fieldset disabled={!isProspect} hidden={!isProspect} className="min-w-0 space-y-7">
           <legend className="mb-3 font-display text-lg font-semibold text-ink">Project Fit</legend>
@@ -161,7 +175,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 autoComplete="organization"
                 {...fieldState("company")}
                 placeholder="Apex Advisory Group"
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               />
               {fieldError("company")}
             </label>
@@ -174,7 +188,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 maxLength={500}
                 {...fieldState("website")}
                 placeholder="https://company.com"
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               />
               {fieldError("website")}
             </label>
@@ -187,7 +201,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               name="industry"
               defaultValue="other"
               {...fieldState("industry")}
-              className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+              className={`${fieldClass} text-sm`}
             >
               <option value="accounting-advisory">Tax, Accounting & Advisory</option>
               <option value="restaurant-qsr">Restaurant & QSR Growth Brands</option>
@@ -220,7 +234,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               {...fieldState("trigger")}
               rows={3}
               placeholder="We recently expanded into advisory services and raised our fees, but our website still looks like a basic tax filing office."
-              className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+              className={`${fieldClass} text-sm`}
             />
             {fieldError("trigger")}
           </label>
@@ -234,7 +248,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               {...fieldState("desiredAction")}
               rows={2}
               placeholder="Book a high-value consultation, understand our partner depth, and trust our pricing before the first call."
-              className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+              className={`${fieldClass} text-sm`}
             />
             {fieldError("desiredAction")}
           </label>
@@ -254,7 +268,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 name="serviceInterest"
                 defaultValue={serviceHint ?? "unsure"}
                 {...fieldState("serviceInterest")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               >
                 <option value="signature-website">Signature Website</option>
                 <option value="landing-page-sprint">Landing Page Sprint</option>
@@ -274,7 +288,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 name="investmentRange"
                 defaultValue="flexible"
                 {...fieldState("investmentRange")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               >
                 <option value="flexible">Still planning</option>
                 <option value="budget-set">Budget set</option>
@@ -291,7 +305,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 name="timeline"
                 defaultValue="1-3-months"
                 {...fieldState("timeline")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               >
                 <option value="immediate">Immediate (Ready to begin within 2–4 weeks)</option>
                 <option value="1-3-months">1–3 Months</option>
@@ -308,7 +322,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
                 name="isDecisionMaker"
                 defaultValue="evaluating"
                 {...fieldState("isDecisionMaker")}
-                className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                className={`${fieldClass} text-sm`}
               >
                 <option value="yes">Founder / Owner / Managing Principal</option>
                 <option value="partner">Executive Partner / Leadership Committee</option>
@@ -327,7 +341,7 @@ export function ProjectFitForm({attemptKey, serviceHint}: {
               {...fieldState("notes")}
               rows={2}
               placeholder="Any specific integrations, team requirements, or reference websites..."
-              className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+              className={`${fieldClass} text-sm`}
             />
             {fieldError("notes")}
           </label>

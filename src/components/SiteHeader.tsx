@@ -70,16 +70,17 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
             <span className="hidden sm:inline">Plan Your Digital Upgrade →</span>
             <span className="sm:hidden">Project Fit →</span>
           </Link>
-          <Link
-            aria-label="Open Client Portal"
-            className="hidden h-10 items-center justify-center rounded-lg border border-ink/25 px-4 text-sm font-semibold text-ink transition-colors hover:border-teal hover:bg-ink/5 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:inline-flex"
-            href="/login?redirect=/portal"
-          >
-            Client Portal
-          </Link>
         </div>
 
-        <button aria-controls="compact-navigation" aria-expanded={isMenuOpen} aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"} className="col-start-3 inline-grid size-8 place-items-center rounded-sm border border-ink/25 text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:hidden" onClick={() => setIsMenuOpen((isOpen) => !isOpen)} ref={menuButtonRef} type="button">
+        <button
+          aria-controls={isMenuOpen ? "compact-navigation" : undefined}
+          aria-expanded={isMenuOpen}
+          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          className="col-start-3 inline-grid size-8 place-items-center rounded-sm border border-ink/25 text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:hidden"
+          onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+          ref={menuButtonRef}
+          type="button"
+        >
           <span aria-hidden="true" className="grid gap-1.5">
             <span className="block h-px w-4 bg-current" />
             <span className="block h-px w-4 bg-current" />
@@ -97,11 +98,6 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link className="block rounded-sm px-3 py-3 text-base font-semibold text-teal hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href="/login?redirect=/portal" onClick={closeMenu}>
-                  Client Portal →
-                </Link>
-              </li>
             </ul>
           </div>
         ) : null}

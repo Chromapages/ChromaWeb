@@ -3,7 +3,7 @@
 import {z} from "zod";
 import {saveIntake} from "@/lib/intake-store";
 import {getContactPage} from "@/sanity/lib/contentPages";
-import {projectFitServices} from "@/types/intake";
+import {projectFitServices, type IntakeRequestType} from "@/types/intake";
 
 const contactFields = {
   attemptKey: z.uuidv4().regex(/^[a-f0-9-]+$/),
@@ -47,6 +47,7 @@ export type ProjectFitState = {
   success: boolean;
   message?: string;
   reference?: string;
+  requestType?: IntakeRequestType;
   errors?: Record<string, string[]>;
 };
 
@@ -98,7 +99,7 @@ export async function submitProjectFit(
   try {
     const saved = await saveIntake(inquiry.attemptKey, submission);
     if (saved.result === "saved") {
-      return {success: true, reference: saved.reference, message: "We received your message. Keep this reference for follow-up."};
+      return {success: true, reference: saved.reference, requestType: inquiry.requestType, message: "We received your message. Keep this reference for follow-up."};
     }
     if (saved.result === "limited") {
       return {success: false, message: "The form is receiving too many messages. Try again in a few minutes or email the studio."};

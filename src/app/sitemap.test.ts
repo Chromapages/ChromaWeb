@@ -1,13 +1,32 @@
-import {describe, expect, it} from "vitest";
-
+import {describe, expect, it, vi} from "vitest";
+import {absoluteUrl} from "@/lib/seo";
+import {getSitemapContent} from "@/sanity/lib/siteSeo";
 import sitemap from "./sitemap";
 
-describe("sitemap", () => {
-  it("keeps the Solutions hub while leaving the Industries overview redirected", async () => {
-    const entries = await sitemap();
-    const urls = entries.map((entry) => entry.url.toString());
+vi.mock("@/sanity/lib/siteSeo", () => ({getSitemapContent: vi.fn()}));
 
-    expect(urls).toContain("https://chromapages.com/services");
-    expect(urls).not.toContain("https://chromapages.com/industries");
+describe("sitemap publishing eligibility", () => {
+  it("omits empty Work and Insights indexes and keeps core public pages", async () => {
+    vi.mocked(getSitemapContent).mockResolvedValue({
+      status: "connected",
+      data: {caseStudies: [], insights: [{slug: "placeholder"}, {slug: null}]},
+    });
+    const urls = (await sitemap()).map(({url}) => url);
+    expect(urls).toContain(absoluteUrl("/contact"));
+    expect(urls).toContain(absoluteUrl("/services"));
+    expect(urls).not.toContain(absoluteUrl("/industries"));
+    expect(urls).not.toContain(absoluteUrl("/work"));
+    expect(urls).not.toContain(absoluteUrl("/insights"));
+  });
+
+  it("includes an index along with its public detail URLs", async () => {
+    vi.mocked(getSitemapContent).mockResolvedValue({
+      status: "connected",
+      data: {caseStudies: [{slug: "published-project"}], insights: [{slug: "published-article"}]},
+    });
+    const urls = (await sitemap()).map(({url}) => url);
+    expect(urls).toEqual(expect.arrayContaining(
+      ["/work", "/work/published-project", "/insights", "/insights/published-article"].map(absoluteUrl),
+    ));
   });
 });
