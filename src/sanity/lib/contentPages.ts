@@ -26,7 +26,7 @@ export function getAboutPage() {
 }
 
 export function getContactPage() {
-  return fetchSanity<ContactPageData>(contactPageQuery);
+  return fetchSanity<ContactPageData>(contactPageQuery, {}, 0);
 }
 
 export function getIndustryPage(slug: string) {

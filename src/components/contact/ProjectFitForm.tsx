@@ -1,53 +1,74 @@
 "use client";
 
-import {useActionState} from "react";
+import Link from "next/link";
+import {useActionState, useEffect, useRef, useState} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
+import {intakeRequestTypes, type IntakeRequestType, type ProjectFitService} from "@/types/intake";
 
 const initialState: ProjectFitState = {
   success: false,
 };
 
-export function ProjectFitForm({available = true, notice}: {available?: boolean; notice?: string | null}) {
+export function ProjectFitForm({attemptKey, serviceHint}: {
+  attemptKey: string;
+  serviceHint?: ProjectFitService;
+}) {
+  const [reason, setReason] = useState<IntakeRequestType | "">(serviceHint ? "prospect" : "");
   const [state, formAction, isPending] = useActionState(submitProjectFit, initialState);
+  const form = useRef<HTMLFormElement>(null);
+  const draft = useRef<FormData | null>(null);
+  const receiptHeading = useRef<HTMLHeadingElement>(null);
+  const isProspect = reason === "prospect";
+  const isShortMessage = reason === "client" || reason === "question";
+
+  useEffect(() => {
+    if (state.success) receiptHeading.current?.focus();
+  }, [state.success]);
+
+  useEffect(() => {
+    if (isPending || !state.message || !draft.current || !form.current) return;
+    for (const [name, value] of draft.current) {
+      const field = form.current.elements.namedItem(name);
+      if (typeof value === "string" && (field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) {
+        field.value = value;
+      }
+    }
+  }, [isPending, state.message]);
+
+  const fieldState = (name: string) => ({
+    "aria-invalid": Boolean(state.errors?.[name]),
+    "aria-describedby": state.errors?.[name] ? `${name}-error` : undefined,
+  });
+  const fieldError = (name: string) => state.errors?.[name] ? (
+    <span id={`${name}-error`} className="text-sm font-normal normal-case text-red-700">{state.errors[name][0]}</span>
+  ) : null;
 
   if (state.success) {
     return (
       <div className="relative overflow-hidden rounded-xl border border-teal/40 bg-paper p-8 text-ink shadow-[0_12px_32px_rgba(35,105,140,0.08)] sm:p-12">
         <ChromaEdge />
         <div className="max-w-xl">
-          <span className="inline-flex items-center rounded-full bg-teal/10 px-3 py-1 text-xs font-semibold tracking-wide text-teal uppercase">
-            Inquiry Verified
-          </span>
-          <h2 className="mt-4 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-ink">
-            Project Fit Submitted.
+          <h2 ref={receiptHeading} tabIndex={-1} className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-ink">
+            Message received
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink/80">
             {state.message}
           </p>
-          <div className="mt-8 rounded-lg bg-ink/[0.03] p-5 text-sm text-ink/70">
-            <h3 className="font-semibold text-ink">What happens next:</h3>
-            <ul className="mt-2 space-y-1.5 list-disc pl-4 text-xs">
-              <li>Review current digital footprint against stated goals</li>
-              <li>Evaluate scope fit & initial commercial parameters</li>
-              <li>Partner direct response within 24 business hours</li>
-            </ul>
-          </div>
+          {state.reference ? <p className="mt-3 font-semibold">Reference: {state.reference}</p> : null}
         </div>
       </div>
     );
   }
 
   return (
-    <form action={formAction} aria-describedby={available ? undefined : "project-fit-unavailable-notice"} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 shadow-[0_1px_3px_rgba(15,17,21,0.04)]">
+    <form ref={form} action={formAction} onSubmit={(event) => {
+      draft.current = new FormData(event.currentTarget);
+    }} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0">
+      <input type="hidden" name="attemptKey" value={attemptKey} />
       {/* Anti-spam Honeypot Field */}
       <input type="text" name="hpField" className="hidden" tabIndex={-1} autoComplete="off" />
-
-      {!available ? (
-        <div id="project-fit-unavailable-notice" role="status" className="mb-8 rounded-lg border border-teal/20 bg-teal/5 p-4 text-sm leading-6 text-ink/75">
-          {notice ?? "Project-fit submissions are temporarily unavailable. Please check back soon."}
-        </div>
-      ) : null}
 
       {state.message && !state.success ? (
         <div role="alert" className="mb-8 rounded-lg border border-red-500/20 bg-red-50 p-4 text-sm font-medium text-red-800">
@@ -55,56 +76,94 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
         </div>
       ) : null}
 
-      <fieldset disabled={!available} className="space-y-8 disabled:opacity-60">
-        {/* Section 1: Business Context */}
-        <fieldset className="grid gap-6 border-b border-ink/10 pb-8">
-          <legend className="font-display text-lg font-semibold text-ink">
-            01 / Business Context
-          </legend>
+      <fieldset disabled={isPending} className="min-w-0 space-y-7">
+          <label className="grid gap-2 text-sm font-semibold text-ink">
+            Why are you getting in touch?
+            <select
+              required
+              name="requestType"
+              value={reason}
+              onChange={(event) => setReason(intakeRequestTypes.find((type) => type === event.target.value) ?? "")}
+              {...fieldState("requestType")}
+              className="rounded-lg border border-ink/30 bg-canvas px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-teal"
+            >
+              <option value="">Choose a reason</option>
+              <option value="prospect">New project</option>
+              <option value="client">Existing client</option>
+              <option value="question">General question</option>
+            </select>
+            {fieldError("requestType")}
+          </label>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Your Full Name *
+              Full name
               <input
                 required
                 name="name"
                 type="text"
-                placeholder="Jane Doe"
+                maxLength={120}
+                autoComplete="name"
+                {...fieldState("name")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
-              {state.errors?.name ? (
-                <span className="text-xs font-normal text-red-600">{state.errors.name[0]}</span>
-              ) : null}
+              {fieldError("name")}
             </label>
 
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Work Email *
+              Reply email
               <input
                 required
                 name="email"
                 type="email"
-                placeholder="jane@company.com"
+                maxLength={254}
+                autoComplete="email"
+                {...fieldState("email")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
-              {state.errors?.email ? (
-                <span className="text-xs font-normal text-red-600">{state.errors.email[0]}</span>
-              ) : null}
+              {fieldError("email")}
             </label>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+        <fieldset disabled={!isShortMessage} hidden={!isShortMessage}>
+          <label className="grid gap-2 text-sm font-semibold text-ink">
+            Message
+            <textarea
+              required
+              name="message"
+              minLength={10}
+              maxLength={10000}
+              rows={6}
+              {...fieldState("message")}
+              className="rounded-lg border border-ink/30 bg-canvas px-4 py-3 text-base focus-visible:outline-2 focus-visible:outline-teal"
+            />
+            {fieldError("message")}
+          </label>
+        </fieldset>
+        {reason === "client" ? (
+          <p className="text-sm leading-6 text-ink/75">
+            For private project details or files, use your{" "}
+            <Link className="font-semibold text-indigo underline underline-offset-4" href="/portal">client portal</Link>.
+          </p>
+        ) : null}
+
+        <fieldset disabled={!isProspect} hidden={!isProspect} className="min-w-0 space-y-7">
+          <legend className="mb-3 font-display text-lg font-semibold text-ink">Project Fit</legend>
+        <div className="grid grid-cols-1 gap-6 border-b border-ink/10 pb-8">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
               Company / Firm Name *
               <input
                 required
                 name="company"
                 type="text"
+                maxLength={120}
+                autoComplete="organization"
+                {...fieldState("company")}
                 placeholder="Apex Advisory Group"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
-              {state.errors?.company ? (
-                <span className="text-xs font-normal text-red-600">{state.errors.company[0]}</span>
-              ) : null}
+              {fieldError("company")}
             </label>
 
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
@@ -112,9 +171,12 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
               <input
                 name="website"
                 type="text"
+                maxLength={500}
+                {...fieldState("website")}
                 placeholder="https://company.com"
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               />
+              {fieldError("website")}
             </label>
           </div>
 
@@ -123,7 +185,8 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             <select
               required
               name="industry"
-              defaultValue="accounting-advisory"
+              defaultValue="other"
+              {...fieldState("industry")}
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
             >
               <option value="accounting-advisory">Tax, Accounting & Advisory</option>
@@ -135,11 +198,12 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
               <option value="nonprofit-church">Churches & Non-Profits (ServeStrategy)</option>
               <option value="other">Other Service Business</option>
             </select>
+            {fieldError("industry")}
           </label>
-        </fieldset>
+        </div>
 
         {/* Section 2: Trigger & Tension */}
-        <fieldset className="grid gap-6 border-b border-ink/10 pb-8">
+        <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
           <legend className="font-display text-lg font-semibold text-ink">
             02 / Trigger & Digital Mismatch
           </legend>
@@ -152,13 +216,13 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             <textarea
               required
               name="trigger"
+              maxLength={1500}
+              {...fieldState("trigger")}
               rows={3}
               placeholder="We recently expanded into advisory services and raised our fees, but our website still looks like a basic tax filing office."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
             />
-            {state.errors?.trigger ? (
-              <span className="text-xs font-normal text-red-600">{state.errors.trigger[0]}</span>
-            ) : null}
+            {fieldError("trigger")}
           </label>
 
           <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
@@ -166,64 +230,67 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             <textarea
               required
               name="desiredAction"
+              maxLength={1500}
+              {...fieldState("desiredAction")}
               rows={2}
               placeholder="Book a high-value consultation, understand our partner depth, and trust our pricing before the first call."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
             />
-            {state.errors?.desiredAction ? (
-              <span className="text-xs font-normal text-red-600">{state.errors.desiredAction[0]}</span>
-            ) : null}
+            {fieldError("desiredAction")}
           </label>
         </fieldset>
 
         {/* Section 3: Engagement Scope & Parameters */}
-        <fieldset className="grid gap-6 border-b border-ink/10 pb-8">
+        <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
           <legend className="font-display text-lg font-semibold text-ink">
             03 / Engagement Parameters
           </legend>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
               Likely Service Interest *
               <select
                 required
                 name="serviceInterest"
-                defaultValue="signature-website"
+                defaultValue={serviceHint ?? "unsure"}
+                {...fieldState("serviceInterest")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               >
-                <option value="signature-website">Signature Website ($18k–$35k)</option>
-                <option value="landing-page-sprint">Landing Page Sprint ($6.5k–$12k)</option>
-                <option value="digital-product-build">Digital Product Build ($40k–$100k+)</option>
-                <option value="growth-partnership">Growth Partnership ($2.5k–$7.5k/mo)</option>
-                <option value="digital-elevation-audit">Digital Elevation Audit ($2.5k–$5k)</option>
-                <option value="unsure">Unsure / Need Advisory Guidance</option>
+                <option value="signature-website">Signature Website</option>
+                <option value="landing-page-sprint">Landing Page Sprint</option>
+                <option value="digital-product-build">Digital Product Build</option>
+                <option value="growth-partnership">Growth Partnership</option>
+                <option value="digital-elevation-audit">Digital Elevation Audit</option>
+                <option value="website-care-plan">Website Care Plan</option>
+                <option value="unsure">Not sure yet</option>
               </select>
+              {fieldError("serviceInterest")}
             </label>
 
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Working Investment Range *
+              Budget readiness
               <select
                 required
                 name="investmentRange"
-                defaultValue="18k-35k"
+                defaultValue="flexible"
+                {...fieldState("investmentRange")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               >
-                <option value="18k-35k">$18,000 – $35,000 (Signature Website)</option>
-                <option value="6.5k-12k">$6,500 – $12,000 (Landing Page Sprint)</option>
-                <option value="35k-75k">$35,000 – $75,000 (Multi-stage / Product)</option>
-                <option value="2.5k-5k">$2,500 – $5,000 (Digital Elevation Audit)</option>
-                <option value="flexible">Flexible / Scoped to Requirements</option>
+                <option value="flexible">Still planning</option>
+                <option value="budget-set">Budget set</option>
               </select>
+              {fieldError("investmentRange")}
             </label>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
               Target Timeline *
               <select
                 required
                 name="timeline"
                 defaultValue="1-3-months"
+                {...fieldState("timeline")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               >
                 <option value="immediate">Immediate (Ready to begin within 2–4 weeks)</option>
@@ -231,6 +298,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
                 <option value="3-6-months">3–6 Months</option>
                 <option value="exploratory">Exploratory / Planning Ahead</option>
               </select>
+              {fieldError("timeline")}
             </label>
 
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
@@ -238,7 +306,8 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
               <select
                 required
                 name="isDecisionMaker"
-                defaultValue="yes"
+                defaultValue="evaluating"
+                {...fieldState("isDecisionMaker")}
                 className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
               >
                 <option value="yes">Founder / Owner / Managing Principal</option>
@@ -246,6 +315,7 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
                 <option value="marketing-lead">Marketing or Operations Director</option>
                 <option value="evaluating">Evaluating on behalf of leadership</option>
               </select>
+              {fieldError("isDecisionMaker")}
             </label>
           </div>
 
@@ -253,24 +323,28 @@ export function ProjectFitForm({available = true, notice}: {available?: boolean;
             Additional Context or Specific Notes
             <textarea
               name="notes"
+              maxLength={3000}
+              {...fieldState("notes")}
               rows={2}
               placeholder="Any specific integrations, team requirements, or reference websites..."
               className="rounded-lg border border-ink/20 bg-canvas px-4 py-3 text-sm text-ink focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
             />
+            {fieldError("notes")}
           </label>
+        </fieldset>
         </fieldset>
 
         {/* Submit Button */}
         <div className="flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-center">
           <p className="text-xs text-ink/60">
-            No spam. Direct review by senior partners.
+            Leave out passwords, payment details, and confidential information.
           </p>
           <button
             type="submit"
-            disabled={!available || isPending}
+            disabled={isPending}
             className="inline-flex w-full items-center justify-center rounded-lg bg-teal px-8 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo disabled:opacity-50 sm:w-auto focus-visible:outline-2 focus-visible:outline-teal"
           >
-            {!available ? "Inquiry form unavailable" : isPending ? "Submitting review..." : "Submit Project Fit Review →"}
+            {isPending ? "Sending…" : "Send message"}
           </button>
         </div>
       </fieldset>

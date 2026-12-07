@@ -8,6 +8,7 @@ import type {DifferentiatorItemSource} from "./differentiators";
 import {parseProcessContext} from "./processContext";
 import {ProjectFitForm} from "@/components/contact/ProjectFitForm";
 import type {SeoData} from "@/lib/seo";
+import type {ProjectFitService} from "@/types/intake";
 
 export type ProcessWorkingTogetherRole = {
   label?: string | null;
@@ -211,71 +212,46 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data}: {data: ContactPageData}) {
-  const formNotice = data.formNotice;
-  const formAvailable = !data.formNotice;
+export function ContactPage({data, intakeAvailable, attemptKey, serviceHint}: {
+  data: Partial<ContactPageData>;
+  intakeAvailable: boolean;
+  attemptKey: string;
+  serviceHint?: ProjectFitService;
+}) {
+  const formNotice = data.formNotice?.trim();
+  const formAvailable = intakeAvailable && !formNotice;
+  const email = data.cta?.href?.match(/^mailto:([^?]+)/)?.[1] ?? "chromapages@gmail.com";
 
   return (
     <main id="main-content" tabIndex={-1}>
       <PageHero
         analyticsLocation="contact_hero"
-        asideCard={{
-          eyebrow: "Project conversation",
-          title: "A focused first step",
-          items: [{label: "Format", value: "Project-fit conversation"}],
-        }}
         body={data.introduction}
-        eyebrow="Project Fit Review"
-        title={data.title ?? "Start a project conversation"}
+        title={data.title ?? "Contact ChromaPages"}
       />
       <section className="bg-canvas py-12 lg:py-20">
-        <div className="mx-auto grid w-full max-w-main gap-12 px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:px-10">
+        <div className="mx-auto grid w-full max-w-main grid-cols-1 gap-12 px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:px-10">
           <div>
-            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
-              The first conversation
-            </span>
-            <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              A focused conversation about the work ahead.
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              How can we help?
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-ink/75">
-              Share the current challenge, the direction you are considering, and the outcomes that matter most.
+              Tell us about a new project, ask for help as an existing client, or send the studio a general question.
             </p>
-
-            <div className="mt-8 space-y-6 border-t border-ink/10 pt-6 text-xs text-ink/70">
-              <div className="border-l-2 border-indigo pl-4">
-                <p className="font-semibold text-ink">01 / Your context</p>
-                <p className="mt-1">Tell us what is changing in the business and where the digital experience is falling behind.</p>
-              </div>
-              <div className="border-l-2 border-teal pl-4">
-                <p className="font-semibold text-ink">02 / Project fit</p>
-                <p className="mt-1">We will clarify the scope, timing, and the most useful next step.</p>
-              </div>
-              <div className="border-l-2 border-indigo pl-4">
-                <p className="font-semibold text-ink">03 / Next move</p>
-                <p className="mt-1">You will leave with a clear sense of whether an engagement makes sense.</p>
-              </div>
-            </div>
           </div>
 
           <div>
-            {formAvailable ? <ProjectFitForm /> : (
-              <div className="rounded-xl border border-ink/15 bg-paper p-6 sm:p-10">
-                <p className="text-sm leading-6 text-ink/75">{formNotice}</p>
-                {data.cta ? <div className="mt-4">
-                  <PageActionLink action={data.cta} analyticsLocation="contact_alternative" />
-                </div> : null}
-              </div>
+            {formAvailable ? <ProjectFitForm key={serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} /> : (
+              <p role="status" className="rounded-xl border border-ink/15 bg-paper p-6 text-sm leading-6 text-ink/80">
+                {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
+              </p>
             )}
+            <div className="mt-4">
+              <PageActionLink action={{label: email, href: `mailto:${email}`}} analyticsLocation="contact_alternative" />
+            </div>
           </div>
         </div>
       </section>
-      {formAvailable && data.cta ? (
-        <section className="bg-ink text-canvas">
-          <div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20">
-            <PageActionLink action={data.cta} analyticsLocation="contact_alternative" inverse />
-          </div>
-        </section>
-      ) : null}
     </main>
   );
 }

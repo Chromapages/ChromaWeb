@@ -174,6 +174,8 @@ export function AnalyticsConsent() {
     pathname.startsWith("/studio/") ||
     pathname === "/portal" ||
     pathname.startsWith("/portal/") ||
+    pathname === "/portal-admin" ||
+    pathname.startsWith("/portal-admin/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/login" ||

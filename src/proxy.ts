@@ -1,10 +1,30 @@
 import {NextResponse} from "next/server";
 import type {NextRequest} from "next/server";
 
+import {createIntakeStaffAuth} from "./lib/intake-staff";
 import {SESSION_COOKIE_NAME, decodeSessionToken} from "./lib/portal/auth";
 
-export const proxy = (request: NextRequest): NextResponse => {
+export const proxy = async (request: NextRequest): Promise<NextResponse> => {
   const {pathname} = request.nextUrl;
+
+  if (pathname === "/portal-admin" || pathname.startsWith("/portal-admin/")) {
+    let response = NextResponse.next({request});
+    if (pathname === "/portal-admin") {
+      const auth = createIntakeStaffAuth({
+        getAll: () => request.cookies.getAll(),
+        setAll: (entries) => {
+          for (const {name, value} of entries) request.cookies.set(name, value);
+          response = NextResponse.next({request});
+          for (const {name, value, options} of entries) response.cookies.set(name, value, options);
+        },
+      });
+      // Persist Supabase's refreshed cookies before the inbox Server Component verifies access.
+      await auth?.auth.getSession();
+    }
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
 
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal/");
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
@@ -42,5 +62,5 @@ export const proxy = (request: NextRequest): NextResponse => {
 };
 
 export const config = {
-  matcher: ["/portal/:path*", "/admin/:path*"],
+  matcher: ["/portal/:path*", "/admin/:path*", "/portal-admin/:path*"],
 };

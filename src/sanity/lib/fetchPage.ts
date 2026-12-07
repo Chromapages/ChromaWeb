@@ -20,6 +20,7 @@ export type CmsFetchResult<T> = {
 export async function fetchSanity<T>(
   query: string,
   params: QueryParams = {},
+  revalidate: number = 60,
 ): Promise<CmsFetchResult<T>> {
   if (!sanityClient) {
     return {data: null, status: "unconfigured"};
@@ -27,7 +28,7 @@ export async function fetchSanity<T>(
 
   try {
     const data = await sanityClient.fetch<T | null>(query, params, {
-      next: {revalidate: 60},
+      next: {revalidate},
     });
 
     return {data, status: data ? "connected" : "empty"};
