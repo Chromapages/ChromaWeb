@@ -1,235 +1,104 @@
-"use client";
-
-import {useState} from "react";
-import Link from "next/link";
-import {ChromaEdge} from "@/components/ui/ChromaEdge";
+import Image from "next/image";
 
 type HomeStandardData = {
   eyebrow?: string | null;
-  title?: string | null;
   body?: string | null;
 };
 
-const standardsData = [
+const standards = [
   {
-    id: "01",
-    numeral: "01",
-    name: "Look Premium",
-    shortTagline: "Visual authority that reflects real stature",
-    outcome: "Make the digital presence reflect the true quality and maturity of the business.",
-    requirements: [
-      "Custom Plus Jakarta Sans & Inter typographic scale with strict geometric spatial rhythm.",
-      "3-layer system elevation (PageStack) with precision Indigo & Teal dual-line accents.",
-      "High-contrast 70% light canvas / 30% dark anchor balance that rejects template genericism.",
-    ],
-    proofBadges: ["Contrast Checks", "Responsive Layouts", "Design System"],
-    footnote: "Every visual element is bespoke to the firm's commercial tier—no generic page builder templates.",
+    title: "Look Premium",
+    note: "The concept gives the project image room and uses one clear headline, so visitors can see where to start.",
   },
   {
-    id: "02",
-    numeral: "02",
-    name: "Convert Clearly",
-    shortTagline: "Direct pathways to high-value action",
-    outcome: "Create an effortless path from first impression to meaningful customer engagement.",
-    requirements: [
-      "Prominent, uncluttered primary conversion triggers calibrated to buyer intent.",
-      "High-intent qualification forms structured around business triggers and working budgets.",
-      "Unambiguous partner depth and positioning so buyers understand value before the first call.",
-    ],
-    proofBadges: ["Clear Next Steps", "Form Checks", "Content Hierarchy"],
-    footnote: "Conversion architecture engineered around how sophisticated clients actually make buying decisions.",
+    title: "Convert Clearly",
+    note: "The preview points to the portfolio. We check that visitors can find the inquiry form from there and know what happens after they submit.",
   },
   {
-    id: "03",
-    numeral: "03",
-    name: "Load Fast",
-    shortTagline: "Test loading and responsiveness on mobile",
-    outcome: "Build a responsive, stable experience that respects the customer's time and device.",
-    requirements: [
-      "Next.js App Router with server components and static pre-rendering (SSG).",
-      "Automated responsive image optimization with modern formats (AVIF/WebP) and priority LCP.",
-      "Keep scripts lean and check for layout shifts while pages load.",
-    ],
-    proofBadges: ["Mobile Load Tests", "Layout Stability", "Image Optimization"],
-    footnote: "We review how key pages load and respond on mobile.",
+    title: "Load Fast",
+    note: "We size project images for mobile and check the page on a slower connection so visitors can get to the work quickly.",
   },
   {
-    id: "04",
-    numeral: "04",
-    name: "Launch Clean",
-    shortTagline: "A release checklist and clear approvals",
-    outcome: "Know who is responsible for testing, approving, and releasing the site.",
-    requirements: [
-      "Review search settings, redirects, social previews, and agreed analytics.",
-      "Check keyboard navigation, focus states, and screen-reader behavior.",
-      "Verify the most important customer actions again after the site goes live.",
-    ],
-    proofBadges: ["Launch Checklist", "Accessibility Checks", "Post-Launch Review"],
-    footnote: "Review the checklist with the people who own the release.",
+    title: "Launch Clean",
+    note: "We test links, keyboard navigation, and the inquiry form before sign-off so visitors can use the site from day one.",
   },
   {
-    id: "05",
-    numeral: "05",
-    name: "Keep Improving",
-    shortTagline: "Continuous evolution based on real data",
-    outcome: "Use post-launch visitor telemetry to determine what should improve next.",
-    requirements: [
-      "Privacy-conscious GA4 event telemetry measuring form completions and navigation flow.",
-      "Structured content models enabling autonomous client edits without developer tickets.",
-      "Dedicated monthly Growth Partnership capacity for continuous conversion and component evolution.",
-    ],
-    proofBadges: ["Content Autonomy", "Event Telemetry Tagging", "Quarterly Roadmap Review"],
-    footnote: "Launch is a milestone, not the end of the partnership. Continuous evolution keeps the site ahead.",
+    title: "Keep Improving",
+    note: "After launch, we review which project pages lead to inquiries to decide what to improve next.",
   },
 ];
 
 export function HomeStandard({section}: {section?: HomeStandardData | null}) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const activeStandard = standardsData[activeIndex];
-
-  const headline =
-    section?.title ?? "Five standards for the work";
-  const bodyText =
-    section?.body ??
-    "We plan for credible design, clear customer actions, mobile performance, a checked launch, and an editable site.";
-
   return (
-    <section className="border-t border-ink/10 bg-canvas text-ink pt-12 pb-20 lg:pt-16 lg:pb-28">
-      <div className="mx-auto w-full max-w-content-wide px-6 lg:px-10">
-        {/* Section Header */}
-        <div className="max-w-4xl">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
-              03 / The Standard &amp; Evidence
-            </span>
-            <span className="h-px w-8 bg-teal/40" />
-          </div>
-          <h2 className="mt-4 font-display text-3xl font-bold leading-tight tracking-[-0.035em] sm:text-4xl lg:text-5xl text-ink text-balance">
-            {headline}
-          </h2>
-          <p className="mt-6 max-w-3xl text-base leading-8 text-ink/75 sm:text-lg">
-            {bodyText}
+    <section aria-labelledby="home-standards-heading" className="border-t border-ink/10 bg-canvas py-14 text-ink sm:py-20 lg:py-24">
+      <div className="mx-auto w-full max-w-main px-5 sm:px-6 lg:px-10">
+        <header className="max-w-4xl">
+          <p className="flex items-center gap-3 text-xs font-semibold tracking-widest text-indigo uppercase">
+            <span aria-hidden="true" className="h-px w-6 shrink-0 bg-indigo/70" />
+            {section?.eyebrow?.trim() || "Our standards"}
           </p>
-        </div>
+          <h2 id="home-standards-heading" className="mt-3 font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl lg:text-5xl">
+            One project, five standards.
+          </h2>
+          <p className="mt-4 max-w-[75ch] text-base leading-relaxed text-ink/75 text-pretty sm:text-lg">
+            {section?.body?.trim() || "Follow an illustrative architecture studio project from homepage concept to post-launch review."}
+          </p>
+        </header>
 
-        {/* Interactive 5-Pillar Operating Matrix */}
-        <div className="mt-12 lg:mt-14 grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-start">
-          {/* Left: 5-Pillar Vertical Selector */}
-          <div className="space-y-3" role="tablist" aria-label="The Chromapages Standards">
-            {standardsData.map((std, index) => {
-              const isActive = index === activeIndex;
-              return (
-                <button
-                  key={std.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  tabIndex={0}
-                  onClick={() => setActiveIndex(index)}
-                  className={`w-full text-left rounded-xl p-5 transition-all focus-visible:outline-2 focus-visible:outline-teal ${
-                    isActive
-                      ? "border-2 border-indigo bg-paper shadow-md translate-x-1"
-                      : "border border-ink/15 bg-canvas hover:border-ink/30 hover:bg-paper/50"
-                  }`}
+        <div className="mt-8 grid items-start gap-9 sm:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8 xl:gap-10">
+          <article aria-labelledby="home-standards-project" className="min-w-0 rounded-xl border border-ink/15 bg-white/65 p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold tracking-widest text-indigo uppercase">The project</p>
+              <p className="rounded-sm bg-indigo/10 px-2 py-1 text-xs font-semibold text-indigo">Illustrative project</p>
+            </div>
+            <h3 id="home-standards-project" className="mt-2 font-display text-2xl leading-tight tracking-tight text-balance sm:text-3xl">
+              Form / Field Studio
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink/75 sm:text-base">
+              Portfolio and inquiry website concept for a residential architecture practice.
+            </p>
+
+            <figure className="mt-5 border-t border-ink/10 pt-5">
+              <Image
+                alt="Homepage mockup with the headline “Spaces made for living,” an illustration of a desert home, and a “View projects” button."
+                className="h-auto w-full rounded-lg border border-ink/10"
+                height={183}
+                loading="lazy"
+                src="/images/form-field-homepage.webp"
+                unoptimized
+                width={361}
+              />
+              <figcaption className="mt-3 text-sm leading-relaxed text-ink/75">
+                Homepage concept: a clear headline and one prominent route into the portfolio.
+              </figcaption>
+            </figure>
+
+            <div className="mt-5 border-t border-ink/10 pt-4">
+              <p className="text-xs font-semibold tracking-widest text-indigo uppercase">Project goal</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink sm:text-base">
+                Help visitors explore the portfolio and find a clear route to an inquiry.
+              </p>
+            </div>
+          </article>
+
+          <div className="min-w-0 lg:pt-2">
+            <h3 className="text-xs font-semibold tracking-widest text-indigo uppercase">The five standards</h3>
+            <ol role="list" className="mt-5">
+              {standards.map(({title, note}, index) => (
+                <li
+                  key={title}
+                  className="group relative pb-4 pl-10 not-last:before:absolute not-last:before:top-7 not-last:before:bottom-0 not-last:before:left-3.5 not-last:before:w-px not-last:before:bg-indigo/20 last:pb-0 sm:pl-12"
                 >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`font-display text-xs font-semibold tracking-[0.18em] uppercase ${
-                        isActive ? "text-teal" : "text-ink/60"
-                      }`}
-                    >
-                      {std.numeral} / Pillar
-                    </span>
-                    {isActive ? (
-                      <span className="size-2 rounded-full bg-teal animate-pulse" />
-                    ) : null}
+                  <span aria-hidden="true" className="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-indigo/10 text-xs font-semibold text-indigo tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="border-b border-ink/10 pb-4 group-last:border-0 group-last:pb-0">
+                    <h4 className="font-display text-lg font-bold leading-snug tracking-tight">{title}</h4>
+                    <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-ink/75 sm:text-base">{note}</p>
                   </div>
-                  <span
-                    className={`mt-2 font-display text-lg font-semibold block ${
-                      isActive ? "text-ink" : "text-ink/80"
-                    }`}
-                  >
-                    {std.name}
-                  </span>
-                  <p className="mt-1 text-xs text-ink/60 line-clamp-1">
-                    {std.shortTagline}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Right: Active Operating Blueprint Display Card */}
-          <div className="relative rounded-2xl border border-ink/20 bg-paper p-8 sm:p-12 shadow-[0_12px_32px_rgba(15,17,21,0.06)]">
-            <ChromaEdge />
-
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-6">
-              <div>
-                <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
-                  Standard {activeStandard.numeral} In Practice
-                </span>
-                <h3 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-                  {activeStandard.name}
-                </h3>
-              </div>
-              <span className="rounded-full border border-indigo/20 bg-indigo/10 px-3.5 py-1 text-xs font-semibold text-indigo">
-                Operating Principle
-              </span>
-            </div>
-
-            {/* Plain-Language Outcome */}
-            <div className="mt-6">
-              <p className="font-display text-lg font-medium text-indigo">
-                &ldquo;{activeStandard.outcome}&rdquo;
-              </p>
-            </div>
-
-            {/* Operating Requirements */}
-            <div className="mt-8">
-              <p className="font-display text-xs font-semibold tracking-[0.18em] text-ink uppercase">
-                Operating Requirements &amp; Protocols:
-              </p>
-              <ul className="mt-4 space-y-3.5">
-                {activeStandard.requirements.map((req, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm leading-relaxed text-ink/80">
-                    <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full bg-teal/15 text-[10px] font-bold text-teal">
-                      ✓
-                    </span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Verification Proof Badges */}
-            <div className="mt-8 border-t border-ink/10 pt-6">
-              <p className="font-display text-xs font-semibold tracking-[0.18em] text-ink/60 uppercase">
-                Technical Verification Tags:
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {activeStandard.proofBadges.map((badge) => (
-                  <span
-                    key={badge}
-                    className="rounded-md border border-indigo/20 bg-indigo/5 px-3 py-1 text-xs font-medium text-indigo"
-                  >
-                    {badge}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Footnote & Link */}
-            <div className="mt-8 rounded-lg bg-ink/[0.03] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-l-2 border-teal">
-              <p className="text-xs text-ink/70 leading-relaxed max-w-md">
-                {activeStandard.footnote}
-              </p>
-              <Link
-                href="/process"
-                className="shrink-0 text-xs font-semibold text-teal hover:text-indigo focus-visible:outline-2 focus-visible:outline-teal"
-              >
-                Read Full Standard →
-              </Link>
-            </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </div>
