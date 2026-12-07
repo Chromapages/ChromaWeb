@@ -4,11 +4,16 @@ import {usePathname} from "next/navigation";
 import {useEffect, useState} from "react";
 
 import {privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
+import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
 
 const consentKey = "chromapages-analytics-consent-v1";
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-type ConsentChoice = "accepted" | "rejected";
+type ConsentChoice = "accepted" | "accepted-with-ads" | "rejected";
+
+function parseChoice(saved: string | null): ConsentChoice | null {
+  return saved === "accepted" || saved === "accepted-with-ads" || saved === "rejected" ? saved : null;
+}
 
 function removeGoogleAnalyticsCookies() {
   for (const cookie of document.cookie.split(";")) {
@@ -56,13 +61,27 @@ function routeEvent(pathname: string): {name: AnalyticsEventName; params: Record
 function AnalyticsConsentInner() {
   const pathname = usePathname();
   const [choice, setChoice] = useState<ConsentChoice | null>(null);
+  const [adsAvailable, setAdsAvailable] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const allowsAnalytics = choice === "accepted" || choice === "accepted-with-ads";
 
   useEffect(() => {
-    const savedChoice = window.localStorage.getItem(consentKey);
-    const savedConsent = savedChoice === "accepted" || savedChoice === "rejected" ? savedChoice : null;
-    const update = window.setTimeout(() => setChoice(savedConsent), 0);
-    return () => window.clearTimeout(update);
+    const update = window.setTimeout(() => {
+      setChoice(parseChoice(window.localStorage.getItem(consentKey)));
+      setAdsAvailable(isMetaPixelAvailable());
+    }, 0);
+    const syncChoice = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== consentKey) return;
+      const saved = parseChoice(event.newValue);
+      if (saved !== "accepted-with-ads") revokeMetaPixel();
+      if (saved === "rejected" || saved === null) disableGoogleAnalytics(measurementId);
+      setChoice(saved);
+    };
+    window.addEventListener("storage", syncChoice);
+    return () => {
+      window.clearTimeout(update);
+      window.removeEventListener("storage", syncChoice);
+    };
   }, []);
 
   useEffect(() => {
@@ -72,21 +91,27 @@ function AnalyticsConsentInner() {
   }, []);
 
   useEffect(() => {
-    if (choice !== "accepted" || !measurementId) return;
+    if (!allowsAnalytics || !measurementId) return;
     Object.assign(window, {[`ga-disable-${measurementId}`]: false});
     initializeGoogleAnalytics(measurementId);
-  }, [choice]);
+  }, [allowsAnalytics]);
 
   useEffect(() => {
-    if (choice !== "accepted" || !measurementId) return;
+    if (!allowsAnalytics || !measurementId) return;
     const pageLocation = `${window.location.origin}${pathname}`;
     trackEvent("page_view", {page_location: pageLocation, page_path: pathname});
     const contextualEvent = routeEvent(pathname);
     if (contextualEvent) trackEvent(contextualEvent.name, contextualEvent.params);
-  }, [choice, pathname]);
+  }, [allowsAnalytics, pathname]);
 
   useEffect(() => {
-    if (choice !== "accepted") return;
+    syncMetaPixel(pathname, choice === "accepted-with-ads");
+  }, [choice, pathname]);
+
+  useEffect(() => pauseMetaPixel, []);
+
+  useEffect(() => {
+    if (!allowsAnalytics) return;
     const handleClick = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-analytics-event]") : null;
       if (!target) return;
@@ -105,12 +130,13 @@ function AnalyticsConsentInner() {
     };
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [choice, pathname]);
+  }, [allowsAnalytics, pathname]);
 
   const saveChoice = (nextChoice: ConsentChoice) => {
     window.localStorage.setItem(consentKey, nextChoice);
     setChoice(nextChoice);
     setSettingsOpen(false);
+    if (nextChoice !== "accepted-with-ads") revokeMetaPixel();
     if (nextChoice === "rejected") disableGoogleAnalytics(measurementId);
   };
 
@@ -120,11 +146,19 @@ function AnalyticsConsentInner() {
     <>
       {showPanel ? (
         <section aria-labelledby="analytics-consent-title" className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-2xl border border-ink bg-canvas p-5 shadow-2xl sm:p-6" role="region">
-          <h2 id="analytics-consent-title" className="font-display text-xl font-semibold">Analytics privacy</h2>
-          <p className="mt-3 text-sm leading-6 text-ink/75">Chromapages can use Google Analytics to understand anonymous site engagement. Analytics loads only if you accept, and form values are never sent.</p>
+          <h2 id="analytics-consent-title" className="font-display text-xl font-semibold">Privacy settings</h2>
+          <p className="mt-3 text-sm leading-6 text-ink/75">
+            Google Analytics helps us understand how people use the site. {adsAvailable ? "The Meta Pixel helps us measure ads by recording visits to public pages. " : ""}
+            These tools load only if you allow them. We do not send form values to either service.
+          </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <button className="rounded-lg bg-teal px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo" onClick={() => saveChoice("accepted")} type="button">Accept analytics</button>
-            <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("rejected")} type="button">Reject analytics</button>
+            <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("accepted")} type="button">
+              {adsAvailable ? "Allow analytics only" : "Allow analytics"}
+            </button>
+            {adsAvailable ? (
+              <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("accepted-with-ads")} type="button">Allow analytics and ads</button>
+            ) : null}
+            <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("rejected")} type="button">Reject optional tracking</button>
           </div>
         </section>
       ) : null}

@@ -21,21 +21,25 @@ export default function PrivacyPage() {
         <section>
           <h2 className="font-display text-2xl font-semibold text-ink">1. Information We Collect</h2>
           <p className="mt-3">
-            Chromapages collects information provided directly by visitors through inquiry forms (e.g., Project Fit reviews, Digital Elevation Audit requests) and anonymous telemetry data regarding website usage when consented to.
+            ChromaPages collects information you provide when you contact us and information about site visits when you allow analytics or advertising measurement.
           </p>
         </section>
 
         <section>
           <h2 className="font-display text-2xl font-semibold text-ink">2. How We Use Information</h2>
           <p className="mt-3">
-            We use collected data solely to evaluate commercial fit, schedule discovery consultations, deliver contracted web design and engineering services, and measure baseline website performance. We do not sell or rent personal information to third parties.
+            We use inquiry information to assess project fit, schedule consultations, and deliver our services. We use optional tracking to understand site usage and measure advertising.
           </p>
         </section>
 
         <section>
           <h2 className="font-display text-2xl font-semibold text-ink">3. Analytics & Cookies</h2>
           <p className="mt-3">
-            We utilize privacy-conscious measurement tooling (Google Analytics 4 with IP anonymization and consent gating). No telemetry cookies are loaded until explicit consent is granted via the consent banner.
+            If you allow analytics, we use Google Analytics 4 to understand how visitors use the site. If you also allow advertising measurement, we use the Meta Pixel to measure visits to our public pages and understand how Meta ads perform.
+            Meta may receive the page URL, referrer, IP address, browser information, and cookie identifiers. We do not send inquiry form values to Google Analytics or the Meta Pixel.
+          </p>
+          <p className="mt-3">
+            You can change your choice at any time using Privacy settings in the footer. Rejecting optional tracking stops future tracking by these tools on this site.
           </p>
         </section>
 
