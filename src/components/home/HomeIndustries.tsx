@@ -40,20 +40,20 @@ const industryProfiles: IndustryProfile[] = [
   {
     id: "accounting",
     numeral: "01",
-    tabLabel: "Accounting & Tax",
+    tabLabel: "Accounting & Advisory",
     badge: "High-Trust Advisory",
-    headline: "Precision Authority for Accounting & Tax Practices",
+    headline: "Help prospects understand where your firm can help",
     description:
-      "Transform your digital presence from a passive firm brochure into an institutional client acquisition engine. We build structured consultation funnels, clear service taxonomies, and partner-level credibility signals that attract and convert high-value corporate clients.",
+      "Give referred prospects a clear explanation of your services, the clients you work with, and how to book a consultation.",
     imageSrc: "/images/industries/accounting.jpg",
     imageAlt: "Executive accounting and tax advisory office with financial data analytics",
-    slug: "accounting-tax",
+    slug: "accounting-advisory",
     ctaText: "Explore Accounting Solutions",
     challengesSolved: [
-      "Eliminates generic brochure positioning and establishes modern market authority",
-      "Replaces high-friction inquiries with structured qualification and discovery booking",
-      "Articulates complex multi-tier tax, audit, and advisory offerings with clean taxonomy",
-      "Reassures corporate buyers and HNW clients with compliance-ready, secure UX",
+      "Explain the differences between compliance and advisory services",
+      "Make it clear who each service is for",
+      "Show the team's expertise where prospects need it",
+      "Give prospects a straightforward way to inquire",
     ],
     capabilities: [
       {title: "Consultation Architecture", description: "Frictionless intake funnels"},
@@ -64,54 +64,30 @@ const industryProfiles: IndustryProfile[] = [
   {
     id: "hospitality",
     numeral: "02",
-    tabLabel: "Restaurants & Hospitality",
+    tabLabel: "Restaurants & Quick Service",
     badge: "Multi-Unit & QSR",
-    headline: "High-Conversion Digital Systems for Growing Hospitality Brands",
+    headline: "Make it easy to find the menu, location, and order link",
     description:
-      "Whether scaling a multi-location group or elevating a flagship dining destination, we engineer thumb-driven mobile menus, location-aware store finders, catering pipelines, and brand storytelling that drives covers and direct revenue.",
+      "Help guests find the right location, see what is available, and decide whether to visit, order, or ask about catering.",
     imageSrc: "/images/industries/restaurant.jpg",
     imageAlt: "Modern open kitchen in high-end restaurant hospitality venue",
-    slug: "restaurants-qsr",
+    slug: "restaurant-qsr",
     ctaText: "Explore Restaurant Solutions",
     challengesSolved: [
-      "Mobile-first ordering and catering journeys engineered for zero checkout friction",
-      "Dynamic multi-unit store locators with synchronized operating hours and menus",
-      "Editorial visual storytelling that captures dining atmosphere and kitchen craft",
-      "Direct digital customer acquisition reducing dependence on 3rd-party aggregators",
+      "Put menus, hours, and locations within easy reach on mobile",
+      "Show guests the right ordering options for each location",
+      "Use photos that reflect the food and dining experience",
+      "Give catering and private dining a separate inquiry path",
     ],
     capabilities: [
-      {title: "Thumb-First Mobile UX", description: "Sub-second menu & booking flow"},
-      {title: "Multi-Location Engine", description: "Automated hours, maps, and SEO"},
-      {title: "Private Dining & Catering", description: "High-margin event lead intake"},
-    ],
-  },
-  {
-    id: "advisory",
-    numeral: "03",
-    tabLabel: "Advisory & Consulting",
-    badge: "B2B Transformation",
-    headline: "Commercial Clarity for B2B Advisory & Management Firms",
-    description:
-      "Bridge the divide between your firm's real-world reputation and your digital presentation. We transform complex methodologies into compelling, evidence-backed digital showcases that persuade enterprise C-suite stakeholders.",
-    imageSrc: "/images/industries/advisory.jpg",
-    imageAlt: "B2B advisory partners collaborating in modern boardroom",
-    slug: "professional-services",
-    ctaText: "Explore Advisory Solutions",
-    challengesSolved: [
-      "Translates bespoke methodologies into interactive diagnostic frameworks",
-      "Evidence-backed case study architecture featuring verified commercial outcomes",
-      "Streamlined qualification paths designed specifically for executive buyers",
-      "Sub-second page speeds and flawless responsive delivery across all devices",
-    ],
-    capabilities: [
-      {title: "Methodology Mapping", description: "Visualize proprietary frameworks"},
-      {title: "Evidence Showcase", description: "Classified case studies with data"},
-      {title: "Executive Inbound Funnel", description: "Diagnostic qualification forms"},
+      {title: "Mobile menus", description: "Easy to read and find"},
+      {title: "Location pages", description: "Menus, hours, and maps"},
+      {title: "Private dining and catering", description: "A separate inquiry path"},
     ],
   },
 ];
 
-export function HomeIndustries({section}: HomeIndustriesProps) {
+export function HomeIndustries({section, industries}: HomeIndustriesProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -309,16 +285,12 @@ export function HomeIndustries({section}: HomeIndustriesProps) {
             {/* Primary Actions */}
             <footer className="mt-8 pt-6 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <Link
-                href={`/contact?industry=${currentProfile.slug}`}
+                href={industries?.some((industry) => industry.slug === currentProfile.slug)
+                  ? `/industries/${currentProfile.slug}`
+                  : "/services#industries"}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal px-6 py-3.5 font-display text-xs font-semibold tracking-wide text-white shadow-sm transition-all hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal cursor-pointer w-full sm:w-auto"
               >
                 {currentProfile.ctaText} →
-              </Link>
-              <Link
-                href="/work"
-                className="text-xs font-semibold text-ink/60 hover:text-teal transition-colors text-center sm:text-left"
-              >
-                View Industry Case Studies →
               </Link>
             </footer>
           </article>

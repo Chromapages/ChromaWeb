@@ -22,7 +22,7 @@ const standardsData = [
       "3-layer system elevation (PageStack) with precision Indigo & Teal dual-line accents.",
       "High-contrast 70% light canvas / 30% dark anchor balance that rejects template genericism.",
     ],
-    proofBadges: ["WCAG 2.2 AA Contrast", "Next/Font Zero-CLS", "Bespoke Design Tokens"],
+    proofBadges: ["Contrast Checks", "Responsive Layouts", "Design System"],
     footnote: "Every visual element is bespoke to the firm's commercial tier—no generic page builder templates.",
   },
   {
@@ -36,36 +36,36 @@ const standardsData = [
       "High-intent qualification forms structured around business triggers and working budgets.",
       "Unambiguous partner depth and positioning so buyers understand value before the first call.",
     ],
-    proofBadges: ["Zero Buried Actions", "Server-Validated Forms", "High-Intent Qualification"],
+    proofBadges: ["Clear Next Steps", "Form Checks", "Content Hierarchy"],
     footnote: "Conversion architecture engineered around how sophisticated clients actually make buying decisions.",
   },
   {
     id: "03",
     numeral: "03",
     name: "Load Fast",
-    shortTagline: "Sub-second speed that respects attention",
+    shortTagline: "Test loading and responsiveness on mobile",
     outcome: "Build a responsive, stable experience that respects the customer's time and device.",
     requirements: [
       "Next.js App Router with server components and static pre-rendering (SSG).",
       "Automated responsive image optimization with modern formats (AVIF/WebP) and priority LCP.",
-      "Minimal client JavaScript payloads designed to maintain a CLS < 0.05 target.",
+      "Keep scripts lean and check for layout shifts while pages load.",
     ],
-    proofBadges: ["< 0.8s LCP Target", "CLS < 0.05 Target", "100% Type-Safe SSR"],
-    footnote: "Tested against rigorous Core Web Vitals benchmarks across real mobile network conditions.",
+    proofBadges: ["Mobile Load Tests", "Layout Stability", "Image Optimization"],
+    footnote: "We review how key pages load and respond on mobile.",
   },
   {
     id: "04",
     numeral: "04",
     name: "Launch Clean",
-    shortTagline: "Zero-chaos deployment and strict QA",
-    outcome: "Control scope, approvals, testing, analytics, and deployment with zero vendor drift.",
+    shortTagline: "A release checklist and clear approvals",
+    outcome: "Know who is responsible for testing, approving, and releasing the site.",
     requirements: [
-      "28-point pre-flight launch checklist covering SEO, redirects, OpenGraph, and analytics.",
-      "WCAG 2.2 AA accessibility target with keyboard navigation, focus states, and screen-reader checks.",
-      "Staged deployment protocol on edge CDN infrastructure with zero downtime.",
+      "Review search settings, redirects, social previews, and agreed analytics.",
+      "Check keyboard navigation, focus states, and screen-reader behavior.",
+      "Verify the most important customer actions again after the site goes live.",
     ],
-    proofBadges: ["28-Point Pre-Flight QA", "WCAG 2.2 AA Target", "Zero-Downtime Edge CDN"],
-    footnote: "Zero unverified deployments. Every project launches through structured milestone gates.",
+    proofBadges: ["Launch Checklist", "Accessibility Checks", "Post-Launch Review"],
+    footnote: "Review the checklist with the people who own the release.",
   },
   {
     id: "05",
@@ -83,36 +83,15 @@ const standardsData = [
   },
 ];
 
-const panoramicBenchmarks = [
-  {
-    metric: "< 0.8s LCP",
-    title: "Sub-Second Mobile Speed",
-    detail: "Fastest mobile rendering engineered with Next.js App Router and static edge caching.",
-    tag: "Core Web Vitals 95+",
-  },
-  {
-    metric: "100% WCAG AA",
-    title: "Certified Accessibility",
-    detail: "Full screen-reader semantic landmarks, keyboard navigation, and contrast validation.",
-    tag: "Inclusive UX Standard",
-  },
-  {
-    metric: "0.00 Layout Shift",
-    title: "Zero Content Drift",
-    detail: "Absolute layout stability (CLS < 0.05) via explicit asset geometry and minimal client JS.",
-    tag: "Visual Precision",
-  },
-];
-
 export function HomeStandard({section}: {section?: HomeStandardData | null}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeStandard = standardsData[activeIndex];
 
   const headline =
-    section?.title ?? "Five operating standards. Zero unverified claims.";
+    section?.title ?? "Five standards for the work";
   const bodyText =
     section?.body ??
-    "The Chromapages Standard is our operating system. Every engagement is governed by five non-negotiable principles backed by audited technical benchmarks that eliminate risk and deliver enduring authority.";
+    "We plan for credible design, clear customer actions, mobile performance, a checked launch, and an editable site.";
 
   return (
     <section className="border-t border-ink/10 bg-canvas text-ink pt-12 pb-20 lg:pt-16 lg:pb-28">
@@ -131,34 +110,6 @@ export function HomeStandard({section}: {section?: HomeStandardData | null}) {
           <p className="mt-6 max-w-3xl text-base leading-8 text-ink/75 sm:text-lg">
             {bodyText}
           </p>
-        </div>
-
-        {/* 3 Panoramic Benchmark Indicator Tiles */}
-        <div className="mt-12 lg:mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {panoramicBenchmarks.map((bench) => (
-            <div
-              key={bench.title}
-              className="rounded-xl border border-ink/15 bg-paper p-6 shadow-xs flex flex-col justify-between transition-colors hover:border-teal/50"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-ink/10 pb-3">
-                  <span className="rounded bg-teal/10 px-2.5 py-0.5 text-[11px] font-semibold text-teal tracking-wide uppercase">
-                    {bench.tag}
-                  </span>
-                  <span className="text-xs font-semibold text-indigo">Audited</span>
-                </div>
-                <p className="mt-4 font-display text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
-                  {bench.metric}
-                </p>
-                <h3 className="mt-1.5 text-sm font-semibold text-ink/90">
-                  {bench.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink/65">
-                  {bench.detail}
-                </p>
-              </div>
-            </div>
-          ))}
         </div>
 
         {/* Interactive 5-Pillar Operating Matrix */}

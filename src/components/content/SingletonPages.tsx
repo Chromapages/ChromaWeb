@@ -258,11 +258,18 @@ export function ContactPage({data}: {data: ContactPageData}) {
           </div>
 
           <div>
-            <ProjectFitForm available={formAvailable} notice={formNotice} />
+            {formAvailable ? <ProjectFitForm /> : (
+              <div className="rounded-xl border border-ink/15 bg-paper p-6 sm:p-10">
+                <p className="text-sm leading-6 text-ink/75">{formNotice}</p>
+                {data.cta ? <div className="mt-4">
+                  <PageActionLink action={data.cta} analyticsLocation="contact_alternative" />
+                </div> : null}
+              </div>
+            )}
           </div>
         </div>
       </section>
-      {data.cta ? (
+      {formAvailable && data.cta ? (
         <section className="bg-ink text-canvas">
           <div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20">
             <PageActionLink action={data.cta} analyticsLocation="contact_alternative" inverse />

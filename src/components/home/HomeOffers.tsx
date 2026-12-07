@@ -28,13 +28,12 @@ const definedEngagements = [
     slug: "signature-website",
     description:
       "A complete digital presence transformation for ambitious service businesses ready to elevate their market tier and match their real-world stature.",
-    timeline: "8–12 Weeks Delivery",
     deliverables: [
       "Bespoke information architecture & partner-depth positioning strategy",
       "Custom multi-page visual design system tailored to your commercial tier",
-      "High-performance Next.js App Router frontend (< 0.8s LCP target)",
+      "Mobile layouts and performance checks",
       "Tailored content system for autonomous team editing",
-      "28-point pre-flight launch QA, WCAG 2.2 AA audit, and SEO migration",
+      "Launch checks for accessibility, redirects, and search settings",
     ],
     diagramNodes: [
       {label: "Brand Strategy & Positioning", status: "Phase 1"},
@@ -52,11 +51,10 @@ const definedEngagements = [
     slug: "landing-page-sprint",
     description:
       "A focused, high-conversion single-page architecture engineered for paid campaigns, new service rollouts, and high-intent customer acquisition.",
-    timeline: "2–3 Weeks Delivery",
     deliverables: [
       "Single-funnel conversion architecture with zero distraction pathways",
       "High-impact visual design emphasizing proof, clarity, and authority",
-      "Sub-second load times engineered with static edge rendering",
+      "Mobile loading and form checks",
       "Frictionless qualification intake forms integrated with your CRM",
       "Pre-configured Google Analytics 4 event telemetry and heatmapping",
     ],
@@ -75,7 +73,6 @@ const definedEngagements = [
     slug: "digital-product-build",
     description:
       "Custom web applications, client portals, and interactive digital products engineered for scale, data security, and exceptional user experience.",
-    timeline: "10–16 Weeks Delivery",
     deliverables: [
       "Full-stack technical architecture (React/Next.js + TypeScript + Node/Postgres)",
       "Secure authentication, role-based access control (RBAC), and session security",
@@ -228,9 +225,6 @@ export function HomeOffers({section, offers}: HomeOffersProps) {
                   >
                     {eng.numeral} / {eng.tagline}
                   </span>
-                  <span className="text-[11px] font-medium text-indigo">
-                    {eng.timeline.split(" ")[0]}
-                  </span>
                 </div>
                 <p
                   className={`mt-1.5 font-display text-sm font-semibold truncate ${
@@ -259,9 +253,6 @@ export function HomeOffers({section, offers}: HomeOffersProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
                   {currentEngagement.numeral} / {currentEngagement.tagline}
-                </span>
-                <span className="rounded-full border border-indigo/20 bg-indigo/5 px-3 py-0.5 text-xs font-semibold text-indigo">
-                  {currentEngagement.timeline}
                 </span>
               </div>
 

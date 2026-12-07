@@ -49,7 +49,7 @@ const defaultProcessPhases = [
     phaseTag: "Phase 03 / Construction",
     title: "Next.js App Router & CMS",
     description:
-      "Translating approved designs into clean, end-to-end type-safe web code with sub-second performance targets and autonomous content editing.",
+      "Build the approved pages and set up the content tools your team will use.",
     specs: [
       {label: "Primary Focus", value: "Frontend & Content Systems"},
       {label: "Key Artifact", value: "Edge-Ready Codebase & Schemas"},
@@ -60,13 +60,13 @@ const defaultProcessPhases = [
   {
     numeral: "04",
     phaseTag: "Phase 04 / Verification",
-    title: "28-Point QA & Hand-Off",
+    title: "Launch Checks & Handoff",
     description:
-      "Rigorous multi-device audits, WCAG 2.2 AA accessibility verification, Core Web Vitals profiling, DNS cutover, and comprehensive async team documentation.",
+      "Check key pages across devices, then review accessibility, redirects, and what your team will need to edit the site.",
     specs: [
       {label: "Primary Focus", value: "LCP & Accessibility Audit"},
       {label: "Key Artifact", value: "Audit Scorecard & Video Docs"},
-      {label: "Milestone Gate", value: "Zero-Downtime Go-Live"},
+      {label: "Milestone Gate", value: "Release Checklist"},
     ],
     telemetry: "Phase 04 Launch Ready",
   },
@@ -115,7 +115,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
     section?.title ?? "Engineering without ambiguity. The delivery process.";
   const bodyText =
     section?.body ??
-    "A four-stage manufacturing pipeline designed to eliminate scope creep, protect delivery timelines, and guarantee sub-second digital performance.";
+    "Four stages show what we will build, when you can review it, and what we check before launch.";
 
   const phases = defaultProcessPhases.map((phase, idx) => {
     const cmsStep = steps?.[idx];

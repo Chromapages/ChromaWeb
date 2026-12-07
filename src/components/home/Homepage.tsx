@@ -69,6 +69,8 @@ export function Homepage({data}: {data: HomepageData | null}) {
 
   const heroTitle = data?.hero?.title ?? "Your business has evolved. Your website should show it.";
   const heroSubtitle = data?.hero?.body ?? "Chromapages brings your digital presence up to the level of your business—so customers can understand what makes you valuable, trust what they see, and find a clear next step.";
+  const hasSelectedWork = data.caseStudies?.some((study) => study.slug);
+  const secondaryHref = hasSelectedWork ? "/work" : "/process";
 
   return (
     <main id="main-content" tabIndex={-1}>
@@ -107,12 +109,12 @@ export function Homepage({data}: {data: HomepageData | null}) {
               </Link>
               <Link
                 className="inline-flex rounded-lg border border-canvas/30 px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:border-canvas hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
-                data-analytics-destination="/work"
+                data-analytics-destination={secondaryHref}
                 data-analytics-event="cta_click"
                 data-analytics-location="homepage_hero_secondary"
-                href="/work"
+                href={secondaryHref}
               >
-                View Selected Work
+                {hasSelectedWork ? "View Selected Work" : "See How We Work"}
               </Link>
             </div>
           </div>
@@ -130,18 +132,18 @@ export function Homepage({data}: {data: HomepageData | null}) {
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
                     Bespoke Design.<br />
-                    Sub-Second Speed.<br />
-                    Content Autonomy.<br />
-                    Launch Discipline.
+                    Mobile-First Layouts.<br />
+                    Editable Content.<br />
+                    Planned Launches.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between text-xs text-canvas/80">
-                      <span className="text-canvas/60">Core Web Vitals Target</span>
-                      <span className="font-semibold text-teal">&lt; 0.8s LCP</span>
+                      <span className="text-canvas/60">Performance</span>
+                      <span className="font-semibold text-teal">Mobile checks</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-canvas/80">
-                      <span className="text-canvas/60">Accessibility Standard</span>
-                      <span className="font-semibold text-teal">WCAG 2.2 AA</span>
+                      <span className="text-canvas/60">Accessibility</span>
+                      <span className="font-semibold text-teal">Keyboard and contrast checks</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-canvas/80">
                       <span className="text-canvas/60">Content System</span>
@@ -155,23 +157,22 @@ export function Homepage({data}: {data: HomepageData | null}) {
                     02 / Performance Engineering
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
-                    Edge-Rendered.<br />
-                    Stable Layouts.<br />
-                    Zero Bloat JS.<br />
-                    Lighthouse 100s.
+                    Test key pages.<br />
+                    Check layout shifts.<br />
+                    Review loading and interaction.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between text-xs text-canvas/80">
-                      <span className="text-canvas/60">Server Response Time</span>
-                      <span className="font-semibold text-teal">&lt; 50ms TTFB</span>
+                      <span className="text-canvas/60">Page loading</span>
+                      <span className="font-semibold text-teal">Measure key pages</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-canvas/80">
-                      <span className="text-canvas/60">Cumulative Layout Shift</span>
-                      <span className="font-semibold text-teal">CLS &lt; 0.05 target</span>
+                      <span className="text-canvas/60">Layout stability</span>
+                      <span className="font-semibold text-teal">Check shifting content</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-canvas/80">
-                      <span className="text-canvas/60">Interaction Responsiveness</span>
-                      <span className="font-semibold text-teal">&lt; 50ms INP</span>
+                      <span className="text-canvas/60">Interactions</span>
+                      <span className="font-semibold text-teal">Test important actions</span>
                     </div>
                   </div>
                 </div>,
@@ -182,9 +183,8 @@ export function Homepage({data}: {data: HomepageData | null}) {
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
                     Structured Schemas.<br />
-                    Live Studio Previews.<br />
-                    Zero Dev Lock-In.<br />
-                    Type-Safe GROQ.
+                    Preview Before Publishing.<br />
+                    Content Handoff.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between text-xs text-canvas/80">
@@ -282,23 +282,11 @@ export function Homepage({data}: {data: HomepageData | null}) {
               )}
             </div>
 
-            {/* Micro-Trust Signals */}
-            <div className="mt-6 flex flex-wrap items-center gap-y-1.5 gap-x-5 text-xs text-canvas/65 border-t border-white/10 pt-4">
-              <span className="flex items-center gap-1.5">
-                <span className="text-teal-400 font-bold">✓</span> Direct Partner Access
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-teal-400 font-bold">✓</span> Zero Sales Pressure
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-teal-400 font-bold">✓</span> 24h Confirmation
-              </span>
-            </div>
           </div>
 
           {/* Right Column: Engagement Parameters Card */}
           <aside
-            aria-label="Engagement parameters and capacity"
+            aria-label="What to share about your project"
             className="w-full max-w-md lg:justify-self-end"
           >
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] p-5 sm:p-6 lg:p-7 backdrop-blur-xs shadow-xl">
@@ -306,40 +294,28 @@ export function Homepage({data}: {data: HomepageData | null}) {
 
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="font-display text-[11px] font-semibold tracking-[0.2em] text-teal-400 uppercase">
-                  Engagement Parameters
-                </span>
-                <span className="flex items-center gap-1.5 text-xs font-medium text-teal-300">
-                  <span className="size-2 rounded-full bg-teal-400 animate-pulse" />
-                  Active Q3 Schedule
+                  What to share
                 </span>
               </div>
 
               <div className="mt-4 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                  <span className="text-canvas/60">Signature Websites</span>
-                  <span className="font-semibold text-canvas">$18k – $35k</span>
+                  <span className="text-canvas/60">Context</span>
+                  <span className="font-semibold text-canvas">What changed</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                  <span className="text-canvas/60">Landing Page Sprints</span>
-                  <span className="font-semibold text-canvas">$6k – $12k</span>
+                  <span className="text-canvas/60">Goal</span>
+                  <span className="font-semibold text-canvas">What customers should do next</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                  <span className="text-canvas/60">Standard Timeline</span>
-                  <span className="font-semibold text-canvas">8–12 Weeks</span>
-                </div>
-                <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                  <span className="text-canvas/60">Technical Standard</span>
-                  <span className="font-semibold text-teal-300">WCAG 2.2 AA / &lt; 0.8s LCP</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-canvas/60">Production Capacity</span>
-                  <span className="font-semibold text-canvas">Limited Cohort Model</span>
+                  <span className="text-canvas/60">Timing</span>
+                  <span className="font-semibold text-canvas">When you need it</span>
                 </div>
               </div>
 
               <div className="mt-4 rounded-lg bg-white/[0.03] p-3 border-l-2 border-teal-400">
                 <p className="text-[11px] text-canvas/70 leading-relaxed">
-                  Transparent working parameters with fixed milestone gating and zero developer lock-in.
+                  Include a link to your current site if you have one.
                 </p>
               </div>
             </div>

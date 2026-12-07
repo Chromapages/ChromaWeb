@@ -33,7 +33,7 @@ const chromapagesUpgradeStrengths = [
   },
   {
     title: "Engineered Speed & Precision",
-    detail: "Clean, bespoke Next.js App Router code achieving sub-second load times and exceptional Core Web Vitals that respect visitor time.",
+    detail: "We check how key pages load, respond, and hold their layout on mobile devices.",
   },
   {
     title: "Content Autonomy",
@@ -41,7 +41,7 @@ const chromapagesUpgradeStrengths = [
   },
   {
     title: "Launch-Safe Protocol",
-    detail: "Controlled milestone approvals, strict pre-flight accessibility (WCAG AA) audits, verified analytics tagging, and zero-chaos deployment.",
+    detail: "We review accessibility, redirects, and agreed analytics before launch, then check the live site.",
   },
 ];
 
@@ -104,7 +104,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
             </div>
 
             <div className="mt-8 border-t border-white/10 pt-4 text-[11px] text-canvas/50">
-              Outcome: Rebuilding every 2–3 years due to accumulated technical debt and frustration.
+              Separate handoffs can make the site harder to maintain after launch.
             </div>
           </div>
 
@@ -120,7 +120,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
                   A Controlled Digital Upgrade
                 </h3>
                 <p className="mt-2 text-xs text-teal-300/80">
-                  Single-team execution, sub-second speed, and launch safety.
+                  One team from strategy through design, testing, and launch.
                 </p>
               </div>
 
