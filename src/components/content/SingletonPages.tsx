@@ -220,7 +220,7 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint}: {
 }) {
   const formNotice = data.formNotice?.trim();
   const formAvailable = intakeAvailable && !formNotice;
-  const email = data.cta?.href?.match(/^mailto:([^?]+)/)?.[1] ?? "chromapages@gmail.com";
+  const email = data.cta?.href?.match(/^mailto:([^?]+)/)?.[1] ?? "support@chromapages.com";
 
   return (
     <main id="main-content" tabIndex={-1}>
