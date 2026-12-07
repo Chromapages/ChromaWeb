@@ -1,14 +1,12 @@
 "use server";
 
 import {z} from "zod";
-import {headers} from "next/headers";
-import {fetchIntakeWorker, intakeWorkerConfig} from "@/lib/intake-worker";
-import {allowProjectFitSubmission} from "@/lib/project-fit-limit";
+import {saveIntake} from "@/lib/intake-store";
 import {getContactPage} from "@/sanity/lib/contentPages";
 import {projectFitServices} from "@/types/intake";
 
 const contactFields = {
-  attemptKey: z.uuidv4(),
+  attemptKey: z.uuidv4().regex(/^[a-f0-9-]+$/),
   name: z.string().trim().min(2, "Please enter your full name.").max(120),
   email: z.string().trim().email("Enter an email address where we can reply.").max(254),
   hpField: z.string().max(0, "Spam detected.").optional(),
@@ -52,13 +50,6 @@ export type ProjectFitState = {
   errors?: Record<string, string[]>;
 };
 
-const receipt = z.object({
-  ok: z.literal(true),
-  id: z.uuid(),
-  reference: z.string().regex(/^REQ-\d+$/),
-  createdAt: z.iso.datetime(),
-});
-
 export async function submitProjectFit(
   _prevState: ProjectFitState,
   formData: FormData
@@ -74,20 +65,9 @@ export async function submitProjectFit(
     };
   }
 
-  let secret: string;
-  try {
-    ({secret} = intakeWorkerConfig());
-  } catch {
-    return {success: false, message: "The form is temporarily unavailable. Please use the studio email below."};
-  }
   const contact = (await getContactPage()).data;
   if (!contact || contact.formNotice?.trim()) {
     return {success: false, message: "The form is temporarily unavailable. Please use the studio email below."};
-  }
-
-  const clientKey = allowProjectFitSubmission(await headers(), secret);
-  if (!clientKey) {
-    return {success: false, message: "We couldn't accept the submission. Try again later or email the studio."};
   }
 
   const inquiry = parsed.data;
@@ -104,42 +84,33 @@ export async function submitProjectFit(
       ["Decision authority", inquiry.isDecisionMaker],
       ["Additional context", inquiry.notes],
     ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n\n"),
-  } : {message: inquiry.message};
-  const body = JSON.stringify({
+  } : {company: "", projectType: "", budgetRange: "", message: inquiry.message};
+  const submission = {
     requestType: inquiry.requestType,
     name: inquiry.name,
     email: inquiry.email,
     ...projectDetails,
-  });
-  if (Buffer.byteLength(body, "utf8") > 32 * 1024) {
+  };
+  if (Buffer.byteLength(JSON.stringify(submission), "utf8") > 32 * 1024) {
     return {success: false, message: "This message is too long. Shorten it and try again."};
   }
 
   try {
-    const response = await fetchIntakeWorker("/requests/idempotent", {
-      method: "POST",
-      headers: {"Content-Type": "application/json", "Idempotency-Key": inquiry.attemptKey, "X-Intake-Client": clientKey},
-      body,
-    });
-    if (response.status === 201) {
-      const accepted = receipt.safeParse(await response.json());
-      if (accepted.success) {
-        return {
-          success: true,
-          reference: accepted.data.reference,
-          message: "We received your message. Keep this reference for follow-up.",
-        };
-      }
-    } else if (response.status === 429) {
-      return {success: false, message: "Too many submissions. Please try again later."};
-    } else if (response.status === 409) {
+    const saved = await saveIntake(inquiry.attemptKey, submission);
+    if (saved.result === "saved") {
+      return {success: true, reference: saved.reference, message: "We received your message. Keep this reference for follow-up."};
+    }
+    if (saved.result === "limited") {
+      return {success: false, message: "The form is receiving too many messages. Try again in a few minutes or email the studio."};
+    }
+    if (saved.result === "conflict") {
       return {
         success: false,
         message: "This attempt is already associated with a different submission. Reload the page if you intend to start a new inquiry.",
       };
     }
   } catch {
-    // The Worker may have saved the inquiry even if its response did not arrive.
+    // Supabase may have saved the inquiry even if its response did not arrive.
   }
 
   return {

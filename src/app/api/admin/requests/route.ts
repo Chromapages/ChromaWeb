@@ -1,16 +1,5 @@
 import {getCurrentIntakeSession} from '@/lib/intake-staff'
-import { z } from 'zod'
-import {
-  fetchIntakeWorker,
-  intakeRequestSchema,
-  intakeWorkerErrorStatus,
-} from '@/lib/intake-worker'
-
-const listSchema = z.object({
-  ok: z.literal(true),
-  requests: z.array(intakeRequestSchema),
-  nextCursor: z.string().min(1).nullable(),
-})
+import {intakeErrorStatus, listIntake, parseIntakeCursor} from '@/lib/intake-store'
 const noStore = { 'Cache-Control': 'no-store' }
 export const GET = async (request: Request) => {
   const session = await getCurrentIntakeSession(true)
@@ -22,40 +11,22 @@ export const GET = async (request: Request) => {
   }
 
   const cursors = new URL(request.url).searchParams.getAll('cursor')
-  if (cursors.length > 1 || cursors[0] === '') {
+  const cursor = cursors.length === 1 ? parseIntakeCursor(cursors[0]) : null
+  if (cursors.length && !cursor) {
     return Response.json(
       { success: false, message: 'Invalid cursor.' },
       { status: 400, headers: noStore }
     )
   }
-  const path =
-    cursors.length === 0
-      ? '/requests'
-      : `/requests?${new URLSearchParams({ cursor: cursors[0] })}`
-
   try {
-    const upstream = await fetchIntakeWorker(path, { method: 'GET' })
-    if (upstream.ok) {
-      const parsed = listSchema.safeParse(await upstream.json())
-      if (parsed.success) {
-        const { requests, nextCursor } = parsed.data
-        return Response.json(
-          { success: true, requests, nextCursor },
-          { headers: noStore }
-        )
-      }
-    }
+    return Response.json({success: true, ...await listIntake(cursor)}, {headers: noStore})
   } catch (error) {
     return Response.json(
       { success: false, message: 'Unable to load requests.' },
       {
-        status: intakeWorkerErrorStatus(error),
+        status: intakeErrorStatus(error),
         headers: noStore,
       }
     )
   }
-  return Response.json(
-    { success: false, message: 'Unable to load requests.' },
-    { status: 502, headers: noStore }
-  )
 }

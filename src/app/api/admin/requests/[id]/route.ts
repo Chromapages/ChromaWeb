@@ -1,10 +1,6 @@
 import { z } from 'zod'
 import { getCurrentIntakeSession } from '@/lib/intake-staff'
-import {
-  fetchIntakeWorker,
-  intakeRequestSchema,
-  intakeWorkerErrorStatus,
-} from '@/lib/intake-worker'
+import {intakeErrorStatus, updateIntake} from '@/lib/intake-store'
 import { readJsonBody } from '@/lib/http-json'
 import { intakeStatuses } from '@/types/intake'
 
@@ -12,10 +8,6 @@ const updateRequestSchema = z.strictObject({
   status: z.enum(intakeStatuses).optional(),
   notes: z.string().max(5000).optional(),
 }).refine(({status, notes}) => status !== undefined || notes !== undefined)
-const updatedSchema = z.object({
-  ok: z.literal(true),
-  request: intakeRequestSchema,
-})
 const noStore = { 'Cache-Control': 'no-store' }
 
 export const PATCH = async (
@@ -48,40 +40,22 @@ export const PATCH = async (
 
   const canonicalId = id.data.trim().toLowerCase()
   try {
-    const upstream = await fetchIntakeWorker(
-      `/requests/${encodeURIComponent(canonicalId)}`,
-      {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(update.data),
-      }
-    )
-    if (upstream.status === 404) {
+    const updated = await updateIntake(canonicalId, update.data)
+    if (!updated) {
       return Response.json(
         { success: false, message: 'Request not found.' },
         { status: 404, headers: noStore }
       )
     }
-    if (upstream.ok) {
-      const parsed = updatedSchema.safeParse(await upstream.json())
-      if (parsed.success && parsed.data.request.id === canonicalId) {
-        return Response.json(
-          { success: true, request: parsed.data.request },
-          { headers: noStore }
-        )
-      }
-    }
+    if (updated.id !== canonicalId) throw new Error('Unexpected Contact request ID')
+    return Response.json({success: true, request: updated}, {headers: noStore})
   } catch (error) {
     return Response.json(
       { success: false, message: 'Unable to update the request.' },
       {
-        status: intakeWorkerErrorStatus(error),
+        status: intakeErrorStatus(error),
         headers: noStore,
       }
     )
   }
-  return Response.json(
-    { success: false, message: 'Unable to update the request.' },
-    { status: 502, headers: noStore }
-  )
 }

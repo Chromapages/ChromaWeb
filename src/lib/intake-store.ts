@@ -1,0 +1,105 @@
+import "server-only";
+
+import {createHash} from "node:crypto";
+import {z} from "zod";
+import {intakeRequestTypes, intakeStatuses, type IntakeRequest} from "@/types/intake";
+
+const configurationError = new Error("Invalid Supabase intake configuration");
+
+async function callIntake(
+  endpoint: "chroma_contact" | "chroma_contact_hostinger",
+  parameters: Record<string, unknown>,
+): Promise<unknown> {
+  const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url) || !key || !/^sb_secret_[\w-]+$/.test(key)) {
+    throw configurationError;
+  }
+
+  const response = await fetch(`${url}/rest/v1/rpc/${endpoint}`, {
+    method: "POST",
+    headers: {apikey: key, "Content-Type": "application/json"},
+    body: JSON.stringify(parameters),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(7_000),
+  });
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error(`Contact storage failed (${response.status})`);
+  }
+  return response.json();
+}
+
+export async function isIntakeReady() {
+  try {
+    const result = z.object({result: z.literal("ready")});
+    return result.safeParse(await callIntake("chroma_contact_hostinger", {input: null})).success;
+  } catch {
+    return false;
+  }
+}
+
+export function intakeErrorStatus(error: unknown): 502 | 503 | 504 {
+  if (error === configurationError) return 503;
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return 504;
+  return 502;
+}
+
+const intakeRequestSchema = z.object({
+  id: z.uuid(),
+  reference: z.string().regex(/^REQ-\d+$/),
+  status: z.enum(intakeStatuses),
+  requestType: z.enum(intakeRequestTypes),
+  name: z.string(),
+  email: z.string(),
+  company: z.string(),
+  projectType: z.string(),
+  budgetRange: z.string(),
+  message: z.string(),
+  notes: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+}) satisfies z.ZodType<IntakeRequest>;
+
+type IntakeSubmission = Pick<IntakeRequest, "requestType" | "name" | "email" | "company" | "projectType" | "budgetRange" | "message">;
+const saveResult = z.discriminatedUnion("result", [
+  z.object({result: z.literal("saved"), request: intakeRequestSchema}),
+  z.object({result: z.literal("limited")}),
+]);
+
+export async function saveIntake(attemptKey: string, submission: IntakeSubmission) {
+  const keyHash = createHash("sha256").update(attemptKey).digest("hex");
+  const saved = saveResult.parse(await callIntake("chroma_contact_hostinger", {input: {...submission, keyHash}}));
+  if (saved.result === "limited") return saved;
+  if (Object.entries(submission).some(([field, value]) => saved.request[field as keyof IntakeSubmission] !== value)) {
+    return {result: "conflict"} as const;
+  }
+  return {result: "saved", reference: saved.request.reference} as const;
+}
+
+const cursorPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~([1-9]\d{0,18})$/;
+export function parseIntakeCursor(cursor: string) {
+  const match = cursorPattern.exec(cursor);
+  if (!match || !z.iso.datetime().safeParse(match[1]).success || BigInt(match[2]) > BigInt("9223372036854775807")) return null;
+  return {createdAt: match[1], seq: match[2]};
+}
+
+const rowsSchema = z.array(intakeRequestSchema.extend({pageSequence: z.string().regex(/^\d+$/)})
+  .transform(({pageSequence, ...request}) => ({pageSequence, request})));
+export async function listIntake(cursor: ReturnType<typeof parseIntakeCursor>) {
+  const pageSize = 50;
+  const rows = rowsSchema.parse(await callIntake("chroma_contact", {
+    operation: "list", input: {limit: pageSize + 1, ...cursor},
+  }));
+  const page = rows.slice(0, pageSize);
+  const last = page.at(-1);
+  const nextCursor = rows.length > pageSize && last ? `${last.request.createdAt}~${last.pageSequence}` : null;
+  return {requests: page.map(({request}) => request), nextCursor};
+}
+
+export async function updateIntake(id: string, update: Partial<Pick<IntakeRequest, "status" | "notes">>) {
+  return intakeRequestSchema.nullable().parse(await callIntake("chroma_contact", {
+    operation: "patch", input: {...update, id, updatedAt: new Date().toISOString()},
+  }));
+}

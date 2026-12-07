@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 import {connection} from "next/server";
 import {randomUUID} from "node:crypto";
 import {ContactPage} from "@/components/content/SingletonPages";
-import {isIntakeReady} from "@/lib/intake-worker";
+import {isIntakeReady} from "@/lib/intake-store";
 import {buildMetadata} from "@/lib/seo";
 import {getContactPage} from "@/sanity/lib/contentPages";
 import {projectFitServices} from "@/types/intake";

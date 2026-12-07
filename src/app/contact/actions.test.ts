@@ -1,19 +1,24 @@
-import {beforeEach, describe, expect, it, vi} from "vitest";
+import {createHash} from "node:crypto";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-const {fetchIntakeWorker, getContactPage, allowProjectFitSubmission} = vi.hoisted(() => ({
-  fetchIntakeWorker: vi.fn(),
-  getContactPage: vi.fn(),
-  allowProjectFitSubmission: vi.fn(),
-}));
-vi.mock("next/headers", () => ({headers: async () => new Headers()}));
-vi.mock("@/lib/project-fit-limit", () => ({allowProjectFitSubmission}));
-vi.mock("@/lib/intake-worker", () => ({fetchIntakeWorker, intakeWorkerConfig: () => ({secret: "test-only"})}));
+const {getContactPage} = vi.hoisted(() => ({getContactPage: vi.fn()}));
+vi.mock("server-only", () => ({}));
 vi.mock("@/sanity/lib/contentPages", () => ({getContactPage}));
 
 import {submitProjectFit} from "./actions";
 
 const attemptKey = "8afd9c9f-2df1-46ee-9d2d-503ebcf8ce13";
 const inquiryId = "40a4c6c7-18d9-44ef-ab5c-8029b474400a";
+const keyHash = createHash("sha256").update(attemptKey).digest("hex");
+const fetchDatabase = vi.fn();
+
+function storedReceipt(_url: string, {body}: {body: string}, overrides = {}) {
+  const {input} = JSON.parse(body);
+  return Response.json({result: "saved", request: {
+    ...input, id: inquiryId, reference: "REQ-9001", status: "new", notes: "",
+    createdAt: "2026-12-06T10:00:00Z", updatedAt: "2026-12-06T10:00:00Z", ...overrides,
+  }});
+}
 
 function projectFit() {
   const fields = new FormData();
@@ -39,21 +44,24 @@ function shortMessage(requestType: string) {
 
 describe("Project Fit submissions", () => {
   beforeEach(() => {
-    fetchIntakeWorker.mockReset();
+    fetchDatabase.mockReset().mockImplementation(storedReceipt);
+    vi.stubGlobal("fetch", fetchDatabase);
+    vi.stubEnv("SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_fixture");
     getContactPage.mockReset().mockResolvedValue({data: {title: "Contact"}});
-    allowProjectFitSubmission.mockReset().mockReturnValue("a".repeat(64));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("forwards validated details under the original attempt key and shows the stored reference", async () => {
-    fetchIntakeWorker.mockResolvedValue(Response.json({
-      ok: true, id: inquiryId, reference: "REQ-9001", createdAt: "2026-12-06T10:00:00Z",
-    }, {status: 201}));
     const result = await submitProjectFit({success: false}, projectFit());
     expect(result).toMatchObject({success: true, reference: "REQ-9001"});
-    const [path, init] = fetchIntakeWorker.mock.calls[0];
-    expect(path).toBe("/requests/idempotent");
-    expect(init.headers["Idempotency-Key"]).toBe(attemptKey);
-    expect(JSON.parse(init.body)).toMatchObject({
+    const [url, init] = fetchDatabase.mock.calls[0];
+    expect(url).toBe("https://abcdefghijklmnopqrst.supabase.co/rest/v1/rpc/chroma_contact_hostinger");
+    expect(JSON.parse(init.body).input).toMatchObject({
+      keyHash,
       requestType: "prospect", company: "Example Studio",
       projectType: "signature-website", budgetRange: "18k-35k",
       message: expect.stringContaining("Additional context: Synthetic inquiry"),
@@ -64,24 +72,20 @@ describe("Project Fit submissions", () => {
     const bot = projectFit();
     bot.set("hpField", "bot");
     expect((await submitProjectFit({success: false}, bot)).success).toBe(false);
-    expect(fetchIntakeWorker).not.toHaveBeenCalled();
-    fetchIntakeWorker.mockResolvedValue(Response.json({ok: true}, {status: 201}));
+    expect(fetchDatabase).not.toHaveBeenCalled();
+    fetchDatabase.mockImplementationOnce((url, init) => storedReceipt(url, init, {reference: "invalid"}));
     expect(await submitProjectFit({success: false}, projectFit())).toMatchObject({success: false});
   });
 
   it.each(["client", "question"])("accepts a %s message without project details and reuses the attempt key", async (requestType) => {
-    fetchIntakeWorker.mockImplementation(async () => Response.json({
-      ok: true, id: inquiryId, reference: "REQ-9001", createdAt: "2026-12-06T10:00:00Z",
-    }, {status: 201}));
     const fields = shortMessage(requestType);
     fields.set("company", "Ignored prospect field");
     const send = () => submitProjectFit({success: false}, fields);
     expect(await send()).toMatchObject({success: true, reference: "REQ-9001"});
     expect(await send()).toMatchObject({success: true, reference: "REQ-9001"});
-    for (const [path, {headers, body}] of fetchIntakeWorker.mock.calls) {
-      expect(path).toBe("/requests/idempotent");
-      expect(headers["Idempotency-Key"]).toBe(attemptKey);
-      expect(JSON.parse(body)).toEqual({
+    for (const [, {body}] of fetchDatabase.mock.calls) {
+      expect(JSON.parse(body).input).toEqual({
+        keyHash, company: "", projectType: "", budgetRange: "",
         requestType, name: "Example Person", email: "reply@example.test", message: "Synthetic message for the studio.",
       });
     }
@@ -93,14 +97,14 @@ describe("Project Fit submissions", () => {
     });
     getContactPage.mockResolvedValueOnce({data: {formNotice: "Paused"}});
     expect(await submitProjectFit({success: false}, shortMessage("client"))).toMatchObject({success: false});
-    allowProjectFitSubmission.mockReturnValueOnce(false);
+    expect(fetchDatabase).not.toHaveBeenCalled();
+    fetchDatabase.mockResolvedValueOnce(Response.json({result: "limited"}));
     expect(await submitProjectFit({success: false}, shortMessage("question"))).toMatchObject({success: false});
-    expect(fetchIntakeWorker).not.toHaveBeenCalled();
   });
 
-  it("does not show a receipt on a conflict or an unavailable Worker", async () => {
-    fetchIntakeWorker.mockResolvedValueOnce(new Response(null, {status: 409}));
-    fetchIntakeWorker.mockRejectedValueOnce(new Error("unavailable"));
+  it("does not show a receipt on a conflict or when storage is unavailable", async () => {
+    fetchDatabase.mockImplementationOnce((url, init) => storedReceipt(url, init, {message: "Different submission"}));
+    fetchDatabase.mockRejectedValueOnce(new Error("unavailable"));
     expect(await submitProjectFit({success: false}, shortMessage("client"))).not.toHaveProperty("reference");
     expect(await submitProjectFit({success: false}, shortMessage("question"))).not.toHaveProperty("reference");
   });
