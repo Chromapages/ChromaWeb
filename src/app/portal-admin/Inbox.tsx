@@ -109,7 +109,9 @@ const lockMessages: Record<Lock, string> = {
   unavailable: 'The staff inbox is temporarily unavailable. Check your access again in a few minutes.',
 }
 
-export default function AdminDashboardPage({accountId, expiresAt}: {accountId: string; expiresAt: string}) {
+export default function AdminDashboardPage({accountId, expiresAt, showClientProjects}: {
+  accountId: string; expiresAt: string; showClientProjects: boolean;
+}) {
   const [requests, setRequests] = useState<IntakeRequest[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [pendingLoad, setPendingLoad] = useState<ListLoad | null>('initial')
@@ -547,6 +549,9 @@ export default function AdminDashboardPage({accountId, expiresAt}: {accountId: s
               </li>
             ))}
           </ul>
+          {showClientProjects ? (
+            <a href="/portal-admin/clients" className={`${actionClass} mt-4`}>Client projects</a>
+          ) : null}
           <button
             type="button"
             onClick={logout}
