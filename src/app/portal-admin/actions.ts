@@ -13,6 +13,7 @@ import type {AuthState} from "./auth-state";
 const email = z.email().max(254);
 const password = z.string().min(1).max(256);
 const code = z.string().trim().regex(/^\d{6}$/);
+const recoveryCode = z.string().trim().regex(/^\d{6,10}$/);
 const unavailable = "The staff inbox is temporarily unavailable. Try again in a few minutes.";
 const limited = "Too many attempts. Wait a few minutes before trying again.";
 const invalid = "Couldn’t sign in. Check your email and password, or reset your password.";
@@ -140,7 +141,7 @@ export async function requestStaffReset(fields: FormData): Promise<AuthState> {
 
 export async function setStaffPassword(fields: FormData): Promise<AuthState> {
   const input = z.object({
-    email, code, password: z.string().min(15).max(256), repeatPassword: password,
+    email, code: recoveryCode, password: z.string().min(15).max(256), repeatPassword: password,
   }).safeParse(Object.fromEntries(fields));
   if (!input.success || input.data.password !== input.data.repeatPassword) {
     return {kind: "reset", message: "Enter the emailed code and matching passwords of at least 15 characters."};

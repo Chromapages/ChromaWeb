@@ -44,8 +44,9 @@ function EmailField() {
   return <StaffField label="Staff email" name="email" type="email" autoComplete="username" spellCheck={false} autoCapitalize="none" maxLength={254} />;
 }
 
-function CodeField({label}: {label: string}) {
-  return <StaffField label={label} name="code" inputMode="numeric" autoComplete="one-time-code" spellCheck={false} maxLength={6} pattern="[0-9]{6}" />;
+function CodeField({label, recovery = false}: {label: string; recovery?: boolean}) {
+  return <StaffField label={label} name="code" inputMode="numeric" autoComplete="one-time-code" spellCheck={false}
+    maxLength={recovery ? 10 : 6} pattern={recovery ? "[0-9]{6,10}" : "[0-9]{6}"} />;
 }
 
 function Submit({children}: {children: string}) {
@@ -219,7 +220,7 @@ function PasswordResetForm({action, complete}: {action: StaffAction; complete?: 
       <EmailField />
       {complete && (
         <>
-          <CodeField label="Code from your reset email" />
+          <CodeField label="Code from your reset email" recovery />
           <StaffField label="New password (at least 15 characters)" name="password" autoComplete="new-password" type="password" minLength={15} maxLength={256} />
           <StaffField label="Repeat new password" name="repeatPassword" autoComplete="new-password" type="password" minLength={15} maxLength={256} />
         </>
