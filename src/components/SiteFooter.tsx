@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import {PrivacySettingsButton} from "@/components/analytics/PrivacySettingsButton";
+import {serviceOffers} from "@/lib/service-offers";
 
 export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
   const currentYear = new Date().getFullYear();
@@ -16,7 +17,7 @@ export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
               <Image alt="Chromapages logo" className="h-auto w-full brightness-0 invert" height={40} src={logoUrl || "/brand/chromapages-logo.svg"} width={300} />
             </Link>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-canvas/70">
-              Premium web design and digital product studio for growth-minded service businesses. Bringing digital presence up to the level of the business.
+              Websites, local AI setup, and ongoing care for service businesses.
             </p>
             <div className="mt-8">
               <Link
@@ -39,31 +40,13 @@ export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
                   Solutions Overview
                 </Link>
               </li>
-              <li>
-                <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/services/signature-website">
-                  Signature Website
-                </Link>
-              </li>
-              <li>
-                <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/services/landing-page-sprint">
-                  Landing Page Sprint
-                </Link>
-              </li>
-              <li>
-                <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/services/digital-product-build">
-                  Digital Product Build
-                </Link>
-              </li>
-              <li>
-                <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/services/growth-partnership">
-                  Growth Partnership
-                </Link>
-              </li>
-              <li>
-                <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/services/digital-elevation-audit">
-                  Digital Elevation Audit
-                </Link>
-              </li>
+              {serviceOffers.map(({slug, title}) => (
+                <li key={slug}>
+                  <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href={`/services/${slug}`}>
+                    {title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

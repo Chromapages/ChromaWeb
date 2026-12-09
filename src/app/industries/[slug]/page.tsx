@@ -3,6 +3,7 @@ import {notFound} from "next/navigation";
 
 import {IndustryPage, type IndustryPageData} from "@/components/content/IndustryPage";
 import {buildMetadata} from "@/lib/seo";
+import {getServiceHint, serviceOffers} from "@/lib/service-offers";
 import {getIndustryPage, getIndustrySlugs} from "@/sanity/lib/contentPages";
 
 const fallbackIndustries: Record<string, IndustryPageData> = {
@@ -17,8 +18,7 @@ const fallbackIndustries: Record<string, IndustryPageData> = {
       href: "/contact",
     },
     services: [
-      {title: "Signature Website", slug: "signature-website", summary: "Complete firm positioning and digital transformation."},
-      {title: "Digital Elevation Audit", slug: "digital-elevation-audit", summary: "Diagnostic review of positioning, trust signals, and consultation paths."},
+      {title: "Business Website Builds", slug: "business-website-builds", summary: "A website that explains your services and makes it easy to request a consultation."},
     ],
   },
   "restaurant-qsr": {
@@ -32,8 +32,7 @@ const fallbackIndustries: Record<string, IndustryPageData> = {
       href: "/contact",
     },
     services: [
-      {title: "Signature Website", slug: "signature-website", summary: "Multi-location discovery and appetite-driven brand experiences."},
-      {title: "Landing Page Sprint", slug: "landing-page-sprint", summary: "High-conversion catering and new location launch destinations."},
+      {title: "Business Website Builds", slug: "business-website-builds", summary: "A website that makes it easy to find your menu, locations, and ordering options."},
     ],
   },
 };
@@ -61,5 +60,15 @@ export default async function IndustryRoute({params}: {params: Promise<{slug: st
   const data = industry.data ?? fallbackIndustries[slug];
 
   if (!data) notFound();
-  return <IndustryPage data={data} />;
+  const services = serviceOffers.flatMap<NonNullable<IndustryPageData["services"]>[number]>((offer) => {
+    const exact = data.services?.find((service) => service?.slug === offer.slug);
+    if (exact) return [exact];
+
+    // Existing references to replaced offers keep a relevant link without advertising the retired offer.
+    return data.services?.some((service) => getServiceHint(service?.slug ?? undefined) === offer.slug)
+      ? [offer]
+      : [];
+  });
+
+  return <IndustryPage data={{...data, services}} />;
 }

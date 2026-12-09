@@ -3,13 +3,6 @@ import Link from "next/link";
 import {EditorialSection, PageHero} from "@/components/content/PagePrimitives";
 import type {SeoData} from "@/lib/seo";
 
-export type InvestmentTier = {
-  label: string;
-  amount: string;
-  description?: string | null;
-  timeline?: string | null;
-};
-
 export type OfferPageData = {
   title?: string | null;
   order?: number | null;
@@ -26,8 +19,6 @@ export type OfferPageData = {
   problem?: string | null;
   solution?: string | null;
   deliverables?: string[] | null;
-  investmentRange?: string | null;
-  investmentTiers?: InvestmentTier[] | null;
   timeline?: string | null;
   deliverySteps?: Array<{title?: string | null; description?: string | null} | null> | null;
   cta?: {label?: string | null; href?: string | null} | null;
@@ -64,13 +55,7 @@ export const OfferPage = ({data, fallbackTitle}: OfferPageProps) => {
   const problem = data?.problem;
   const solution = data?.solution;
 
-  const investmentValue = data?.investmentRange
-    ?? (data?.investmentTiers && data.investmentTiers.length > 0
-      ? data.investmentTiers.map((tier) => `${tier.label}: ${tier.amount}`).join(" · ")
-      : null);
-
   const metadataItems = [
-    ...(investmentValue ? [{label: "Investment", value: investmentValue}] : []),
     ...(data?.timeline ? [{label: "Timeline", value: data.timeline}] : []),
     ...(data?.deliverables?.length ? [{label: "Core Systems", value: `${data.deliverables.length} Deliverables`}] : []),
   ];
@@ -123,40 +108,11 @@ export const OfferPage = ({data, fallbackTitle}: OfferPageProps) => {
         </EditorialSection>
       ) : null}
 
-      {data?.investmentRange || (data?.investmentTiers && data.investmentTiers.length > 0) || data?.timeline ? (
+      {data?.timeline ? (
         <section className="bg-indigo text-canvas">
-          <div className="mx-auto grid w-full max-w-main gap-px px-6 py-20 md:grid-cols-2 lg:px-10 lg:py-28">
-            {data.investmentTiers && data.investmentTiers.length > 0 ? (
-              <article className="border-t border-canvas/25 pt-6 md:pr-10">
-                <p className="text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Investment structure</p>
-                {data.investmentRange ? (
-                  <p className="mt-4 font-display text-3xl font-semibold tracking-[-0.03em]">{data.investmentRange}</p>
-                ) : null}
-                <div className="mt-5 space-y-4">
-                  {data.investmentTiers.map((tier) => (
-                    <div key={tier.label} className="border-l-2 border-teal-300/60 pl-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="font-display text-base font-semibold text-canvas">{tier.label}</span>
-                        <span className="font-display text-lg font-bold text-teal-300">{tier.amount}</span>
-                      </div>
-                      {tier.description ? <p className="mt-1 text-sm text-canvas/75">{tier.description}</p> : null}
-                      {tier.timeline ? <p className="mt-0.5 text-xs text-canvas/60">Timeline: {tier.timeline}</p> : null}
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ) : data.investmentRange ? (
-              <article className="border-t border-canvas/25 pt-6 md:pr-10">
-                <p className="text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Investment guidance</p>
-                <p className="mt-6 font-display text-3xl font-semibold tracking-[-0.03em]">{data.investmentRange}</p>
-              </article>
-            ) : null}
-            {data.timeline ? (
-              <article className="border-t border-canvas/25 pt-6 md:pl-10">
-                <p className="text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Timeline</p>
-                <p className="mt-6 text-lg leading-8 text-canvas/75">{data.timeline}</p>
-              </article>
-            ) : null}
+          <div className="mx-auto w-full max-w-main px-6 py-14 lg:px-10 lg:py-20">
+            <h2 className="border-t border-canvas/25 pt-6 text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Timeline</h2>
+            <p className="mt-4 max-w-prose text-lg leading-8 text-canvas/75">{data.timeline}</p>
           </div>
         </section>
       ) : null}

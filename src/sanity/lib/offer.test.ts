@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {offerDirectoryQuery} from "./queries";
+import {homePageQuery, offerDirectoryQuery, offerPageQuery} from "./queries";
 
 describe("offerDirectoryQuery", () => {
   it("sorts Services offers by the editor-controlled order with a title fallback", () => {
@@ -11,6 +11,9 @@ describe("offerDirectoryQuery", () => {
     expect(offerDirectoryQuery).toContain("fitReasons,");
     expect(offerDirectoryQuery).toContain("primaryGoal,");
     expect(offerDirectoryQuery).toContain("bestFor,");
-    expect(offerDirectoryQuery).toContain("investmentTiers[]{");
+  });
+
+  it.each([homePageQuery, offerDirectoryQuery, offerPageQuery])("does not request private offer pricing", (query) => {
+    expect(query).not.toMatch(/investmentRange|investmentTiers/);
   });
 });

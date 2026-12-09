@@ -1,4 +1,5 @@
 import type {SeoData} from "@/lib/seo";
+import {retiredOfferSlugs} from "@/lib/service-offers";
 
 import {fetchSanity} from "./fetchPage";
 import {siteSeoQuery, sitemapContentQuery} from "./queries";
@@ -23,5 +24,5 @@ export function getSiteSeo() {
 }
 
 export function getSitemapContent() {
-  return fetchSanity<SitemapContent>(sitemapContentQuery);
+  return fetchSanity<SitemapContent>(sitemapContentQuery, {retiredOfferSlugs});
 }

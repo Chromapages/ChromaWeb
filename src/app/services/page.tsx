@@ -8,7 +8,7 @@ import {getOffers} from "@/sanity/lib/offer";
 
 export const metadata: Metadata = buildMetadata({
   title: "Solutions & Engagements",
-  description: "Defined digital engagements and industry-specific digital upgrade solutions for service businesses.",
+  description: "Explore Local AI Setup + Care, Business Website Builds, and Website & App Care from ChromaPages.",
   path: "/services",
 });
 

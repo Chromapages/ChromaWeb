@@ -61,11 +61,10 @@ export const homePageQuery = defineQuery(`
     industries,
     closingCta,
     closingCtaAction,
-    "offerCards": *[_type == "offer"] | order(coalesce(order, 9999) asc, title asc) {
+    "offerCards": *[_type == "offer" && slug.current in $serviceSlugs] | order(coalesce(order, 9999) asc, title asc) {
       title,
       "slug": slug.current,
-      summary,
-      investmentRange
+      summary
     },
     "caseStudies": *[${completeCaseStudyFilter}] | order(_createdAt desc)[0...3] {
       "title": publicTitle,
@@ -94,13 +93,6 @@ export const offerPageQuery = defineQuery(`
     "problem": pt::text(problem),
     "solution": pt::text(solution),
     deliverables,
-    investmentRange,
-    investmentTiers[]{
-      label,
-      amount,
-      description,
-      timeline
-    },
     timeline,
     deliverySteps,
     cta,
@@ -112,7 +104,7 @@ export const offerPageQuery = defineQuery(`
 `);
 
 export const offerDirectoryQuery = defineQuery(`
-  *[_type == "offer" && defined(slug.current)] | order(coalesce(order, 9999) asc, title asc){
+  *[_type == "offer" && slug.current in $serviceSlugs] | order(coalesce(order, 9999) asc, title asc){
     title,
     order,
     "image": image{"url": asset->url, alt},
@@ -125,13 +117,6 @@ export const offerDirectoryQuery = defineQuery(`
     bestFor,
     fitReasons,
     deliverables,
-    investmentRange,
-    investmentTiers[]{
-      label,
-      amount,
-      description,
-      timeline
-    },
     timeline,
     cta
   }
@@ -447,7 +432,7 @@ export const siteSeoQuery = defineQuery(`
 `);
 
 export const sitemapContentQuery = defineQuery(`{
-  "offers": *[_type == "offer" && defined(slug.current)]{"slug": slug.current, _updatedAt},
+  "offers": *[_type == "offer" && defined(slug.current) && !(slug.current in $retiredOfferSlugs)]{"slug": slug.current, _updatedAt},
   "industries": *[_type == "industry" && publishingStatus == "publishedReady" && slug.current != "placeholder"]{"slug": slug.current, _updatedAt},
   "insights": *[${publicInsightFilter}]{"slug": slug.current, _updatedAt},
   "caseStudies": *[${completeCaseStudyFilter}]{"slug": slug.current, _updatedAt}

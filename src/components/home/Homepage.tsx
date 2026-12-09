@@ -30,7 +30,7 @@ export type HomepageData = {
   industries?: HomepageSectionData | null;
   closingCta?: HomepageSectionData | null;
   closingCtaAction?: HomepageAction | null;
-  offerCards?: Array<{title?: string | null; slug?: string | null; summary?: string | null; investmentRange?: string | null}> | null;
+  offerCards?: Array<{title?: string | null; slug?: string | null; summary?: string | null}> | null;
   caseStudies?: Array<{title?: string | null; slug?: string | null; classification?: string | null}> | null;
   industryCards?: Array<{title?: string | null; slug?: string | null}> | null;
 };

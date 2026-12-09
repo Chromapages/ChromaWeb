@@ -4,6 +4,7 @@ import {useActionState, useEffect, useRef, useState} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
 import {trackEvent} from "@/lib/analytics";
+import {serviceOffers} from "@/lib/service-offers";
 import {intakeRequestTypes, type IntakeRequestType, type ProjectFitService} from "@/types/intake";
 
 const initialState: ProjectFitState = {
@@ -219,13 +220,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
         {/* Section 2: Trigger & Tension */}
         <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
           <legend className="font-display text-lg font-semibold text-ink">
-            02 / Trigger & Digital Mismatch
+            02 / What You Need
           </legend>
 
           <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            What changed that makes the website important now? *
+            Why is this a priority now? *
             <span className="text-[11px] font-normal normal-case text-ink/60">
-              E.g., higher pricing, advisory repositioning, new locations, marketing campaigns, leadership frustration.
+              For example, a new website launch, recurring bugs, or a process your team struggles with.
             </span>
             <textarea
               required
@@ -233,21 +234,19 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
               maxLength={1500}
               {...fieldState("trigger")}
               rows={3}
-              placeholder="We recently expanded into advisory services and raised our fees, but our website still looks like a basic tax filing office."
               className={`${fieldClass} text-sm`}
             />
             {fieldError("trigger")}
           </label>
 
           <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            What should qualified visitors understand or do more clearly? *
+            What should this help people do? *
             <textarea
               required
               name="desiredAction"
               maxLength={1500}
               {...fieldState("desiredAction")}
               rows={2}
-              placeholder="Book a high-value consultation, understand our partner depth, and trust our pricing before the first call."
               className={`${fieldClass} text-sm`}
             />
             {fieldError("desiredAction")}
@@ -262,7 +261,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Likely Service Interest *
+              Which service are you interested in? *
               <select
                 required
                 name="serviceInterest"
@@ -270,12 +269,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
                 {...fieldState("serviceInterest")}
                 className={`${fieldClass} text-sm`}
               >
-                <option value="signature-website">Signature Website</option>
-                <option value="landing-page-sprint">Landing Page Sprint</option>
-                <option value="digital-product-build">Digital Product Build</option>
-                <option value="growth-partnership">Growth Partnership</option>
-                <option value="digital-elevation-audit">Digital Elevation Audit</option>
-                <option value="website-care-plan">Website Care Plan</option>
+                {serviceOffers.map(({slug, title}) => <option key={slug} value={slug}>{title}</option>)}
                 <option value="unsure">Not sure yet</option>
               </select>
               {fieldError("serviceInterest")}

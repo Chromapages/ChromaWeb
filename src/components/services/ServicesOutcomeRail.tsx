@@ -31,7 +31,7 @@ type ServicesOutcomeRailProps = {
 };
 
 export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcomeRailProps) => {
-  const [selectedSlug, setSelectedSlug] = useState(engagements[0]?.slug ?? "");
+  const [selectedSlug, setSelectedSlug] = useState<ServicesEngagement["slug"] | "">(engagements[0]?.slug ?? "");
   const [proofIndex, setProofIndex] = useState(0);
   const selected = engagements.find((e) => e.slug === selectedSlug) ?? engagements[0];
   const relatedProofs = (caseStudies ?? []).filter((caseStudy) =>
@@ -88,11 +88,12 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
   const scrollToCard = (index: number) => {
     const container = carouselRef.current;
     if (!container || container.scrollWidth <= container.clientWidth) return;
-    container.scrollTo({ left: index * getCardWidth(), behavior: "smooth" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    container.scrollTo({ left: index * getCardWidth(), behavior });
   };
 
   // ── Dot-tap / radio-select ──────────────────────────────────────────────────
-  const handleSelect = (slug: string, index: number) => {
+  const handleSelect = (slug: ServicesEngagement["slug"], index: number) => {
     setSelectedSlug(slug);
     scrollToCard(index);
   };
@@ -178,7 +179,7 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
         <fieldset className="mt-8 w-full min-w-0 max-w-full overflow-hidden border-0 p-0 xl:hidden">
           <legend className="sr-only">Choose the business outcome closest to your situation</legend>
           <div
-            className="flex w-full min-w-0 max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:overflow-visible sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory select-none sm:select-auto cursor-grab active:cursor-grabbing sm:cursor-default [touch-action:pan-y]"
+            className="flex w-full min-w-0 max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory select-none sm:select-auto cursor-grab active:cursor-grabbing sm:cursor-default [touch-action:pan-y]"
             onPointerCancel={handlePointerUp}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -226,21 +227,20 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
           </div>
         </fieldset>
 
-        <div aria-label="Outcome pathways pagination" className="mt-2 flex items-center justify-center gap-1 sm:hidden" role="tablist">
+        <div aria-label="Outcome pathways pagination" className="mt-2 flex items-center justify-center gap-1 sm:hidden" role="group">
           {engagements.map((engagement, index) => {
             const isSelected = engagement.slug === selected.slug;
             return (
               <button
                 aria-label={`Select option ${index + 1}: ${engagement.name}`}
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
                 key={engagement.slug}
                 onClick={() => handleSelect(engagement.slug, index)}
-                role="tab"
                 type="button"
               >
                 <span
-                  className={"block h-2 rounded-full transition-all duration-300 " + (
+                  className={"block h-2 rounded-full " + (
                     isSelected ? "w-7 bg-teal" : "w-2 bg-ink/25 hover:bg-ink/40"
                   )}
                 />
@@ -304,33 +304,12 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                   {selected.shortTransformation ? <p className="mt-4 max-w-4xl text-sm font-semibold leading-6 tracking-[0.12em] text-teal uppercase">{selected.shortTransformation}</p> : null}
                   {selected.shortDescription ? <p className="mt-6 max-w-4xl text-base leading-7 text-ink/70 2xl:text-lg 2xl:leading-8">{selected.shortDescription}</p> : null}
 
-                  <dl className="mt-8 grid grid-cols-3 divide-x divide-ink/15 border-y border-ink/15 py-5">
-                    {selected.bestFor ? <div className="pr-6"><dt className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Best when</dt><dd className="mt-2 line-clamp-3 text-sm leading-6 text-ink/70">{selected.bestFor}</dd></div> : <div />}
-                    {selected.timeline ? <div className="px-6"><dt className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Timeline</dt><dd className="mt-2 font-display text-base font-bold text-ink">{selected.timeline}</dd></div> : <div />}
-                    {selected.investment || (selected.investmentTiers && selected.investmentTiers.length > 0) ? (
-                      <div className="pl-6">
-                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Investment</dt>
-                        {selected.investment ? (
-                          <dd className="mt-2 font-display text-base font-bold text-ink">{selected.investment}</dd>
-                        ) : null}
-                        {selected.investmentTiers && selected.investmentTiers.length > 0 ? (
-                          <div className={`space-y-2 ${selected.investment ? "mt-3 border-t border-ink/10 pt-2.5" : "mt-2"}`}>
-                            {selected.investmentTiers.map((tier) => (
-                              <div className="border-l-2 border-teal/40 pl-2.5" key={tier.label}>
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <span className="text-xs font-semibold text-ink/75 uppercase tracking-wider">{tier.label}</span>
-                                  <span className="font-display text-sm font-bold text-ink">{tier.amount}</span>
-                                </div>
-                                {tier.description ? (
-                                  <p className="mt-0.5 text-[11px] leading-tight text-ink/55">{tier.description}</p>
-                                ) : null}
-                              </div>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : <div />}
-                  </dl>
+                   {selected.bestFor || selected.timeline ? (
+                     <dl className="mt-8 grid grid-cols-2 gap-6 border-y border-ink/15 py-5">
+                       {selected.bestFor ? <div><dt className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Best when</dt><dd className="mt-2 text-sm leading-6 text-ink/70">{selected.bestFor}</dd></div> : null}
+                       {selected.timeline ? <div><dt className="text-[10px] font-semibold tracking-[0.16em] text-teal uppercase">Timeline</dt><dd className="mt-2 font-display text-base font-bold text-ink">{selected.timeline}</dd></div> : null}
+                     </dl>
+                   ) : null}
                 </div>
                 {selected.optionalMedia ? (
                   <div className="relative min-h-[36rem] border-l border-ink/15 bg-ink">
@@ -432,26 +411,9 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                   </ul>
                 </div>
               ) : null}
-              {selected.timeline || selected.investment || (selected.investmentTiers && selected.investmentTiers.length > 0) ? (
-                <dl className="mt-6 sm:mt-8 grid grid-cols-2 gap-4 border-t border-ink/15 pt-5 sm:pt-6">
-                  {selected.timeline ? <div><dt className="text-[10px] font-semibold tracking-[0.18em] text-teal uppercase">Typical Timeline</dt><dd className="mt-1.5 font-display text-sm sm:text-base font-bold text-ink">{selected.timeline}</dd></div> : null}
-                  {selected.investment ? <div><dt className="text-[10px] font-semibold tracking-[0.18em] text-teal uppercase">Typical Investment</dt><dd className="mt-1.5 font-display text-sm sm:text-base font-bold text-ink">{selected.investment}</dd></div> : null}
-                  {selected.investmentTiers && selected.investmentTiers.length > 0 ? (
-                    <div className="col-span-2 border-t border-ink/10 pt-3">
-                      <dt className="text-[10px] font-semibold tracking-[0.18em] text-teal uppercase">Investment Breakdown</dt>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        {selected.investmentTiers.map((tier) => (
-                          <div className="rounded-lg border border-ink/10 bg-canvas/60 p-2.5" key={tier.label}>
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-xs font-semibold text-ink/80">{tier.label}</span>
-                              <span className="font-display text-sm font-bold text-indigo">{tier.amount}</span>
-                            </div>
-                            {tier.description ? <p className="mt-1 text-[11px] leading-tight text-ink/60">{tier.description}</p> : null}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
+              {selected.timeline ? (
+                <dl className="mt-6 border-t border-ink/15 pt-5 sm:mt-8 sm:pt-6">
+                  <div><dt className="text-[10px] font-semibold tracking-[0.18em] text-teal uppercase">Typical Timeline</dt><dd className="mt-1.5 font-display text-sm font-bold text-ink sm:text-base">{selected.timeline}</dd></div>
                 </dl>
               ) : null}
             </div>

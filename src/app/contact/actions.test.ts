@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/sanity/lib/contentPages", () => ({getContactPage}));
 
 import {submitProjectFit} from "./actions";
+import {serviceOffers, getServiceHint} from "@/lib/service-offers";
 
 const attemptKey = "8afd9c9f-2df1-46ee-9d2d-503ebcf8ce13";
 const inquiryId = "40a4c6c7-18d9-44ef-ab5c-8029b474400a";
@@ -66,6 +67,22 @@ describe("Project Fit submissions", () => {
       projectType: "signature-website", budgetRange: "18k-35k",
       message: expect.stringContaining("Additional context: Synthetic inquiry"),
     });
+  });
+
+  it.each(serviceOffers)("accepts and stores $title without changing the attempt key", async ({slug}) => {
+    const fields = projectFit();
+    fields.set("serviceInterest", slug);
+    fields.set("investmentRange", "flexible");
+    expect(await submitProjectFit({success: false}, fields)).toMatchObject({success: true, reference: "REQ-9001"});
+    expect(JSON.parse(fetchDatabase.mock.calls[0][1].body).input).toMatchObject({keyHash, projectType: slug, budgetRange: "flexible"});
+  });
+
+  it("resolves supported service hints without mislabeling retired audit links", () => {
+    expect(getServiceHint("signature-website")).toBe("business-website-builds");
+    expect(getServiceHint("website-care-plan")).toBe("website-app-care");
+    expect(getServiceHint("digital-elevation-audit")).toBe("unsure");
+    expect(getServiceHint("toString")).toBeUndefined();
+    expect(getServiceHint(["local-ai-setup-care"])).toBeUndefined();
   });
 
   it("rejects a honeypot and refuses to show success without a confirmed reference", async () => {

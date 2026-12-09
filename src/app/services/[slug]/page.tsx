@@ -3,6 +3,7 @@ import type {Metadata} from "next";
 
 import {OfferPage} from "@/components/offer/OfferPage";
 import {buildMetadata} from "@/lib/seo";
+import {getServiceHint} from "@/lib/service-offers";
 import {getOffer} from "@/sanity/lib/offer";
 
 export function generateStaticParams() {
@@ -23,5 +24,11 @@ export default async function ServicePage({params}: {params: Promise<{slug: stri
 
   if (!offer.data) notFound();
 
-  return <OfferPage data={offer.data} fallbackTitle="Service" />;
+  const serviceHint = getServiceHint(slug);
+  const {cta} = offer.data;
+  const data = serviceHint && cta?.href === "/contact"
+    ? {...offer.data, cta: {...cta, href: `/contact?service=${serviceHint}`}}
+    : offer.data;
+
+  return <OfferPage data={data} fallbackTitle="Service" />;
 }

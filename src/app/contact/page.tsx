@@ -4,8 +4,8 @@ import {randomUUID} from "node:crypto";
 import {ContactPage} from "@/components/content/SingletonPages";
 import {isIntakeReady} from "@/lib/intake-store";
 import {buildMetadata} from "@/lib/seo";
+import {getServiceHint} from "@/lib/service-offers";
 import {getContactPage} from "@/sanity/lib/contentPages";
-import {projectFitServices} from "@/types/intake";
 
 export async function generateMetadata(): Promise<Metadata> {
   const contactPage = await getContactPage();
@@ -18,7 +18,7 @@ export default async function ContactRoute({searchParams}: {
   await connection();
   const [contactPage, {service, reason}] = await Promise.all([getContactPage(), searchParams]);
   const existingClient = reason === "client";
-  const serviceHint = existingClient ? undefined : projectFitServices.find((name) => name !== "unsure" && name === service);
+  const serviceHint = existingClient ? undefined : getServiceHint(service);
   const intakeAvailable = contactPage.data && !contactPage.data.formNotice?.trim() ? await isIntakeReady() : false;
   return <ContactPage data={contactPage.data ?? {}} intakeAvailable={intakeAvailable} attemptKey={randomUUID()} serviceHint={serviceHint} existingClient={existingClient} />;
 }
