@@ -5,19 +5,10 @@ import {OfferPage} from "@/components/offer/OfferPage";
 import {buildMetadata} from "@/lib/seo";
 import {getOffer} from "@/sanity/lib/offer";
 
-const serviceRoutes = [
-  {slug: "signature-website", fallbackTitle: "Signature Website"},
-  {slug: "landing-page-sprint", fallbackTitle: "Landing Page Sprint"},
-  {slug: "digital-product-build", fallbackTitle: "Digital Product Build"},
-  {slug: "growth-partnership", fallbackTitle: "Growth Partnership"},
-  {slug: "digital-elevation-audit", fallbackTitle: "Digital Elevation Audit"},
-] as const;
-
 export function generateStaticParams() {
-  return serviceRoutes.map(({slug}) => ({slug}));
+  // Generate published offers on request so new Sanity offers need no redeploy.
+  return [];
 }
-
-export const dynamicParams = false;
 
 export async function generateMetadata({params}: {params: Promise<{slug: string}>}): Promise<Metadata> {
   const {slug} = await params;
@@ -28,15 +19,9 @@ export async function generateMetadata({params}: {params: Promise<{slug: string}
 
 export default async function ServicePage({params}: {params: Promise<{slug: string}>}) {
   const {slug} = await params;
-  const service = serviceRoutes.find((candidate) => candidate.slug === slug);
-
-  if (!service) {
-    notFound();
-  }
-
   const offer = await getOffer(slug);
 
   if (!offer.data) notFound();
 
-  return <OfferPage data={offer.data} fallbackTitle={service.fallbackTitle} />;
+  return <OfferPage data={offer.data} fallbackTitle="Service" />;
 }

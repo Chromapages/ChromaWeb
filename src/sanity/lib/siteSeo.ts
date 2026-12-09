@@ -12,6 +12,7 @@ export type SiteSeoData = {
 };
 
 export type SitemapContent = {
+  offers?: Array<{slug?: string | null; _updatedAt?: string | null}> | null;
   industries?: Array<{slug?: string | null; _updatedAt?: string | null}> | null;
   insights?: Array<{slug?: string | null; _updatedAt?: string | null}> | null;
   caseStudies?: Array<{slug?: string | null; _updatedAt?: string | null}> | null;

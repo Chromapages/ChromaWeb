@@ -19,14 +19,18 @@ describe("sitemap publishing eligibility", () => {
     expect(urls).not.toContain(absoluteUrl("/insights"));
   });
 
-  it("includes an index along with its public detail URLs", async () => {
+  it("includes published offer URLs and indexes with public detail URLs", async () => {
     vi.mocked(getSitemapContent).mockResolvedValue({
       status: "connected",
-      data: {caseStudies: [{slug: "published-project"}], insights: [{slug: "published-article"}]},
+      data: {
+        offers: [{slug: "local-ai-setup-care"}],
+        caseStudies: [{slug: "published-project"}],
+        insights: [{slug: "published-article"}],
+      },
     });
     const urls = (await sitemap()).map(({url}) => url);
     expect(urls).toEqual(expect.arrayContaining(
-      ["/work", "/work/published-project", "/insights", "/insights/published-article"].map(absoluteUrl),
+      ["/services/local-ai-setup-care", "/work", "/work/published-project", "/insights", "/insights/published-article"].map(absoluteUrl),
     ));
   });
 });

@@ -447,6 +447,7 @@ export const siteSeoQuery = defineQuery(`
 `);
 
 export const sitemapContentQuery = defineQuery(`{
+  "offers": *[_type == "offer" && defined(slug.current)]{"slug": slug.current, _updatedAt},
   "industries": *[_type == "industry" && publishingStatus == "publishedReady" && slug.current != "placeholder"]{"slug": slug.current, _updatedAt},
   "insights": *[${publicInsightFilter}]{"slug": slug.current, _updatedAt},
   "caseStudies": *[${completeCaseStudyFilter}]{"slug": slug.current, _updatedAt}

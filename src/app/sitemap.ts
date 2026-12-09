@@ -6,11 +6,6 @@ import {getSitemapContent, type SitemapContent} from "@/sanity/lib/siteSeo";
 const fixedPaths = [
   "/",
   "/services",
-  "/services/signature-website",
-  "/services/landing-page-sprint",
-  "/services/digital-product-build",
-  "/services/growth-partnership",
-  "/services/digital-elevation-audit",
   "/process",
   "/contact",
 ];
@@ -29,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...fixedPaths.map((path) => ({url: absoluteUrl(path)})),
+    ...dynamicEntries(content.data?.offers, "/services"),
     ...dynamicEntries(content.data?.industries, "/industries"),
     ...(insights.length ? [{url: absoluteUrl("/insights")}, ...insights] : []),
     ...(work.length ? [{url: absoluteUrl("/work")}, ...work] : []),
