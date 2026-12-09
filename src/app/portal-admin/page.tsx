@@ -5,6 +5,7 @@ import IntakeInbox from "./Inbox";
 
 export default async function IntakeInboxPage() {
   await connection();
-  if (!(await getCurrentIntakeSession())?.isStaff) redirect("/portal-admin/login");
-  return <IntakeInbox />;
+  const access = await getCurrentIntakeSession();
+  if (access.kind !== "authorized") redirect("/portal-admin/login");
+  return <IntakeInbox key={access.accountId} accountId={access.accountId} expiresAt={access.expiresAt} />;
 }

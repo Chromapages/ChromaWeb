@@ -27,3 +27,7 @@
 .staff-intake button[aria-pressed="true"] {
   border-color: #a5b4fc;
 }
+
+.staff-intake [data-staff-suspended] {
+  visibility: hidden;
+}

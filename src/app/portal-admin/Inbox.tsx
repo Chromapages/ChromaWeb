@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import type { IntakeRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
+import type { IntakeRequest as ContactRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
+import { StaffShell, StaffSignInForm, StaffTitle } from './StaffForms'
 
 const statusLabels = {
   new: 'New',
@@ -27,15 +27,19 @@ const requestTextFields = [
   'budgetRange',
   'message',
   'notes',
+  'notesVersion',
   'createdAt',
   'updatedAt',
 ] as const
 
+type IntakeRequest = ContactRequest & { notesVersion: string }
 type RequestPatch = Partial<Pick<IntakeRequest, 'status' | 'notes'>>
+type Draft = { text: string; notesVersion: string }
+type Lock = 'expired' | 'verification_required' | 'denied' | 'limited' | 'unavailable'
 type SaveState = {
   id: string
   field: 'status' | 'notes'
-  phase: 'pending' | 'saved' | 'error'
+  phase: 'pending' | 'saved' | 'error' | 'conflict'
 }
 type Filter = 'all' | IntakeStatus
 type ListLoad = 'initial' | 'refresh' | 'older'
@@ -86,8 +90,26 @@ function formatDate(value: string, format = dateFormat) {
   return Number.isNaN(date.getTime()) ? 'Unavailable' : format.format(date)
 }
 
-export default function AdminDashboardPage() {
-  const router = useRouter()
+async function accessFailure(response: Response): Promise<Lock | null> {
+  if (response.status === 401) return 'expired'
+  if (response.status === 429) return 'limited'
+  if (response.status === 503) return 'unavailable'
+  if (response.status === 403) {
+    const body = await response.json().catch(() => null)
+    return body?.code === 'verification_required' ? 'verification_required' : 'denied'
+  }
+  return null
+}
+
+const lockMessages: Record<Lock, string> = {
+  expired: 'Your session ended. Sign in again to continue.',
+  verification_required: 'Verify your sign-in again before opening the inbox.',
+  denied: 'This account no longer has access to this inbox tab. Contact your ChromaPages administrator if you need help.',
+  limited: 'Too many requests. Wait a few minutes, then check your access again.',
+  unavailable: 'The staff inbox is temporarily unavailable. Check your access again in a few minutes.',
+}
+
+export default function AdminDashboardPage({accountId, expiresAt}: {accountId: string; expiresAt: string}) {
   const [requests, setRequests] = useState<IntakeRequest[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [pendingLoad, setPendingLoad] = useState<ListLoad | null>('initial')
@@ -96,11 +118,35 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [save, setSave] = useState<SaveState | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [lock, setLock] = useState<Lock | null>(null)
+  const [checking, setChecking] = useState(false)
   const busy = useRef(false)
   const pagesLoaded = useRef(0)
+  const dataScope = useRef(0)
+  const inbox = useRef<HTMLDivElement>(null)
+  const checkInFlight = useRef<AbortController | null>(null)
+  const sessionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const deadline = useRef<number | null>(null)
+  const dirty = Object.keys(drafts).length > 0
+
+  const lockInbox = useCallback((reason: Lock) => {
+    ++dataScope.current
+    checkInFlight.current?.abort()
+    if (sessionTimer.current) clearTimeout(sessionTimer.current)
+    setLock(reason)
+    setChecking(false)
+    setRequests([])
+    setNextCursor(null)
+    setSave(null)
+    setSearch('')
+    if (reason === 'denied') {
+      setDrafts({})
+      setSelectedId(null)
+    }
+  }, [])
 
   const loadRequests = useCallback(
     async ({
@@ -114,6 +160,7 @@ export default function AdminDashboardPage() {
       const fetchSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
       const fetched = new Map<string, IntakeRequest>()
       const visited = new Set<string>()
+      const scope = dataScope.current
       let next = cursor ?? null
       let pageCount = 0
 
@@ -124,11 +171,13 @@ export default function AdminDashboardPage() {
             next === null ? '' : `?${new URLSearchParams({ cursor: next })}`
           const response = await fetch(`/api/admin/requests${query}`, {
             cache: 'no-store',
+            headers: { 'x-staff-account': accountId },
             signal: fetchSignal,
           })
-          if (signal?.aborted) return
-          if (response.status === 401) {
-            router.replace('/portal-admin/login')
+          const failure = await accessFailure(response)
+          if (signal?.aborted || scope !== dataScope.current) return
+          if (failure) {
+            lockInbox(failure)
             return
           }
           if (!response.ok) throw new Error()
@@ -157,7 +206,7 @@ export default function AdminDashboardPage() {
             (selectedId != null && !fetched.has(selectedId)))
         )
 
-        if (signal?.aborted) return
+        if (signal?.aborted || scope !== dataScope.current) return
         if (mode === 'older') {
           setRequests((current) => {
             const seen = new Set(current.map((row) => row.id))
@@ -172,6 +221,18 @@ export default function AdminDashboardPage() {
           setRequests([...fetched.values()])
           pagesLoaded.current = pageCount
         }
+        setDrafts((current) => {
+          const confirmed = Object.keys(current).filter((id) => fetched.get(id)?.notes === current[id].text)
+          if (!confirmed.length) return current
+          const next = {...current}
+          for (const id of confirmed) delete next[id]
+          return next
+        })
+        setSave((current) => {
+          if (!current || current.field !== 'notes' || current.phase !== 'error') return current
+          const saved = fetched.get(current.id)
+          return saved ? null : current
+        })
         if (
           next === null &&
           document.activeElement?.id === 'load-older-requests'
@@ -180,7 +241,7 @@ export default function AdminDashboardPage() {
         }
         setNextCursor(next)
       } catch {
-        if (signal?.aborted) return
+        if (signal?.aborted || scope !== dataScope.current) return
         if (mode === 'older') {
           setOlderError(
             'Couldn’t load older requests. Try again or refresh the list.'
@@ -193,10 +254,10 @@ export default function AdminDashboardPage() {
           )
         }
       } finally {
-        if (!signal?.aborted) setPendingLoad(null)
+        if (!signal?.aborted && scope === dataScope.current) setPendingLoad(null)
       }
     },
-    [router]
+    [accountId, lockInbox]
   )
 
   useEffect(() => {
@@ -208,6 +269,101 @@ export default function AdminDashboardPage() {
     })
     return () => controller.abort()
   }, [loadRequests])
+
+  const checkSession = useCallback(async function checkSession(mode: 'check' | 'activity' | 'resume') {
+    if (document.visibilityState === 'hidden') return
+    if (checkInFlight.current && mode === 'activity') return
+    checkInFlight.current?.abort()
+    const controller = new AbortController()
+    checkInFlight.current = controller
+    if (mode !== 'activity') setChecking(true)
+    try {
+      const response = await fetch('/api/admin/requests/session', {
+        method: mode === 'activity' ? 'POST' : 'GET',
+        cache: 'no-store',
+        headers: { 'x-staff-account': accountId },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+      })
+      const failure = await accessFailure(response)
+      if (controller.signal.aborted) return
+      if (failure) return lockInbox(failure)
+      if (!response.ok) throw new Error()
+      const access = await response.json()
+      if (controller.signal.aborted || document.visibilityState !== 'visible') return
+      if (access.accountId !== accountId) return lockInbox('denied')
+      if (!Number.isFinite(access.remainingMs) || access.remainingMs <= 0) return lockInbox('expired')
+      deadline.current = performance.now() + access.remainingMs
+      if (sessionTimer.current) clearTimeout(sessionTimer.current)
+      sessionTimer.current = setTimeout(() => void checkSession('check'), access.remainingMs)
+      inbox.current?.removeAttribute('data-staff-suspended')
+      if (mode === 'resume') {
+        setLock(null)
+        setError(null)
+        setOlderError(null)
+        setPendingLoad('refresh')
+        await loadRequests({ mode: 'refresh', pages: 1, selectedId, signal: controller.signal })
+      }
+    } catch {
+      if (!controller.signal.aborted) lockInbox('unavailable')
+    } finally {
+      if (checkInFlight.current === controller) {
+        checkInFlight.current = null
+        if (!controller.signal.aborted) setChecking(false)
+      }
+    }
+  }, [accountId, loadRequests, lockInbox, selectedId])
+
+  const sessionCheck = useRef(checkSession)
+  useEffect(() => { sessionCheck.current = checkSession }, [checkSession])
+
+  useEffect(() => {
+    if (lock || loggingOut) return
+    let lastActivity = 0
+    const suspend = () => inbox.current?.setAttribute('data-staff-suspended', '')
+    const recheck = () => {
+      suspend()
+      if (document.visibilityState === 'visible') void sessionCheck.current('check')
+    }
+    const recordActivity = (event: Event) => {
+      if (!event.isTrusted || document.visibilityState !== 'visible' || Date.now() - lastActivity < 30_000) return
+      lastActivity = Date.now()
+      void sessionCheck.current('activity')
+    }
+    const remaining = deadline.current === null ? Date.parse(expiresAt) - Date.now()
+      : deadline.current - performance.now()
+    sessionTimer.current = setTimeout(() => void sessionCheck.current('check'), Math.max(0, remaining))
+    document.addEventListener('visibilitychange', recheck)
+    window.addEventListener('pagehide', suspend)
+    window.addEventListener('pageshow', recheck)
+    window.addEventListener('focus', recheck)
+    document.addEventListener('pointerdown', recordActivity, {passive: true})
+    document.addEventListener('keydown', recordActivity)
+    return () => {
+      if (sessionTimer.current) clearTimeout(sessionTimer.current)
+      document.removeEventListener('visibilitychange', recheck)
+      window.removeEventListener('pagehide', suspend)
+      window.removeEventListener('pageshow', recheck)
+      window.removeEventListener('focus', recheck)
+      document.removeEventListener('pointerdown', recordActivity)
+      document.removeEventListener('keydown', recordActivity)
+    }
+  }, [expiresAt, lock, loggingOut])
+
+  useEffect(() => {
+    if (!dirty) return
+    const preventLoss = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', preventLoss)
+    return () => window.removeEventListener('beforeunload', preventLoss)
+  }, [dirty])
+
+  const resume = useCallback(() => void sessionCheck.current('resume'), [])
+  const cancel = useCallback(() => {
+    setDrafts({})
+    setSelectedId(null)
+  }, [])
 
   function refresh() {
     if (busy.current || pendingLoad !== null) return
@@ -239,20 +395,24 @@ export default function AdminDashboardPage() {
 
   async function logout() {
     if (busy.current) return
+    if (dirty && !window.confirm('Sign out and discard the unsaved notes in this tab?')) return
+    setDrafts({})
+    setRequests([])
     busy.current = true
     setLoggingOut(true)
     setError(null)
     try {
       const response = await fetch('/api/admin/requests/logout', {
         method: 'POST',
+        headers: { 'x-staff-account': accountId },
         signal: AbortSignal.timeout(15_000),
       })
       if (response.status !== 204) throw new Error()
-      router.replace('/portal-admin/login')
+      window.location.replace('/portal-admin/login')
     } catch {
       busy.current = false
       setLoggingOut(false)
-      setError('Couldn’t confirm logout. Try again.')
+      setError('Couldn’t confirm sign-out. Try signing out again.')
     }
   }
 
@@ -260,24 +420,34 @@ export default function AdminDashboardPage() {
     if (busy.current) return
     busy.current = true
     const field = patch.status === undefined ? 'notes' : 'status'
+    const scope = dataScope.current
     setSave({ id, field, phase: 'pending' })
     try {
       const response = await fetch(
         `/api/admin/requests/${encodeURIComponent(id)}`,
         {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          headers: { 'Content-Type': 'application/json', 'x-staff-account': accountId },
+          body: JSON.stringify({...patch, notesVersion: patch.notes === undefined ? undefined : drafts[id]?.notesVersion}),
           signal: AbortSignal.timeout(15_000),
         }
       )
-      if (response.status === 401) {
-        router.replace('/portal-admin/login')
+      const failure = await accessFailure(response)
+      if (scope !== dataScope.current) return
+      if (failure) {
+        lockInbox(failure)
+        return
+      }
+      if (response.status === 409) {
+        setSave({id, field, phase: 'conflict'})
+        setPendingLoad('refresh')
+        await loadRequests({mode: 'refresh', selectedId: id})
         return
       }
       if (!response.ok) throw new Error()
       const data = await response.json()
       const updated: unknown = data?.request
+      if (scope !== dataScope.current) return
       if (
         data?.success !== true ||
         !isIntakeRequest(updated) ||
@@ -287,7 +457,7 @@ export default function AdminDashboardPage() {
       setRequests((rows) => rows.map((row) => (row.id === id ? updated : row)))
       if (patch.notes !== undefined) {
         setDrafts((current) => {
-          if (current[id] !== patch.notes) return current
+          if (current[id]?.text !== patch.notes) return current
           const next = { ...current }
           delete next[id]
           return next
@@ -295,7 +465,7 @@ export default function AdminDashboardPage() {
       }
       setSave({ id, field, phase: 'saved' })
     } catch {
-      setSave({ id, field, phase: 'error' })
+      if (scope === dataScope.current) setSave({ id, field, phase: 'error' })
     } finally {
       busy.current = false
     }
@@ -331,11 +501,31 @@ export default function AdminDashboardPage() {
     }
   }
   const saving = save?.phase === 'pending'
-  const controlsDisabled = pendingLoad !== null || saving || loggingOut
-  const draft = selected ? (drafts[selected.id] ?? selected.notes) : ''
+  const controlsDisabled = pendingLoad !== null || saving || loggingOut || checking
+  const draft = selected ? drafts[selected.id] : undefined
+
+  if (lock === 'expired' || lock === 'verification_required') {
+    return <StaffSignInForm initial={{kind: 'sign-in'}} onComplete={resume} onCancel={cancel}
+      lockedMessage={`${lockMessages[lock]}${dirty ? ' Unsaved notes are held in this tab for this account.' : ''}`} />
+  }
+  if (lock) {
+    return (
+      <StaffShell>
+        <StaffTitle focus>Inbox locked</StaffTitle>
+        <p role="status">{lockMessages[lock]}</p>
+        {lock === 'denied' ? (
+          <a className={actionClass} href="/portal-admin/login">Back to staff sign-in</a>
+        ) : (
+          <button type="button" className={actionClass} onClick={resume} disabled={checking}>
+            {checking ? 'Checking access…' : 'Check access again'}
+          </button>
+        )}
+      </StaffShell>
+    )
+  }
 
   return (
-    <div className="cp-dark min-h-screen">
+    <div ref={inbox} inert={checking || loggingOut} className="cp-dark min-h-screen">
       <div className="cp-container grid gap-6 py-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <aside aria-label="Request filters" className="min-w-0">
           <p className="font-semibold text-white">Chromapages</p>
@@ -383,6 +573,8 @@ export default function AdminDashboardPage() {
                 <input
                   type="search"
                   id="request-search"
+                  name="search"
+                  autoComplete="off"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   aria-describedby="request-search-scope"
@@ -499,12 +691,20 @@ export default function AdminDashboardPage() {
             {selected ? (
               <RequestDetails
                 request={selected}
-                draft={draft}
+                draft={draft?.text ?? selected.notes}
+                notesChanged={Boolean(draft && draft.notesVersion !== selected.notesVersion && draft.text !== selected.notes)}
                 save={save?.id === selected.id ? save : null}
                 disabled={controlsDisabled}
-                onDraft={(value) =>
-                  setDrafts((current) => ({ ...current, [selected.id]: value }))
-                }
+                onDraft={(text) => setDrafts((current) => {
+                  const next = {...current}
+                  if (text === selected.notes) delete next[selected.id]
+                  else next[selected.id] = {text, notesVersion: current[selected.id]?.notesVersion ?? selected.notesVersion}
+                  return next
+                })}
+                onUseLatest={() => setDrafts((current) => {
+                  const existing = current[selected.id]
+                  return existing ? {...current, [selected.id]: {...existing, notesVersion: selected.notesVersion}} : current
+                })}
                 onSave={(patch) => void saveRequest(selected.id, patch)}
               />
             ) : (
@@ -523,16 +723,20 @@ export default function AdminDashboardPage() {
 function RequestDetails({
   request,
   draft,
+  notesChanged,
   save,
   disabled,
   onDraft,
+  onUseLatest,
   onSave,
 }: {
   request: IntakeRequest
   draft: string
+  notesChanged: boolean
   save: SaveState | null
   disabled: boolean
   onDraft: (value: string) => void
+  onUseLatest: () => void
   onSave: (patch: RequestPatch) => void
 }) {
   const statusFeedback = save?.field === 'status' ? save.phase : null
@@ -585,6 +789,7 @@ function RequestDetails({
           </label>
           <select
             id="request-status"
+            name="status"
             value={request.status}
             disabled={disabled}
             onChange={(event) =>
@@ -670,6 +875,9 @@ function RequestDetails({
         </label>
         <textarea
           id="request-notes"
+          name="notes"
+          autoComplete="off"
+          disabled={disabled}
           rows={5}
           maxLength={notesLimit}
           value={draft}
@@ -680,12 +888,21 @@ function RequestDetails({
         <p id="request-notes-limit" className="text-muted-dark text-sm">
           Up to 5,000 characters.
         </p>
+        {notesChanged && (
+          <div className="mt-3 space-y-2">
+            <p role="status">Someone changed the saved notes. Review the current notes before saving your draft.</p>
+            <p className="wrap-anywhere whitespace-pre-wrap">{request.notes || 'The current notes are empty.'}</p>
+            <button type="button" className={actionClass} onClick={onUseLatest} disabled={disabled}>
+              Keep draft after review
+            </button>
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             className={actionClass}
             disabled={
-              disabled || draft === request.notes || draft.length > notesLimit
+              disabled || notesChanged || draft === request.notes || draft.length > notesLimit
             }
             onClick={() => onSave({ notes: draft })}
           >
@@ -696,6 +913,8 @@ function RequestDetails({
               ? 'Saving notes…'
               : notesFeedback === 'saved'
                 ? 'Notes saved.'
+                : notesFeedback === 'conflict' && !notesChanged
+                  ? 'The notes changed before saving. Refresh to check the current notes.'
                 : null}
           </p>
         </div>

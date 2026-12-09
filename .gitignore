@@ -19,6 +19,10 @@
 # Sanity Studio
 /.sanity
 
+# Local Supabase CLI state
+/supabase/.branches/
+/supabase/.temp/
+
 # Environment files
 .env*.local
 .env

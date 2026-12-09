@@ -8,7 +8,7 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   if (pathname === "/portal-admin" || pathname.startsWith("/portal-admin/")) {
     let response = NextResponse.next({request});
-    if (pathname === "/portal-admin") {
+    if (pathname === "/portal-admin" || pathname === "/portal-admin/login") {
       const auth = createIntakeStaffAuth({
         getAll: () => request.cookies.getAll(),
         setAll: (entries) => {
@@ -17,8 +17,8 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
           for (const {name, value, options} of entries) response.cookies.set(name, value, options);
         },
       });
-      // Persist Supabase's refreshed cookies before the inbox Server Component verifies access.
-      await auth?.auth.getSession();
+      // Persist refreshed cookies before the Server Component independently checks access.
+      await auth?.auth.getSession().catch(() => {});
     }
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");

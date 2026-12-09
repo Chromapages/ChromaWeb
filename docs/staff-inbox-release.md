@@ -1,0 +1,23 @@
+# Staff inbox release and recovery
+
+The staff inbox requires a password and a six-digit email code. Supabase verifies the password; the site verifies the code and grants access only to that session. Public Contact has its own storage and limits.
+
+## Isolated preview
+
+1. Run `pnpm install --frozen-lockfile` and `pnpm dlx supabase start` (CLI 3.x, Docker). Use synthetic accounts and inquiries only. Do not copy live mail credentials, passwords, or data into preview.
+2. Point `SUPABASE_URL` to `http://127.0.0.1:55421` and set `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from local Supabase status. Set `STAFF_PASSWORD_RESET_ORIGIN=http://localhost:3107`. Set a unique `STAFF_SIGNIN_CODE_KEY` (32 random bytes encoded as base64url), a synthetic `STAFF_SIGNIN_MAIL_FROM`, and `STAFF_SIGNIN_SMTP_HOST=127.0.0.1` and `STAFF_SIGNIN_SMTP_PORT=55425`. Leave SMTP credentials unset. Start Next with `pnpm dev --port 3107 --hostname localhost`. Both messages are captured at `http://127.0.0.1:55424`; no mail is sent externally.
+3. Create a confirmed synthetic Auth account, an eligible roster record, an organization and membership, plus a non-staff account. The original roster and Contact migrations are included to start a fresh preview. Verify their migration history before applying anything to an existing project; do not replay already applied migrations.
+4. Run `supabase/tests/staff_inbox.sql` with `psql -v ON_ERROR_STOP=1 -f` in preview. It checks grants, delivery confirmation, code expiry and reuse, shared limits, session expiry, and concurrent-edit protection, and rolls back its synthetic rows. Also check the normal site path: signed-out/denied access, code delivery and resend, same-tab sign-in, notes and stale edits, and all three Contact reasons with receipt reuse. Check the private response headers, return from a hidden tab, no staff analytics, keyboard and screen-reader operation, 320 CSS pixels, and 200% zoom.
+
+## Production sender and recovery
+
+- Confirm the verified staff email, the approved transactional sender, and mail delivery in the isolated hosted preview. The app uses `STAFF_SIGNIN_MAIL_FROM`, `STAFF_SIGNIN_SMTP_HOST`, `STAFF_SIGNIN_SMTP_PORT`, `STAFF_SIGNIN_SMTP_USER`, and `STAFF_SIGNIN_SMTP_PASSWORD`. Use TLS on port 465 or require STARTTLS on port 587; the plaintext exception is only for the local capture service. Use a separate `STAFF_SIGNIN_CODE_KEY` in each environment. Configure secrets through the hosting controls and never paste them into a ticket or commit.
+- The password-reset template is configured in Supabase, separately from sign-in mail. Allowlist the exact HTTPS `/portal-admin/reset-password` route, set `STAFF_PASSWORD_RESET_ORIGIN` to the site's origin, use a six-digit code with a 10-minute expiry, and turn off link rewriting. Restore the password with a reset code, then sign in with the new password and a fresh sign-in code. The password update revokes older provider sessions and their inbox grants. Review shared Auth settings and other consumers before changing the project-wide password policy.
+- If Eric loses access to the mailbox, use the mail provider or existing ChromaPages account-owner recovery outside the inbox. Rehearse that path before release. For an approved address change, update the confirmed Auth email and the staff roster and revoke the old provider sessions. The database clears old inbox grants when the email changes. For offboarding, remove roster access and revoke sessions before any regrant; a removed account is denied on its next protected request.
+- During a sender failure, do not bypass the email check. Use the operational sender and mailbox recovery paths, and leave public Contact available. Monitor aggregate send/verify failures, provider limits, and unexpected lockouts. Keep addresses, credentials, codes, cookies, inquiry text, and notes out of application logs.
+
+## Release gates
+
+- Confirm the Hostinger revision, auto-deploy branch, correct Supabase project, and sender authentication. Apply the new migration only to the approved environment. Verify password reset, mailbox recovery, and the staff inbox in an isolated hosted preview. Keep stricter browser script rules report-only until approved separately.
+- Get approval before production migration, Auth or SMTP settings changes, site deploy, or any live inquiry. Eric starts a fresh session for the first production check; old password-only sessions are not grandfathered.
+- If sign-in or mail breaks, keep the inbox closed while restoring the mail path or a previously verified email-code release. Preserve public Contact, inquiries and receipts. Returning to password-only needs a separate decision.

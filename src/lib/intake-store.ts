@@ -7,12 +7,14 @@ import {intakeRequestTypes, intakeStatuses, type IntakeRequest} from "@/types/in
 const configurationError = new Error("Invalid Supabase intake configuration");
 
 async function callIntake(
-  endpoint: "chroma_contact" | "chroma_contact_hostinger",
+  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch",
   parameters: Record<string, unknown>,
 ): Promise<unknown> {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url) || !key || !/^sb_secret_[\w-]+$/.test(key)) {
+  const hosted = url && /^https:\/\/[a-z]{20}\.supabase\.co$/.test(url);
+  const local = url === "http://127.0.0.1:55421";
+  if (!(hosted || local) || !key || !/^sb_secret_[\w-]+$/.test(key)) {
     throw configurationError;
   }
 
@@ -95,11 +97,22 @@ export async function listIntake(cursor: ReturnType<typeof parseIntakeCursor>) {
   const page = rows.slice(0, pageSize);
   const last = page.at(-1);
   const nextCursor = rows.length > pageSize && last ? `${last.request.createdAt}~${last.pageSequence}` : null;
-  return {requests: page.map(({request}) => request), nextCursor};
+  return {requests: page.map(({request}) => withNotesVersion(request)), nextCursor};
 }
 
-export async function updateIntake(id: string, update: Partial<Pick<IntakeRequest, "status" | "notes">>) {
-  return intakeRequestSchema.nullable().parse(await callIntake("chroma_contact", {
-    operation: "patch", input: {...update, id, updatedAt: new Date().toISOString()},
+function withNotesVersion(request: IntakeRequest) {
+  return {...request, notesVersion: createHash("sha256").update(request.notes).digest("hex")};
+}
+
+const patchResult = z.discriminatedUnion("kind", [
+  z.object({kind: z.literal("missing")}),
+  z.object({kind: z.literal("conflict")}),
+  z.object({kind: z.literal("saved"), request: intakeRequestSchema}),
+]);
+
+export async function updateIntake(id: string, update: Partial<Pick<IntakeRequest, "status" | "notes">> & {notesVersion?: string}) {
+  const result = patchResult.parse(await callIntake("chroma_staff_patch", {
+    input: {...update, id, updatedAt: new Date().toISOString()},
   }));
+  return result.kind === "saved" ? {...result, request: withNotesVersion(result.request)} : result;
 }
