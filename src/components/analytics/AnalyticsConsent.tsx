@@ -3,7 +3,7 @@
 import {usePathname} from "next/navigation";
 import {useEffect, useState} from "react";
 
-import {privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
+import {initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
 import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
 
 const consentKey = "chromapages-analytics-consent-v1";
@@ -22,21 +22,6 @@ function removeGoogleAnalyticsCookies() {
     document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
     document.cookie = `${name}=; Max-Age=0; path=/; domain=.chromapages.com; SameSite=Lax`;
   }
-}
-
-function initializeGoogleAnalytics(id: string) {
-  window.dataLayer = window.dataLayer ?? [];
-  window.gtag = (...args: unknown[]) => window.dataLayer?.push(args);
-  window.gtag("js", new Date());
-  window.gtag("config", id, {send_page_view: false});
-
-  if (document.querySelector(`script[data-ga-measurement-id="${id}"]`)) return;
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
-  script.dataset.gaMeasurementId = id;
-  document.head.appendChild(script);
 }
 
 function disableGoogleAnalytics(id?: string) {

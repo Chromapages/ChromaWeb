@@ -28,6 +28,25 @@ declare global {
   }
 }
 
+export function initializeGoogleAnalytics(id: string) {
+  window.dataLayer = window.dataLayer ?? [];
+  window.gtag = function gtag() {
+    // The Google tag uses an Arguments object to distinguish commands from other data layer entries.
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer?.push(arguments);
+  };
+  window.gtag("js", new Date());
+  window.gtag("config", id, {send_page_view: false});
+
+  if (document.querySelector(`script[data-ga-measurement-id="${id}"]`)) return;
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  script.dataset.gaMeasurementId = id;
+  document.head.appendChild(script);
+}
+
 const safeValue = /^[a-z0-9/_:.\-]+$/i;
 
 function sanitizeParameters(parameters: AnalyticsParameters) {
