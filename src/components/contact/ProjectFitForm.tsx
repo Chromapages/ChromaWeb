@@ -13,10 +13,25 @@ const initialState: ProjectFitState = {
 
 const fieldClass = "rounded-lg border border-ink/55 bg-canvas px-4 py-3 text-ink focus-visible:outline-2 focus-visible:outline-teal";
 
-export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
+export function ExistingClientGuidance({portalEnabled, formAvailable = true}: {
+  portalEnabled: boolean;
+  formAvailable?: boolean;
+}) {
+  return (
+    <p id="existing-client-guidance" className="text-sm leading-6 text-ink/80">
+      {portalEnabled && (
+        <>If you’ve been invited, <a href="/portal/login" className="font-semibold text-indigo underline underline-offset-4">sign in to the client portal</a> for private project details.{" "}</>
+      )}
+      {formAvailable ? "You can use this form or email support below." : "You can email support below."}
+    </p>
+  );
+}
+
+export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalEnabled}: {
   attemptKey: string;
   serviceHint?: ProjectFitService;
   existingClient: boolean;
+  portalEnabled: boolean;
 }) {
   const [reason, setReason] = useState<IntakeRequestType | "">(existingClient ? "client" : serviceHint ? "prospect" : "");
   const [state, formAction, isPending] = useActionState(submitProjectFit, initialState);
@@ -105,6 +120,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
               value={reason}
               onChange={(event) => setReason(intakeRequestTypes.find((type) => type === event.target.value) ?? "")}
               {...fieldState("requestType")}
+              aria-describedby={reason === "client" ? "existing-client-guidance" : fieldState("requestType")["aria-describedby"]}
               className={`${fieldClass} text-base`}
             >
               <option value="">Choose a reason</option>
@@ -114,6 +130,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
             </select>
             {fieldError("requestType")}
           </label>
+          {reason === "client" && <ExistingClientGuidance portalEnabled={portalEnabled} />}
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
@@ -125,7 +142,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
                 maxLength={120}
                 autoComplete="name"
                 {...fieldState("name")}
-                className={`${fieldClass} text-sm`}
+                className={`${fieldClass} text-base`}
               />
               {fieldError("name")}
             </label>
@@ -140,7 +157,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
                 maxLength={254}
                 autoComplete="email"
                 {...fieldState("email")}
-                className={`${fieldClass} text-sm`}
+                className={`${fieldClass} text-base`}
               />
               {fieldError("email")}
             </label>
@@ -185,8 +202,11 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient}: {
               Current Website URL
               <input
                 name="website"
-                type="text"
-                maxLength={500}
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              spellCheck={false}
+              maxLength={500}
                 {...fieldState("website")}
                 placeholder="https://company.com"
                 className={`${fieldClass} text-sm`}

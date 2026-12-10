@@ -31,6 +31,9 @@ begin
   assert not has_function_privilege('authenticated', 'public.chroma_contact(text,jsonb)', 'execute'), 'Ordinary Contact RPC';
   assert not has_function_privilege('anon', 'public.chroma_contact_hostinger(jsonb)', 'execute'), 'Anonymous Contact RPC';
   assert has_function_privilege('service_role', 'public.chroma_staff_patch(jsonb)', 'execute'), 'Service patch missing';
+  assert not has_function_privilege('anon', 'public.chroma_staff_find_receipt(text)', 'execute'), 'Anonymous receipt lookup';
+  assert not has_function_privilege('authenticated', 'public.chroma_staff_find_receipt(text)', 'execute'), 'Client receipt lookup';
+  assert has_function_privilege('service_role', 'public.chroma_staff_find_receipt(text)', 'execute'), 'Service receipt lookup missing';
 
   insert into auth.users (id, email, email_confirmed_at) values (staff_id, staff_email, clock_timestamp());
   insert into auth.sessions (id, user_id, created_at, aal) values

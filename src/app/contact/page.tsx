@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import {connection} from "next/server";
 import {randomUUID} from "node:crypto";
 import {ContactPage} from "@/components/content/SingletonPages";
+import {clientPortalEnabled} from "@/lib/client-portal-path";
 import {isIntakeReady} from "@/lib/intake-store";
 import {buildMetadata} from "@/lib/seo";
 import {getServiceHint} from "@/lib/service-offers";
@@ -20,5 +21,5 @@ export default async function ContactRoute({searchParams}: {
   const existingClient = reason === "client";
   const serviceHint = existingClient ? undefined : getServiceHint(service);
   const intakeAvailable = contactPage.data && !contactPage.data.formNotice?.trim() ? await isIntakeReady() : false;
-  return <ContactPage data={contactPage.data ?? {}} intakeAvailable={intakeAvailable} attemptKey={randomUUID()} serviceHint={serviceHint} existingClient={existingClient} />;
+  return <ContactPage data={contactPage.data ?? {}} intakeAvailable={intakeAvailable} attemptKey={randomUUID()} serviceHint={serviceHint} existingClient={existingClient} portalEnabled={clientPortalEnabled()} />;
 }

@@ -43,8 +43,14 @@ function ApertureIntroInner() {
     }, 0);
 
     const safetyTimer = setTimeout(dismiss, 2500);
+    const showFocusedContent = () => {
+      clearTimeout(startTimer);
+      setIsVisible(false);
+    };
+    document.addEventListener("focusin", showFocusedContent, {once: true});
 
     return () => {
+      document.removeEventListener("focusin", showFocusedContent);
       clearTimeout(startTimer);
       clearTimeout(safetyTimer);
       if (closeTimer.current) {
@@ -87,6 +93,8 @@ export function ApertureIntro() {
     pathname.startsWith("/studio/") ||
     pathname === "/portal" ||
     pathname.startsWith("/portal/") ||
+    pathname === "/portal-admin" ||
+    pathname.startsWith("/portal-admin/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/login" ||

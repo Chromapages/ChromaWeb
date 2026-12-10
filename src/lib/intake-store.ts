@@ -7,7 +7,7 @@ import {intakeRequestTypes, intakeStatuses, type IntakeRequest} from "@/types/in
 const configurationError = new Error("Invalid Supabase intake configuration");
 
 async function callIntake(
-  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch",
+  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch" | "chroma_staff_find_receipt",
   parameters: Record<string, unknown>,
 ): Promise<unknown> {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -102,6 +102,14 @@ export async function listIntake(cursor: ReturnType<typeof parseIntakeCursor>) {
 
 function withNotesVersion(request: IntakeRequest) {
   return {...request, notesVersion: createHash("sha256").update(request.notes).digest("hex")};
+}
+
+export async function findIntakeByReceipt(reference: string) {
+  const request = intakeRequestSchema.nullable().parse(await callIntake("chroma_staff_find_receipt", {
+    input_reference: reference,
+  }));
+  if (request && request.reference !== reference) throw new Error("Unexpected Contact receipt");
+  return request ? withNotesVersion(request) : null;
 }
 
 const patchResult = z.discriminatedUnion("kind", [

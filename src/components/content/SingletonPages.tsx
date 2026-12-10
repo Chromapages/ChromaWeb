@@ -6,7 +6,7 @@ import {normalizeProcessSteps, type ProcessStepSource} from "./processSteps";
 import {DifferentiatorList} from "./DifferentiatorList";
 import type {DifferentiatorItemSource} from "./differentiators";
 import {parseProcessContext} from "./processContext";
-import {ProjectFitForm} from "@/components/contact/ProjectFitForm";
+import {ExistingClientGuidance, ProjectFitForm} from "@/components/contact/ProjectFitForm";
 import type {SeoData} from "@/lib/seo";
 import type {ProjectFitService} from "@/types/intake";
 
@@ -212,12 +212,13 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient}: {
+export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled}: {
   data: Partial<ContactPageData>;
   intakeAvailable: boolean;
   attemptKey: string;
   serviceHint?: ProjectFitService;
   existingClient: boolean;
+  portalEnabled: boolean;
 }) {
   const formNotice = data.formNotice?.trim();
   const formAvailable = intakeAvailable && !formNotice;
@@ -239,18 +240,21 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
             <p className="mt-4 text-sm leading-relaxed text-ink/75">
               Tell us about a new project, ask for help as an existing client, or send the studio a general question.
             </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink/75">
+              After you send a message, keep the receipt for follow-up.
+            </p>
           </div>
 
           <div id="contact-form" className="scroll-mt-24">
-            {existingClient ? (
-              <p className="mb-4 text-sm leading-6 text-ink/75">
-                The client portal is closed. Contact the studio for help with an existing project.
-              </p>
-            ) : null}
-            {formAvailable ? <ProjectFitForm key={existingClient ? "client" : serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} existingClient={existingClient} /> : (
-              <p role="status" className="rounded-xl border border-ink/15 bg-paper p-6 text-sm leading-6 text-ink/80">
-                {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
-              </p>
+            {formAvailable ? (
+              <ProjectFitForm key={existingClient ? "client" : serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
+            ) : (
+              <>
+                {existingClient && <ExistingClientGuidance portalEnabled={portalEnabled} formAvailable={false} />}
+                <p role="status" className="rounded-xl border border-ink/15 bg-paper p-6 text-sm leading-6 text-ink/80">
+                  {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
+                </p>
+              </>
             )}
             <div className="mt-4">
               <PageActionLink action={{label: email, href: `mailto:${email}`}} analyticsLocation="contact_alternative" />

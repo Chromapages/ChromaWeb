@@ -54,7 +54,9 @@ export function buildMetadata({
   const socialImages = imageUrl ? [{url: imageUrl}] : [];
 
   return {
-    title: resolvedTitle,
+    title: /^(?:chromapages\s*[|:])|\|\s*chromapages$/i.test(resolvedTitle.trim())
+      ? {absolute: resolvedTitle.trim()}
+      : resolvedTitle,
     description: resolvedDescription,
     alternates: {canonical},
     openGraph: {

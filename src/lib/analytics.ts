@@ -36,7 +36,7 @@ export function initializeGoogleAnalytics(id: string) {
     window.dataLayer?.push(arguments);
   };
   window.gtag("js", new Date());
-  window.gtag("config", id, {send_page_view: false});
+  window.gtag("config", id, {send_page_view: false, ...pageContext()});
 
   if (document.querySelector(`script[data-ga-measurement-id="${id}"]`)) return;
 
@@ -64,6 +64,15 @@ function sanitizeParameters(parameters: AnalyticsParameters) {
 
 export function trackEvent(name: AnalyticsEventName, parameters: AnalyticsParameters = {}) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") return false;
-  window.gtag("event", name, sanitizeParameters(parameters));
+  window.gtag("event", name, {...sanitizeParameters(parameters), ...pageContext()});
   return true;
+}
+
+function pageContext() {
+  const {origin, pathname} = window.location;
+  return {
+    page_location: `${origin}${pathname}`,
+    page_path: pathname,
+    page_referrer: document.referrer ? new URL(document.referrer).origin : "",
+  };
 }

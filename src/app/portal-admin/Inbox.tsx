@@ -120,6 +120,9 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [receiptResult, setReceiptResult] = useState<IntakeRequest | null>(null)
+  const [receiptMessage, setReceiptMessage] = useState('')
+  const [lookingUpReceipt, setLookingUpReceipt] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [save, setSave] = useState<SaveState | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -144,6 +147,9 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     setNextCursor(null)
     setSave(null)
     setSearch('')
+    setReceiptResult(null)
+    setReceiptMessage('')
+    setLookingUpReceipt(false)
     if (reason === 'denied') {
       setDrafts({})
       setSelectedId(null)
@@ -395,11 +401,61 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     })
   }
 
+  async function fetchReceipt(reference: string) {
+    const scope = dataScope.current
+    const response = await fetch('/api/admin/requests/receipt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-staff-account': accountId },
+      body: JSON.stringify({reference}),
+      signal: AbortSignal.timeout(15_000),
+    })
+    const failure = await accessFailure(response)
+    if (scope !== dataScope.current) return
+    if (failure) {
+      lockInbox(failure)
+      return
+    }
+    if (response.status === 404) return null
+    if (response.status === 400) throw new Error('Enter the full receipt reference, including REQ-.')
+    if (!response.ok) throw new Error()
+    const data = await response.json()
+    if (scope !== dataScope.current) return
+    if (data?.success !== true || !isIntakeRequest(data.request)) throw new Error()
+    return data.request
+  }
+
+  async function lookupReceipt(reference: string) {
+    if (busy.current || pendingLoad !== null || checking) return
+    busy.current = true
+    const scope = dataScope.current
+    setLookingUpReceipt(true)
+    setReceiptResult(null)
+    setReceiptMessage('Looking up receipt…')
+    try {
+      const result = await fetchReceipt(reference)
+      if (result === undefined) return
+      setReceiptResult(result)
+      if (result) setSelectedId(null)
+      setReceiptMessage(result ? 'Receipt found. Request details are ready.' : 'No inquiry matches that receipt.')
+    } catch (error) {
+      if (scope === dataScope.current) {
+        setReceiptMessage(error instanceof Error && error.message.startsWith('Enter the full receipt')
+          ? error.message
+          : 'Couldn’t look up the receipt. Try again.')
+      }
+    } finally {
+      if (scope === dataScope.current) setLookingUpReceipt(false)
+      busy.current = false
+    }
+  }
+
   async function logout() {
     if (busy.current) return
     if (dirty && !window.confirm('Sign out and discard the unsaved notes in this tab?')) return
     setDrafts({})
     setRequests([])
+    setReceiptResult(null)
+    setReceiptMessage('')
     busy.current = true
     setLoggingOut(true)
     setError(null)
@@ -442,8 +498,16 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
       }
       if (response.status === 409) {
         setSave({id, field, phase: 'conflict'})
-        setPendingLoad('refresh')
-        await loadRequests({mode: 'refresh', selectedId: id})
+        if (receiptResult?.id === id) {
+          const latest = await fetchReceipt(receiptResult.reference)
+          if (latest !== undefined) {
+            setReceiptResult(latest)
+            if (!latest) setReceiptMessage('This inquiry is no longer available.')
+          }
+        } else {
+          setPendingLoad('refresh')
+          await loadRequests({mode: 'refresh', selectedId: id})
+        }
         return
       }
       if (!response.ok) throw new Error()
@@ -457,6 +521,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
       )
         throw new Error()
       setRequests((rows) => rows.map((row) => (row.id === id ? updated : row)))
+      setReceiptResult((current) => current?.id === id ? updated : current)
       if (patch.notes !== undefined) {
         setDrafts((current) => {
           if (current[id]?.text !== patch.notes) return current
@@ -482,7 +547,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
   }
   const query = search.trim().toLowerCase()
   const matches: IntakeRequest[] = []
-  let selected: IntakeRequest | undefined
+  let selected: IntakeRequest | null = receiptResult
   for (const request of requests) {
     counts[request.status]++
     if (request.id === selectedId) selected = request
@@ -503,7 +568,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     }
   }
   const saving = save?.phase === 'pending'
-  const controlsDisabled = pendingLoad !== null || saving || loggingOut || checking
+  const controlsDisabled = pendingLoad !== null || saving || loggingOut || checking || lookingUpReceipt
   const draft = selected ? drafts[selected.id] : undefined
 
   if (lock === 'expired' || lock === 'verification_required') {
@@ -602,6 +667,20 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
               Search, filters and counts apply only to loaded requests.
               {nextCursor !== null && ' Load older requests to search further.'}
             </p>
+            <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
+              event.preventDefault()
+              void lookupReceipt(String(new FormData(event.currentTarget).get('reference') ?? ''))
+            }}>
+              <label className="grid min-w-0 grow gap-1 text-sm font-semibold sm:max-w-md">
+                Exact receipt reference
+                <input name="reference" className={inputClass} autoComplete="off" spellCheck={false} maxLength={32} required />
+              </label>
+              <button type="submit" className={actionClass} disabled={controlsDisabled}>Find receipt</button>
+            </form>
+            <p role="status" className="text-muted-dark mt-2 text-sm">{receiptMessage}</p>
+            {receiptResult && (
+              <a className="text-accent-bright inline-block min-h-11 content-center text-sm underline underline-offset-4" href="#request-detail-title">Go to matching request</a>
+            )}
             {error && (
               <p role="alert" className="mt-3 text-sm text-red-300">
                 {error}
@@ -659,7 +738,11 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
                     <button
                       type="button"
                       aria-pressed={request.id === selectedId}
-                      onClick={() => setSelectedId(request.id)}
+                      onClick={() => {
+                        setReceiptResult(null)
+                        setReceiptMessage('')
+                        setSelectedId(request.id)
+                      }}
                       className="rounded-panel border-outline-dark aria-pressed:border-accent-bright block w-full min-w-0 border bg-slate-900 px-4 py-3 text-left wrap-anywhere hover:bg-slate-800 aria-pressed:bg-slate-800"
                     >
                       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
@@ -757,6 +840,7 @@ function RequestDetails({
         </p>
         <h2
           id="request-detail-title"
+          tabIndex={-1}
           className="font-body mt-1 text-xl font-bold wrap-anywhere text-white"
         >
           {request.name}

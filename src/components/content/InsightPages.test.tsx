@@ -58,7 +58,8 @@ describe("InsightsIndex", () => {
     expect(defaultMarkup).toContain('id="project-fit"');
     expect(defaultMarkup).toContain("Choose the");
     expect(defaultMarkup).toContain("Plan Your Digital Upgrade");
-    expect(defaultMarkup).toContain("Start With an Audit");
+    expect(defaultMarkup).toContain("Compare services");
+    expect(defaultMarkup).toContain('href="/services#compare-services"');
 
     const customMarkup = renderToStaticMarkup(
       <InsightsIndex

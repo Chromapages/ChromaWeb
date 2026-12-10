@@ -19,11 +19,11 @@ export function GlobalCtaSection({
   id = "project-fit",
   eyebrow = "Ready to move forward?",
   title,
-  description = "Your business has outgrown the current experience. We’ll help you determine whether that means an audit, a focused build, or a larger digital transformation.",
+  description = "Compare ways to set up local AI, build a business website, or care for an existing website or app.",
   primaryAction,
   primaryCaption = "Talk through your goals and get a clear plan.",
-  secondaryAction = {label: "Start With an Audit", href: "/services#audit-bridge-title"},
-  secondaryCaption = "Get expert insight on your current site.",
+  secondaryAction = {label: "Compare services", href: "/services#compare-services"},
+  secondaryCaption = "See which option fits what you need.",
   analyticsLocation = "global_cta",
 }: GlobalCtaSectionProps) {
   const resolvedAction: PageAction =

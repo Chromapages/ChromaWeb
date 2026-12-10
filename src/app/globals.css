@@ -138,6 +138,12 @@ h3 {
   transform: translateY(0);
 }
 
+/* Let keyboard users see the page control they are on. The banner reappears on entry. */
+body:has(:focus-visible):not(:has([data-consent-banner] :focus-visible)) [data-consent-banner] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 #main-content {
   scroll-margin-top: 1rem;
 }

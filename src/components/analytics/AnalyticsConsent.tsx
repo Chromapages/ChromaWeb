@@ -1,7 +1,7 @@
 "use client";
 
 import {usePathname} from "next/navigation";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 
 import {initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
 import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
@@ -24,9 +24,13 @@ function removeGoogleAnalyticsCookies() {
   }
 }
 
-function disableGoogleAnalytics(id?: string) {
+function suspendGoogleAnalytics(id?: string) {
   if (id) Object.assign(window, {[`ga-disable-${id}`]: true});
   window.gtag = undefined;
+}
+
+function disableGoogleAnalytics(id?: string) {
+  suspendGoogleAnalytics(id);
   removeGoogleAnalyticsCookies();
 }
 
@@ -47,7 +51,8 @@ function AnalyticsConsentInner() {
   const pathname = usePathname();
   const [choice, setChoice] = useState<ConsentChoice | null>(null);
   const [adsAvailable, setAdsAvailable] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const settingsTrigger = useRef<HTMLElement>(null);
   const allowsAnalytics = choice === "accepted" || choice === "accepted-with-ads";
 
   useEffect(() => {
@@ -70,7 +75,13 @@ function AnalyticsConsentInner() {
   }, []);
 
   useEffect(() => {
-    const openSettings = () => setSettingsOpen(true);
+    const openSettings = (event: Event) => {
+      if (!dialog.current || dialog.current.open) return;
+      if (event instanceof CustomEvent && event.detail instanceof HTMLElement) {
+        settingsTrigger.current = event.detail;
+      }
+      dialog.current.showModal();
+    };
     window.addEventListener(privacySettingsEvent, openSettings);
     return () => window.removeEventListener(privacySettingsEvent, openSettings);
   }, []);
@@ -79,12 +90,12 @@ function AnalyticsConsentInner() {
     if (!allowsAnalytics || !measurementId) return;
     Object.assign(window, {[`ga-disable-${measurementId}`]: false});
     initializeGoogleAnalytics(measurementId);
+    return () => suspendGoogleAnalytics(measurementId);
   }, [allowsAnalytics]);
 
   useEffect(() => {
     if (!allowsAnalytics || !measurementId) return;
-    const pageLocation = `${window.location.origin}${pathname}`;
-    trackEvent("page_view", {page_location: pageLocation, page_path: pathname});
+    trackEvent("page_view");
     const contextualEvent = routeEvent(pathname);
     if (contextualEvent) trackEvent(contextualEvent.name, contextualEvent.params);
   }, [allowsAnalytics, pathname]);
@@ -120,33 +131,54 @@ function AnalyticsConsentInner() {
   const saveChoice = (nextChoice: ConsentChoice) => {
     window.localStorage.setItem(consentKey, nextChoice);
     setChoice(nextChoice);
-    setSettingsOpen(false);
+    dialog.current?.close();
     if (nextChoice !== "accepted-with-ads") revokeMetaPixel();
     if (nextChoice === "rejected") disableGoogleAnalytics(measurementId);
   };
 
-  const showPanel = choice === null || settingsOpen;
+  const panelClass = "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain border border-ink bg-canvas p-5 text-ink shadow-xl sm:p-6";
+  const buttonClass = "min-h-11 rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas focus-visible:outline-2 focus-visible:outline-indigo";
+  const choices = (
+    <>
+      <p className="mt-3 text-sm leading-6 text-ink/75">
+        Google Analytics helps us understand how people use the site. {adsAvailable ? "The Meta Pixel helps us measure ads by recording visits to public pages. " : ""}
+        These tools load only if you allow them. We do not send form values to either service.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button className={buttonClass} onClick={() => saveChoice("accepted")} type="button">
+          {adsAvailable ? "Allow analytics only" : "Allow analytics"}
+        </button>
+        {adsAvailable && (
+          <button className={buttonClass} onClick={() => saveChoice("accepted-with-ads")} type="button">Allow analytics and ads</button>
+        )}
+        <button className={buttonClass} onClick={() => saveChoice("rejected")} type="button">Reject optional tracking</button>
+      </div>
+    </>
+  );
 
   return (
     <>
-      {showPanel ? (
-        <section aria-labelledby="analytics-consent-title" className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-2xl border border-ink bg-canvas p-5 shadow-2xl sm:p-6" role="region">
+      {choice === null && (
+        <section aria-labelledby="analytics-consent-title" className={`${panelClass} fixed inset-x-0 bottom-4 z-40 mx-auto`} data-consent-banner>
           <h2 id="analytics-consent-title" className="font-display text-xl font-semibold">Privacy settings</h2>
-          <p className="mt-3 text-sm leading-6 text-ink/75">
-            Google Analytics helps us understand how people use the site. {adsAvailable ? "The Meta Pixel helps us measure ads by recording visits to public pages. " : ""}
-            These tools load only if you allow them. We do not send form values to either service.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("accepted")} type="button">
-              {adsAvailable ? "Allow analytics only" : "Allow analytics"}
-            </button>
-            {adsAvailable ? (
-              <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("accepted-with-ads")} type="button">Allow analytics and ads</button>
-            ) : null}
-            <button className="rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas" onClick={() => saveChoice("rejected")} type="button">Reject optional tracking</button>
-          </div>
+          {choices}
         </section>
-      ) : null}
+      )}
+      <dialog
+        aria-labelledby="analytics-settings-title"
+        className={`${panelClass} m-auto rounded-lg backdrop:bg-ink/50`}
+        onClose={() => {
+          settingsTrigger.current?.focus({preventScroll: true});
+          settingsTrigger.current = null;
+        }}
+        ref={dialog}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="analytics-settings-title" className="font-display text-xl font-semibold">Privacy settings</h2>
+          <button className={buttonClass} onClick={() => dialog.current?.close()} type="button">Close settings</button>
+        </div>
+        {choices}
+      </dialog>
     </>
   );
 }
