@@ -6,6 +6,16 @@ import {z} from "zod";
 const address = z.email().max(254);
 
 export async function sendStaffSignInCode(recipient: string, code: string) {
+  return sendStaffMail(recipient, "Your ChromaPages staff sign-in code",
+    `Your staff sign-in code is ${code}. It expires 10 minutes after you requested it.\n\nIf you did not try to sign in, ignore this message. Do not share this code.`);
+}
+
+export function sendInquiryAlert(recipient: string) {
+  return sendStaffMail(recipient, "New ChromaPages inquiry",
+    "A new inquiry is ready. Sign in to the staff inbox to review it and assign follow-up.\n\nhttps://chromapages.com/portal-admin");
+}
+
+async function sendStaffMail(recipient: string, subject: string, text: string) {
   const from = address.safeParse(process.env.STAFF_SIGNIN_MAIL_FROM);
   const to = address.safeParse(recipient);
   const host = process.env.STAFF_SIGNIN_SMTP_HOST;
@@ -32,8 +42,8 @@ export async function sendStaffSignInCode(recipient: string, code: string) {
     const sent = await transport.sendMail({
       from: {name: "ChromaPages Staff", address: from.data},
       to: [{name: "", address: to.data}],
-      subject: "Your ChromaPages staff sign-in code",
-      text: `Your staff sign-in code is ${code}. It expires 10 minutes after you requested it.\n\nIf you did not try to sign in, ignore this message. Do not share this code.`,
+      subject,
+      text,
     });
     return sent.accepted.length === 1 && sent.rejected.length === 0;
   } catch {

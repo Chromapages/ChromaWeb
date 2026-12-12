@@ -1,7 +1,27 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {analyticsEvents, initializeGoogleAnalytics, trackEvent} from "./analytics";
+import {analyticsEvents, forgetProjectCompletion, initializeGoogleAnalytics, trackEvent, trackProjectCompletion} from "./analytics";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("counts only the latest confirmed attempt once per tab and drops its marker on withdrawal", async () => {
+  const values = new Map<string, string>();
+  const gtag = vi.fn();
+  const sessionStorage = {setItem: values.set.bind(values), getItem: values.get.bind(values), removeItem: values.delete.bind(values)};
+  vi.stubGlobal("window", {location: new URL("https://chromapages.com/contact"), sessionStorage});
+  vi.stubGlobal("document", {referrer: ""});
+  await trackProjectCompletion("private-attempt");
+  expect(values.size).toBe(0);
+  window.gtag = gtag;
+  await Promise.all([trackProjectCompletion("private-attempt"), trackProjectCompletion("private-attempt")]);
+  expect(gtag).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify([...values, ...gtag.mock.calls])).not.toContain("private-attempt");
+  await trackProjectCompletion("another-attempt");
+  expect(gtag).toHaveBeenCalledTimes(2);
+  expect(values.size).toBe(1);
+  window.gtag = undefined;
+  forgetProjectCompletion();
+  expect(values.size).toBe(0);
+});
 
 it("queues an event in Google's command format without form fields", () => {
   const dataLayer: IArguments[] = [];

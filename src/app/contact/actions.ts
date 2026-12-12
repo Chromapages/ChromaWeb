@@ -1,8 +1,10 @@
 "use server";
 
+import {after} from "next/server";
 import {z} from "zod";
 import {canPreviewCare} from "./care-preview";
-import {saveIntake} from "@/lib/intake-store";
+import {recordInquiryAlert, saveIntake} from "@/lib/intake-store";
+import {sendInquiryAlert} from "@/lib/staff-sign-in-mail";
 import {getContactPage} from "@/sanity/lib/contentPages";
 import {projectFitServices, type IntakeRequestType} from "@/types/intake";
 
@@ -62,6 +64,27 @@ export type ProjectFitState = {
   errors?: Record<string, string[]>;
 };
 
+function notifyStaff(reference: string) {
+  const recipient = process.env.STAFF_INQUIRY_ALERT_TO?.trim();
+  if (!recipient) return;
+  const warn = () => console.error("Inquiry alert unconfirmed. Check the staff inbox.");
+  // Mail failures must never turn a saved inquiry into a failed submission.
+  try {
+    after(async () => {
+      try {
+        if (!await recordInquiryAlert(reference, "claim")) return;
+        const sent = await sendInquiryAlert(recipient);
+        const recorded = await recordInquiryAlert(reference, sent ? "accepted" : "failed");
+        if (!sent || !recorded) warn();
+      } catch {
+        warn();
+      }
+    });
+  } catch {
+    warn();
+  }
+}
+
 export async function submitProjectFit(
   _prevState: ProjectFitState,
   formData: FormData
@@ -120,6 +143,7 @@ export async function submitProjectFit(
   try {
     const saved = await saveIntake(inquiry.attemptKey, submission);
     if (saved.result === "saved") {
+      notifyStaff(saved.reference);
       const receipt = {
         prospect: "We received your project inquiry. Keep this reference for your project discussion.",
         client: "We received your support request. Keep private details out of email.",

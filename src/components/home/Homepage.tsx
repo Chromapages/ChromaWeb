@@ -78,8 +78,8 @@ export function Homepage({data}: {data: HomepageData | null}) {
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-ink text-canvas">
         {/* Animated background with contrast overlays for hero content. */}
+        <HeroGradientBackground />
         <div className="absolute inset-0 select-none pointer-events-none">
-          <HeroGradientBackground />
           <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/60" />
         </div>

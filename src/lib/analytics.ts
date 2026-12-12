@@ -74,6 +74,38 @@ export function trackEvent(name: AnalyticsEventName, parameters: AnalyticsParame
   }
 }
 
+const completionKey = "chromapages-last-project-completion";
+
+export function forgetProjectCompletion() {
+  try {
+    window.sessionStorage.removeItem(completionKey);
+  } catch {
+    // Storage can be blocked by the browser.
+  }
+}
+
+export async function trackProjectCompletion(attemptKey: string) {
+  const tag = window.gtag;
+  if (typeof tag !== "function") return;
+  let marker: string;
+  try {
+    // A tab-local digest avoids saving the attempt key or sharing it with Google.
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("completed:" + attemptKey));
+    marker = btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    if (window.gtag !== tag || window.sessionStorage.getItem(completionKey) === marker) return;
+  } catch {
+    if (window.gtag === tag) trackEvent("project_fit_complete");
+    return;
+  }
+  if (trackEvent("project_fit_complete")) {
+    try {
+      window.sessionStorage.setItem(completionKey, marker);
+    } catch {
+      // The form still guards against duplicate renders when storage is unavailable.
+    }
+  }
+}
+
 function pageContext() {
   const {origin, pathname} = window.location;
   return {

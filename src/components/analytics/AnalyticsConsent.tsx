@@ -3,7 +3,7 @@
 import {usePathname} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
 
-import {analyticsReadyEvent, initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
+import {analyticsReadyEvent, forgetProjectCompletion, initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
 import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
 
 const consentKey = "chromapages-analytics-consent-v1";
@@ -31,6 +31,7 @@ function suspendGoogleAnalytics(id?: string) {
 
 function disableGoogleAnalytics(id?: string) {
   suspendGoogleAnalytics(id);
+  forgetProjectCompletion();
   removeGoogleAnalyticsCookies();
 }
 
@@ -58,7 +59,13 @@ function AnalyticsConsentInner() {
 
   useEffect(() => {
     const update = window.setTimeout(() => {
-      setChoice(parseChoice(window.localStorage.getItem(consentKey)));
+      try {
+        const saved = parseChoice(window.localStorage.getItem(consentKey));
+        if (saved === null || saved === "rejected") disableGoogleAnalytics(measurementId);
+        setChoice(saved);
+      } catch {
+        disableGoogleAnalytics(measurementId);
+      }
       setAdsAvailable(isMetaPixelAvailable());
     }, 0);
     const syncChoice = (event: StorageEvent) => {
@@ -141,7 +148,11 @@ function AnalyticsConsentInner() {
   }, [allowsAnalytics, pathname]);
 
   const saveChoice = (nextChoice: ConsentChoice) => {
-    window.localStorage.setItem(consentKey, nextChoice);
+    try {
+      window.localStorage.setItem(consentKey, nextChoice);
+    } catch {
+      // Apply the choice for this page even when preferences cannot persist.
+    }
     setChoice(nextChoice);
     dialog.current?.close();
     if (nextChoice !== "accepted-with-ads") revokeMetaPixel();

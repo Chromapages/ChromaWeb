@@ -7,7 +7,7 @@ import {intakeRequestTypes, intakeStatuses, type IntakeRequest} from "@/types/in
 const configurationError = new Error("Invalid Supabase intake configuration");
 
 async function callIntake(
-  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch" | "chroma_staff_find_receipt",
+  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch" | "chroma_staff_find_receipt" | "chroma_inquiry_alert",
   parameters: Record<string, unknown>,
 ): Promise<unknown> {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -31,6 +31,10 @@ async function callIntake(
     throw new Error(`Contact storage failed (${response.status})`);
   }
   return response.json();
+}
+
+export async function recordInquiryAlert(reference: string, action: "claim" | "accepted" | "failed") {
+  return z.boolean().parse(await callIntake("chroma_inquiry_alert", {receipt: reference, action}));
 }
 
 export async function isIntakeReady() {

@@ -1,0 +1,23 @@
+.gradient {
+  position: absolute;
+  inset: -8%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 80% 25%, #f9f9f9 0%, transparent 33%),
+    radial-gradient(ellipse at 55% 80%, #23698c 0%, transparent 60%),
+    linear-gradient(135deg, #0f1115 20%, #2c3892 65%, #0f1115);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gradient {
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .gradient[data-paused="true"] {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes drift {
+  from { transform: translate(-5%, 3%); }
+  to { transform: translate(5%, -3%); }
+}

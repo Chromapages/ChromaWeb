@@ -2,6 +2,9 @@ import {createHash} from "node:crypto";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 const {getContactPage} = vi.hoisted(() => ({getContactPage: vi.fn()}));
+const {schedule, sendMail} = vi.hoisted(() => ({schedule: vi.fn(), sendMail: vi.fn()}));
+vi.mock("next/server", () => ({after: schedule}));
+vi.mock("nodemailer", () => ({default: {createTransport: () => ({sendMail, close: vi.fn()})}}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/sanity/lib/contentPages", () => ({getContactPage}));
 
@@ -45,6 +48,12 @@ function shortMessage(requestType: string) {
 
 describe("Project Fit submissions", () => {
   beforeEach(() => {
+    schedule.mockReset();
+    sendMail.mockReset().mockResolvedValue({accepted: ["staff@example.test"], rejected: []});
+    vi.stubEnv("STAFF_INQUIRY_ALERT_TO", "");
+    vi.stubEnv("STAFF_SIGNIN_MAIL_FROM", "studio@example.test");
+    vi.stubEnv("STAFF_SIGNIN_SMTP_HOST", "127.0.0.1");
+    vi.stubEnv("STAFF_SIGNIN_SMTP_PORT", "55425");
     fetchDatabase.mockReset().mockImplementation(storedReceipt);
     vi.stubGlobal("fetch", fetchDatabase);
     vi.stubEnv("SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co");
@@ -56,10 +65,48 @@ describe("Project Fit submissions", () => {
     vi.unstubAllEnvs();
   });
 
+  it.each(["prospect", "client", "question"])("alerts staff once after a confirmed %s receipt without sending form data", async (reason) => {
+    vi.stubEnv("STAFF_INQUIRY_ALERT_TO", "staff@example.test");
+    const fields = reason === "prospect" ? projectFit() : shortMessage(reason);
+    await submitProjectFit({success: false}, fields);
+    await submitProjectFit({success: false}, fields);
+    expect(schedule).toHaveBeenCalledTimes(2);
+    expect(sendMail).not.toHaveBeenCalled();
+    fetchDatabase.mockResolvedValueOnce(Response.json(true)).mockResolvedValueOnce(Response.json(true))
+      .mockResolvedValueOnce(Response.json(false));
+    for (const [run] of schedule.mock.calls) await run();
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail.mock.calls[0][0].to[0].address).toBe("staff@example.test");
+    expect(sendMail.mock.calls[0][0].text).toContain("https://chromapages.com/portal-admin");
+    expect(JSON.stringify(sendMail.mock.calls)).not.toMatch(/REQ-|Example Person|reply@|Synthetic|8afd9c9f/);
+    expect(fetchDatabase.mock.calls.slice(2).map(([, init]) => JSON.parse(init.body).action))
+      .toEqual(["claim", "accepted", "claim"]);
+  });
+
+  it("keeps a receipt when mail fails and does not schedule on a rejected save", async () => {
+    vi.stubEnv("STAFF_INQUIRY_ALERT_TO", "staff@example.test");
+    fetchDatabase.mockResolvedValueOnce(Response.json({result: "limited"}));
+    await submitProjectFit({success: false}, shortMessage("client"));
+    expect(schedule).not.toHaveBeenCalled();
+    const receipt = await submitProjectFit({success: false}, shortMessage("client"));
+    fetchDatabase.mockResolvedValueOnce(Response.json(true)).mockResolvedValueOnce(Response.json(true));
+    sendMail.mockRejectedValueOnce(new Error("private address"));
+    const warning = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await schedule.mock.calls[0][0]();
+      expect(receipt).toMatchObject({success: true, reference: "REQ-9001"});
+      expect(JSON.parse(fetchDatabase.mock.calls.at(-1)![1].body).action).toBe("failed");
+      expect(warning).toHaveBeenCalledExactlyOnceWith("Inquiry alert unconfirmed. Check the staff inbox.");
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
   it("forwards validated details under the original attempt key and shows the stored reference", async () => {
     const result = await submitProjectFit({success: false}, projectFit());
     expect(result).toMatchObject({success: true, reference: "REQ-9001", requestType: "prospect"});
     const [url, init] = fetchDatabase.mock.calls[0];
+    expect(schedule).not.toHaveBeenCalled();
     expect(url).toBe("https://abcdefghijklmnopqrst.supabase.co/rest/v1/rpc/chroma_contact_hostinger");
     expect(JSON.parse(init.body).input).toMatchObject({
       keyHash,

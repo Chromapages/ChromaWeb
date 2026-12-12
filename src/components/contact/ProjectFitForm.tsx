@@ -3,7 +3,7 @@
 import {useActionState, useEffect, useRef, useState} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
-import {trackEvent} from "@/lib/analytics";
+import {trackEvent, trackProjectCompletion} from "@/lib/analytics";
 import {serviceOffers} from "@/lib/service-offers";
 import {intakeRequestTypes, type IntakeRequestType, type ProjectFitService} from "@/types/intake";
 
@@ -57,9 +57,9 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
     receiptHeading.current?.focus();
     if (state.requestType === "prospect" && !trackedCompletion.current) {
       trackedCompletion.current = true;
-      trackEvent("project_fit_complete");
+      void trackProjectCompletion(attemptKey);
     }
-  }, [state.success, state.requestType]);
+  }, [state.success, state.requestType, attemptKey]);
 
   useEffect(() => {
     if (isPending || !state.message || !draft.current || !form.current) return;

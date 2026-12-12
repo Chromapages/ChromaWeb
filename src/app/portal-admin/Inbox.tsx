@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IntakeRequest as ContactRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
 import { StaffShell, StaffSignInForm, StaffTitle } from './StaffForms'
+import { assignFollowUp, followUp } from './follow-up'
 
 const statusLabels = {
   new: 'New',
@@ -118,6 +119,12 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
   const [error, setError] = useState<string | null>(null)
   const [olderError, setOlderError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [needsReview, setNeedsReview] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [receiptResult, setReceiptResult] = useState<IntakeRequest | null>(null)
@@ -552,6 +559,8 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     counts[request.status]++
     if (request.id === selectedId) selected = request
     if (filter !== 'all' && request.status !== filter) continue
+    const assignment = followUp(request.notes, now)
+    if (needsReview && (request.status === 'done' || (assignment && !assignment.overdue))) continue
     if (
       !query ||
       [
@@ -561,6 +570,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
         request.company,
         request.requestType,
         requestTypeLabels[request.requestType],
+        assignment?.owner ?? '',
         request.message,
       ].some((value) => value.toLowerCase().includes(query))
     ) {
@@ -664,9 +674,13 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
               id="request-search-scope"
               className="text-muted-dark mt-2 text-sm"
             >
-              Search, filters and counts apply only to loaded requests.
+              Search includes assigned owners. Status counts cover all loaded requests.
               {nextCursor !== null && ' Load older requests to search further.'}
             </p>
+            <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={needsReview} onChange={(event) => setNeedsReview(event.target.checked)} />
+              Only open requests overdue or without a saved assignment
+            </label>
             <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
               event.preventDefault()
               void lookupReceipt(String(new FormData(event.currentTarget).get('reference') ?? ''))
@@ -770,6 +784,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
                         </span>
                         {requestTypeLabels[request.requestType]}
                       </span>
+                      {request.status !== 'done' && <Assignment notes={request.notes} now={now} />}
                     </button>
                   </li>
                 ))}
@@ -778,6 +793,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
 
             {selected ? (
               <RequestDetails
+                key={selected.id}
                 request={selected}
                 draft={draft?.text ?? selected.notes}
                 notesChanged={Boolean(draft && draft.notesVersion !== selected.notesVersion && draft.text !== selected.notes)}
@@ -806,6 +822,14 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
       </div>
     </div>
   )
+}
+
+function Assignment({notes, now}: {notes: string; now: number}) {
+  const saved = followUp(notes, now)
+  return <span className="mt-2 block text-sm text-white">
+    {saved ? (saved.overdue ? 'Overdue' : 'Due') + ' · ' + formatDate(saved.due, timestampFormat) + ' · ' + saved.owner
+      : 'No saved assignment'}
+  </span>
 }
 
 function RequestDetails({
@@ -957,9 +981,27 @@ function RequestDetails({
       <div className={cardClass}>
         <h3 className="font-body font-semibold text-white">Internal notes</h3>
         <p id="review-guidance" className="text-muted-dark mt-2 text-sm">
-          Record the owner, next action and due time. Add the first human reply time when sent.
+          Add an assignment, then save notes. Keep the first two assignment lines intact.
+          Record the next action and first human reply time below them.
           A receipt or status change alone doesn’t count as a reply. Keep private project details in the portal.
         </p>
+        <form className="mt-3 grid gap-2" onSubmit={(event) => {
+          event.preventDefault()
+          const fields = new FormData(event.currentTarget)
+          const owner = String(fields.get('owner') ?? '').trim()
+          const due = new Date(String(fields.get('due')))
+          if (!owner || !Number.isFinite(+due)) return
+          onDraft(assignFollowUp(draft, owner, due))
+          document.getElementById('request-notes')?.focus()
+        }}>
+          <label className="grid gap-1 text-sm">Follow-up owner
+            <input className={inputClass} name="owner" required pattern=".*\S.*" maxLength={80} disabled={disabled} />
+          </label>
+          <label className="grid gap-1 text-sm">Due in your local time (saved in UTC)
+            <input className={inputClass} name="due" type="datetime-local" required disabled={disabled} />
+          </label>
+          <button className={actionClass} type="submit" disabled={disabled || notesChanged}>Add or replace assignment in draft</button>
+        </form>
         <label
           htmlFor="request-notes"
           className="mt-3 mb-1 block text-sm font-semibold"
