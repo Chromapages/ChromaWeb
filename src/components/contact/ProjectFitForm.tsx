@@ -11,7 +11,9 @@ const initialState: ProjectFitState = {
   success: false,
 };
 
-const fieldClass = "rounded-lg border border-ink/55 bg-canvas px-4 py-3 text-ink focus-visible:outline-2 focus-visible:outline-teal";
+const labelClass = "grid min-w-0 scroll-mt-24 content-start gap-2 text-sm font-semibold text-ink";
+const fieldClass = "min-w-0 w-full rounded-lg border border-ink/55 bg-white px-3 py-3 text-base font-normal text-ink placeholder:text-ink/65 hover:border-teal focus:border-indigo aria-invalid:border-red-700";
+const selectClass = `${fieldClass} cursor-pointer whitespace-normal [appearance:base-select] [&::picker(select)]:[appearance:base-select] [&::picker(select)]:w-[anchor-size(width)] [&::picker(select)]:min-w-0 [&::picker(select)]:rounded-lg [&_option]:min-h-11 [&_option]:px-3 [&_option]:py-2 [&_option]:leading-5 [&_option:checked]:bg-indigo/10 [&_option:focus-visible]:-outline-offset-3! [&_option]:whitespace-normal`;
 
 export function ExistingClientGuidance({portalEnabled, formAvailable = true}: {
   portalEnabled: boolean;
@@ -22,7 +24,7 @@ export function ExistingClientGuidance({portalEnabled, formAvailable = true}: {
       {portalEnabled && (
         <>If you’ve been invited, <a href="/portal/login" className="font-semibold text-indigo underline underline-offset-4">sign in to the client portal</a> for private project details.{" "}</>
       )}
-      {formAvailable ? "You can use this form or email support below." : "You can email support below."}
+      {formAvailable ? "You can use this form or email support." : "You can email support."}
     </p>
   );
 }
@@ -70,7 +72,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
     "aria-describedby": state.errors?.[name] ? `${name}-error` : undefined,
   });
   const fieldError = (name: string) => state.errors?.[name] ? (
-    <span id={`${name}-error`} className="text-sm font-normal normal-case text-red-700">{state.errors[name][0]}</span>
+    <span id={`${name}-error`} className="text-sm font-normal text-red-700">{state.errors[name][0]}</span>
   ) : null;
 
   if (state.success) {
@@ -91,7 +93,11 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
   }
 
   return (
-    <form ref={form} action={formAction} onChange={(event) => {
+    <form ref={form} action={formAction} onFocus={({target}) => {
+      // Reverse tabbing can leave the focused control behind the sticky header.
+      const group = target.closest("label") ?? target;
+      if (group.getBoundingClientRect().top < 80) group.scrollIntoView({block: "start"});
+    }} onChange={(event) => {
       if (trackedStart.current) return;
       const field = event.target;
       const startingProject = field instanceof HTMLSelectElement && field.name === "requestType"
@@ -100,7 +106,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
       if (startingProject) trackedStart.current = trackEvent("project_fit_start");
     }} onSubmit={(event) => {
       draft.current = new FormData(event.currentTarget);
-    }} className="relative rounded-xl border border-ink/15 bg-paper p-6 sm:p-10 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0">
+    }} className="relative rounded-xl border border-ink/15 bg-white p-4 sm:p-8">
       <input type="hidden" name="attemptKey" value={attemptKey} />
       {/* Anti-spam Honeypot Field */}
       <input type="text" name="hpField" className="hidden" tabIndex={-1} autoComplete="off" />
@@ -111,8 +117,9 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
         </div>
       ) : null}
 
-      <fieldset disabled={isPending} className="min-w-0 space-y-7">
-          <label className="grid gap-2 text-sm font-semibold text-ink">
+      <fieldset disabled={isPending} className="min-w-0 space-y-6">
+          <p className="mb-4 text-sm text-ink/75">Required unless marked optional.</p>
+          <label className={labelClass}>
             Why are you getting in touch?
             <select
               required
@@ -121,7 +128,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               onChange={(event) => setReason(intakeRequestTypes.find((type) => type === event.target.value) ?? "")}
               {...fieldState("requestType")}
               aria-describedby={reason === "client" ? "existing-client-guidance" : fieldState("requestType")["aria-describedby"]}
-              className={`${fieldClass} text-base`}
+              className={selectClass}
             >
               <option value="">Choose a reason</option>
               <option value="prospect">New project</option>
@@ -132,8 +139,8 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
           </label>
           {reason === "client" && <ExistingClientGuidance portalEnabled={portalEnabled} />}
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <label className={labelClass}>
               Full name
               <input
                 required
@@ -142,12 +149,12 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
                 maxLength={120}
                 autoComplete="name"
                 {...fieldState("name")}
-                className={`${fieldClass} text-base`}
+                className={fieldClass}
               />
               {fieldError("name")}
             </label>
 
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
+            <label className={labelClass}>
               Reply email
               <input
                 required
@@ -157,14 +164,14 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
                 maxLength={254}
                 autoComplete="email"
                 {...fieldState("email")}
-                className={`${fieldClass} text-base`}
+                className={fieldClass}
               />
               {fieldError("email")}
             </label>
           </div>
 
-        <fieldset disabled={!isShortMessage} hidden={!isShortMessage}>
-          <label className="grid gap-2 text-sm font-semibold text-ink">
+        <fieldset disabled={!isShortMessage} hidden={!isShortMessage} className="min-w-0">
+          <label className={labelClass}>
             Message
             <textarea
               required
@@ -173,18 +180,18 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               maxLength={10000}
               rows={6}
               {...fieldState("message")}
-              className={`${fieldClass} text-base`}
+              className={fieldClass}
             />
             {fieldError("message")}
           </label>
         </fieldset>
 
-        <fieldset disabled={!isProspect} hidden={!isProspect} className="min-w-0 space-y-7">
-          <legend className="mb-3 font-display text-lg font-semibold text-ink">Project Fit</legend>
+        <fieldset disabled={!isProspect} hidden={!isProspect} className="min-w-0 space-y-6">
+          <legend className="mb-4 font-display text-xl font-semibold text-indigo">01 / Project Fit</legend>
         <div className="grid grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Company / Firm Name *
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <label className={labelClass}>
+              Company or firm name
               <input
                 required
                 name="company"
@@ -193,13 +200,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
                 autoComplete="organization"
                 {...fieldState("company")}
                 placeholder="Apex Advisory Group"
-                className={`${fieldClass} text-sm`}
+                className={fieldClass}
               />
               {fieldError("company")}
             </label>
 
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Current Website URL
+            <label className={labelClass}>
+              Current website (optional)
               <input
                 name="website"
               type="text"
@@ -209,20 +216,20 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               maxLength={500}
                 {...fieldState("website")}
                 placeholder="https://company.com"
-                className={`${fieldClass} text-sm`}
+                className={fieldClass}
               />
               {fieldError("website")}
             </label>
           </div>
 
-          <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            Industry / Sector *
+          <label className={labelClass}>
+            Industry or sector
             <select
               required
               name="industry"
               defaultValue="other"
               {...fieldState("industry")}
-              className={`${fieldClass} text-sm`}
+              className={selectClass}
             >
               <option value="accounting-advisory">Tax, Accounting & Advisory</option>
               <option value="restaurant-qsr">Restaurant & QSR Growth Brands</option>
@@ -239,13 +246,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
 
         {/* Section 2: Trigger & Tension */}
         <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <legend className="font-display text-lg font-semibold text-ink">
-            02 / What You Need
+          <legend className="mb-4 font-display text-xl font-semibold text-indigo">
+            02 / What you need
           </legend>
 
-          <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            Why is this a priority now? *
-            <span className="text-[11px] font-normal normal-case text-ink/60">
+          <label className={labelClass}>
+            Why is this a priority now?
+            <span className="font-normal leading-5 text-ink/75">
               For example, a new website launch, recurring bugs, or a process your team struggles with.
             </span>
             <textarea
@@ -254,20 +261,20 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               maxLength={1500}
               {...fieldState("trigger")}
               rows={3}
-              className={`${fieldClass} text-sm`}
+              className={fieldClass}
             />
             {fieldError("trigger")}
           </label>
 
-          <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            What should this help people do? *
+          <label className={labelClass}>
+            What should this help people do?
             <textarea
               required
               name="desiredAction"
               maxLength={1500}
               {...fieldState("desiredAction")}
               rows={2}
-              className={`${fieldClass} text-sm`}
+              className={fieldClass}
             />
             {fieldError("desiredAction")}
           </label>
@@ -275,19 +282,19 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
 
         {/* Section 3: Engagement Scope & Parameters */}
         <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <legend className="font-display text-lg font-semibold text-ink">
-            03 / Engagement Parameters
+          <legend className="mb-4 font-display text-xl font-semibold text-indigo">
+            03 / Project details
           </legend>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Which service are you interested in? *
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <label className={labelClass}>
+              Service of interest
               <select
                 required
                 name="serviceInterest"
                 defaultValue={serviceHint ?? "unsure"}
                 {...fieldState("serviceInterest")}
-                className={`${fieldClass} text-sm`}
+                className={selectClass}
               >
                 {serviceOffers.map(({slug, title}) => <option key={slug} value={slug}>{title}</option>)}
                 <option value="unsure">Not sure yet</option>
@@ -295,14 +302,14 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               {fieldError("serviceInterest")}
             </label>
 
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
+            <label className={labelClass}>
               Budget readiness
               <select
                 required
                 name="investmentRange"
                 defaultValue="flexible"
                 {...fieldState("investmentRange")}
-                className={`${fieldClass} text-sm`}
+                className={selectClass}
               >
                 <option value="flexible">Still planning</option>
                 <option value="budget-set">Budget set</option>
@@ -311,15 +318,15 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Target Timeline *
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <label className={labelClass}>
+              Target timeline
               <select
                 required
                 name="timeline"
                 defaultValue="1-3-months"
                 {...fieldState("timeline")}
-                className={`${fieldClass} text-sm`}
+                className={selectClass}
               >
                 <option value="immediate">Immediate (Ready to begin within 2–4 weeks)</option>
                 <option value="1-3-months">1–3 Months</option>
@@ -329,14 +336,14 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
               {fieldError("timeline")}
             </label>
 
-            <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-              Decision Authority *
+            <label className={labelClass}>
+              Decision authority
               <select
                 required
                 name="isDecisionMaker"
                 defaultValue="evaluating"
                 {...fieldState("isDecisionMaker")}
-                className={`${fieldClass} text-sm`}
+                className={selectClass}
               >
                 <option value="yes">Founder / Owner / Managing Principal</option>
                 <option value="partner">Executive Partner / Leadership Committee</option>
@@ -347,15 +354,15 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             </label>
           </div>
 
-          <label className="grid gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
-            Additional Context or Specific Notes
+          <label className={labelClass}>
+            Additional notes (optional)
             <textarea
               name="notes"
               maxLength={3000}
               {...fieldState("notes")}
               rows={2}
               placeholder="Any specific integrations, team requirements, or reference websites..."
-              className={`${fieldClass} text-sm`}
+              className={fieldClass}
             />
             {fieldError("notes")}
           </label>
@@ -364,13 +371,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
 
         {/* Submit Button */}
         <div className="flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-center">
-          <p className="text-xs text-ink/60">
-            Leave out passwords, payment details, and confidential information.
+          <p className="text-sm leading-5 text-ink/75">
+            Leave out passwords, payment details, and confidential information. Keep your receipt for follow-up.
           </p>
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex w-full items-center justify-center rounded-lg bg-teal px-8 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo disabled:opacity-50 sm:w-auto focus-visible:outline-2 focus-visible:outline-teal"
+            className="inline-flex w-full shrink-0 scroll-mt-24 items-center justify-center rounded-lg bg-teal px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo disabled:opacity-50 sm:w-auto focus-visible:outline-2 focus-visible:outline-teal"
           >
             {isPending ? "Sending…" : "Send message"}
           </button>

@@ -41,7 +41,7 @@ export type PageHeroMetric = {
 };
 
 export type PageHeroProps = {
-  layout?: "standard" | "editorial";
+  layout?: "standard" | "editorial" | "compact";
   navigation?: {label: string; links: Array<{label: string; href: string}>} | null;
   eyebrow?: string | null;
   numeral?: string | null;
@@ -185,7 +185,7 @@ export function DesktopPageHero(props: PageHeroProps) {
 
   return (
     <div className="hidden lg:block">
-      <div className="mx-auto w-full max-w-main px-10 pb-20 pt-28">
+      <div className={`mx-auto w-full max-w-main px-10 ${props.layout === "compact" ? "pt-8 pb-14" : "pb-20 pt-28"}`}>
         <HeroBreadcrumb backLink={props.backLink} />
         <div className={`grid items-end gap-10 ${hasAside ? "grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]" : "max-w-4xl"}`}>
           <HeroNarrative {...props} titleId="page-hero-title-desktop" />
@@ -203,7 +203,7 @@ export function MobilePageHero(props: PageHeroProps) {
 
   return (
     <div className="lg:hidden">
-      <div className="mx-auto w-full max-w-main px-6 pb-16 pt-20">
+      <div className={`mx-auto w-full max-w-main px-6 ${props.layout === "compact" ? "pt-4 pb-8 [&_p]:mt-4 [&_p]:leading-6" : "pb-16 pt-20"}`}>
         <HeroBreadcrumb backLink={props.backLink} />
         <HeroNarrative {...props} mobile titleId="page-hero-title-mobile" />
         {hasAside ? <div className="mt-10"><HeroMetadataCard asideCard={props.asideCard} metrics={props.metrics} /></div> : null}

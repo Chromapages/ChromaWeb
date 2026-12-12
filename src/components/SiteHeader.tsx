@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import {SiteLogo} from "./SiteLogo";
+import {usePathname} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
 
 const navigation = [
@@ -13,6 +14,7 @@ const navigation = [
 ];
 
 export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
+  const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -31,18 +33,20 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
         closeMenu();
       }
     };
-    const handlePointerDown = (event: PointerEvent) => {
+    const handleOutside = (event: Event) => {
       if (!headerRef.current?.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
     };
   }, [isMenuOpen]);
 
@@ -51,14 +55,14 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-ink/15 bg-canvas lg:h-[72px]" ref={headerRef}>
       <nav aria-label="Primary navigation" className="relative mx-auto grid h-full w-full max-w-content-wide grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 sm:px-6 lg:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,1fr)] lg:px-10">
-        <Link aria-label="Chromapages home" className="w-24 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal sm:w-28 lg:w-40" href="/">
-          <Image alt="Chromapages logo" className="block h-auto w-full" height={50} priority src={logoUrl || "/brand/chromapages-logo.svg"} width={375} />
+        <Link aria-label="Chromapages home" className="flex min-h-11 w-24 max-w-full items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal sm:w-28 lg:w-40" href="/" prefetch={pathname === "/" ? false : null}>
+          <SiteLogo logoUrl={logoUrl} />
         </Link>
 
         <ul className="col-start-2 hidden items-center gap-6 text-sm font-medium lg:flex">
           {navigation.map((item) => (
             <li key={item.href}>
-              <Link className="text-ink underline-offset-4 hover:text-teal hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" href={item.href}>
+              <Link aria-current={pathname === item.href ? "page" : undefined} className="inline-flex min-h-11 items-center text-ink underline-offset-4 aria-[current=page]:text-indigo aria-[current=page]:underline aria-[current=page]:decoration-2 hover:text-teal hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" href={item.href} prefetch={pathname === item.href ? false : null}>
                 {item.label}
               </Link>
             </li>
@@ -66,7 +70,8 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
         </ul>
 
         <div className="col-start-2 flex items-center justify-end gap-3 lg:col-start-3">
-          <Link className="inline-flex h-8 items-center justify-center rounded-lg bg-teal px-3 text-[11px] font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:h-10 lg:px-5 lg:text-sm" href="/contact" onClick={closeMenu}>
+          <Link aria-current={pathname === "/contact" ? "page" : undefined}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href="/contact" prefetch={pathname === "/contact" ? false : null} onClick={closeMenu}>
             <span className="hidden sm:inline">Plan Your Digital Upgrade →</span>
             <span className="sm:hidden">Project Fit →</span>
           </Link>
@@ -76,7 +81,7 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
           aria-controls={isMenuOpen ? "compact-navigation" : undefined}
           aria-expanded={isMenuOpen}
           aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="col-start-3 inline-grid size-8 place-items-center rounded-sm border border-ink/25 text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:hidden"
+          className="col-start-3 inline-grid size-11 place-items-center rounded-lg border border-ink/50 text-ink hover:bg-ink/5 aria-expanded:border-indigo aria-expanded:bg-indigo aria-expanded:text-canvas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:hidden"
           onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
           ref={menuButtonRef}
           type="button"
@@ -89,11 +94,11 @@ export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
         </button>
 
         {isMenuOpen ? (
-          <div className="absolute inset-x-0 top-full border-b border-ink/15 bg-canvas shadow-[0_12px_24px_rgba(15,17,21,0.08)] lg:hidden" id="compact-navigation">
+          <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-ink/15 bg-canvas shadow-[0_12px_24px_rgba(15,17,21,0.08)] lg:hidden" id="compact-navigation">
             <ul className="mx-auto grid max-w-main gap-1 px-3 py-4 sm:px-6">
               {navigation.map((item) => (
                 <li key={item.href}>
-                  <Link className="block rounded-sm px-3 py-3 text-base font-medium text-ink hover:bg-ink/5 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={item.href} onClick={closeMenu}>
+                  <Link aria-current={pathname === item.href ? "page" : undefined} className="block rounded-lg px-3 py-3 text-base font-medium text-ink aria-[current=page]:bg-indigo/10 aria-[current=page]:text-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 hover:bg-ink/5 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={item.href} prefetch={pathname === item.href ? false : null} onClick={closeMenu}>
                     {item.label}
                   </Link>
                 </li>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import {SiteLogo} from "./SiteLogo";
 
 import {PrivacySettingsButton} from "@/components/analytics/PrivacySettingsButton";
 import {serviceOffers} from "@/lib/service-offers";
@@ -14,7 +14,7 @@ export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
           {/* Brand Column */}
           <div>
             <Link aria-label="Chromapages home" className="inline-block w-36 focus-visible:outline-2 focus-visible:outline-teal" href="/">
-              <Image alt="Chromapages logo" className="h-auto w-full brightness-0 invert" height={40} src={logoUrl || "/brand/chromapages-logo.svg"} width={300} />
+              <SiteLogo logoUrl={logoUrl} footer />
             </Link>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-canvas/70">
               Websites, local AI setup, and ongoing care for service businesses.

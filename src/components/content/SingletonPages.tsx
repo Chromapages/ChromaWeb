@@ -227,38 +227,42 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
   return (
     <main id="main-content" tabIndex={-1}>
       <PageHero
+        layout="compact"
         analyticsLocation="contact_hero"
         body={data.introduction}
         title={data.title ?? "Contact ChromaPages"}
       />
-      <section className="bg-canvas py-12 lg:py-20">
-        <div className="mx-auto grid w-full max-w-main grid-cols-1 gap-12 px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:px-10">
+      <section className="bg-canvas py-7 lg:py-12">
+        <div className="mx-auto grid w-full max-w-main grid-cols-1 gap-4 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12 lg:px-10">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               How can we help?
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-ink/75">
-              Tell us about a new project, ask for help as an existing client, or send the studio a general question.
+            <p className="mt-2 max-w-md text-base leading-6 text-ink/80">
+              {formAvailable ? "Use the form or email us directly." : "Email us directly for help."}
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-ink/75">
-              After you send a message, keep the receipt for follow-up.
-            </p>
+            <a
+              className="inline-flex min-h-11 max-w-full scroll-mt-24 items-center text-base font-semibold wrap-anywhere text-indigo underline underline-offset-4 hover:text-teal"
+              href={`mailto:${email}`}
+              data-analytics-event="cta_click"
+              data-analytics-location="contact_alternative"
+              data-analytics-destination={`mailto:${email}`}
+            >
+              {email}
+            </a>
           </div>
 
-          <div id="contact-form" className="scroll-mt-24">
+          <div id="contact-form" className="scroll-mt-36 lg:scroll-mt-24">
             {formAvailable ? (
               <ProjectFitForm key={existingClient ? "client" : serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
             ) : (
               <>
-                {existingClient && <ExistingClientGuidance portalEnabled={portalEnabled} formAvailable={false} />}
-                <p role="status" className="rounded-xl border border-ink/15 bg-paper p-6 text-sm leading-6 text-ink/80">
+                {existingClient && portalEnabled && <ExistingClientGuidance portalEnabled={portalEnabled} formAvailable={false} />}
+                <p role="status" className="rounded-xl border border-ink/15 bg-white p-6 text-base leading-6 text-ink/80 not-first:mt-4">
                   {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
                 </p>
               </>
             )}
-            <div className="mt-4">
-              <PageActionLink action={{label: email, href: `mailto:${email}`}} analyticsLocation="contact_alternative" />
-            </div>
           </div>
         </div>
       </section>
