@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import {getClassificationLabel} from "@/components/work/classification";
 import type {SeoData} from "@/lib/seo";
+import {retiredOfferSlugs} from "@/lib/service-offers";
 
 import {PageHero, EditorialSection, PageActionLink, type PageAction} from "./PagePrimitives";
 
@@ -17,7 +18,29 @@ export type IndustryPageData = {
   relatedCaseStudies?: Array<{title?: string | null; slug?: string | null; classification?: string | null; projectIdentity?: string | null; description?: string | null} | null> | null;
 };
 
+function industryAction({slug, cta}: IndustryPageData) {
+  if (!cta?.href) return cta;
+  const path = cta.href.trim()
+    .replace(/^https?:\/\/(?:www\.)?chromapages\.com\//i, "/")
+    .split(/[?#]/)[0].replace(/\/$/, "");
+  if (slug === "accounting-advisory" && path === "/services/digital-elevation-audit") {
+    return {label: "Explore Business Website Builds", href: "/services/business-website-builds"};
+  }
+  if (retiredOfferSlugs.some((offer) => path === `/services/${offer}`)) {
+    return {label: "Compare services", href: "/services#compare-services"};
+  }
+  if (slug === "restaurant-qsr" && cta.href === "/contact" && cta.label === "Discuss your restaurant website") {
+    return {...cta, href: "/contact?service=business-website-builds"};
+  }
+  return cta;
+}
+
 export function IndustryPage({data}: {data: IndustryPageData}) {
+  const action = industryAction(data);
+  // shortcut: remove only the known legacy sentence until the corrected Sanity copy is approved.
+  const content = data.slug === "accounting-advisory"
+    ? data.content?.replace("Consider an audit first if you already have a website and want to identify the biggest gaps.", "").trim()
+    : data.content;
   const metadataItems = [
     ...(data.services?.length ? [{label: "Available Engagements", value: `${data.services.length} Calibrated Models`}] : []),
     ...(data.relatedCaseStudies?.length ? [{label: "Evidence Case Studies", value: `${data.relatedCaseStudies.length} Published`}] : []),
@@ -38,7 +61,7 @@ export function IndustryPage({data}: {data: IndustryPageData}) {
           label: "Back to Industry Solutions",
         }}
         body={data.positioning}
-        cta={data.cta}
+        cta={action}
         eyebrow="Industry Relevance"
         title={data.title}
       />
@@ -70,8 +93,8 @@ export function IndustryPage({data}: {data: IndustryPageData}) {
           </ul>
         ) : null}
       </EditorialSection> : null}
-      {data.content ? <EditorialSection number="04 / Detail" title="Supporting perspective" body={data.content} dark /> : null}
-      {data.cta ? <section className="bg-indigo text-canvas"><div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20"><PageActionLink action={data.cta} analyticsLocation="industry_closing" inverse /></div></section> : null}
+      {content ? <EditorialSection number="04 / Detail" title="Supporting perspective" body={content} dark /> : null}
+      {action ? <section className="bg-indigo text-canvas"><div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20"><PageActionLink action={action} analyticsLocation="industry_closing" inverse /></div></section> : null}
     </main>
   );
 }

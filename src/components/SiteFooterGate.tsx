@@ -1,10 +1,11 @@
 "use client";
 
+import type {SiteNavigationProps} from "@/sanity/lib/siteSeo";
 import {usePathname} from "next/navigation";
 
 import {SiteFooter} from "@/components/SiteFooter";
 
-export function SiteFooterGate({logoUrl}: {logoUrl?: string | null}) {
+export function SiteFooterGate(props: SiteNavigationProps) {
   const pathname = usePathname();
 
   if (
@@ -24,5 +25,5 @@ export function SiteFooterGate({logoUrl}: {logoUrl?: string | null}) {
     return null;
   }
 
-  return <SiteFooter logoUrl={logoUrl} />;
+  return <SiteFooter {...props} />;
 }

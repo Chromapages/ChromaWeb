@@ -102,4 +102,33 @@ begin
 end;
 $$;
 
+-- In an isolated fixture, the oldest receipt must remain reachable beyond the loaded 50.
+do $$
+declare
+  oldest text;
+  first_page jsonb;
+  next_page jsonb;
+  last_visible jsonb;
+begin
+  insert into chroma_intake.requests
+    (id, request_type, name, email, company, project_type, budget_range, message, created_at, updated_at)
+  select gen_random_uuid(), 'client', 'Paging fixture ' || n, 'paging@example.test', '', '', '',
+    'Fictional request', '2099-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z'
+  from generate_series(1, 55) n;
+  select reference into strict oldest from chroma_intake.requests
+    where email = 'paging@example.test' order by seq limit 1;
+  first_page := public.chroma_contact('list', '{"limit":51}');
+  assert jsonb_array_length(first_page) = 51, 'Missing next-page sentinel';
+  assert not exists (select from jsonb_array_elements(first_page) r where r->>'reference' = oldest),
+    'Older fixture unexpectedly on page one';
+  last_visible := first_page->49;
+  next_page := public.chroma_contact('list', jsonb_build_object(
+    'limit', 51, 'createdAt', last_visible->>'createdAt', 'seq', last_visible->>'pageSequence'));
+  assert (select count(*) from jsonb_array_elements(next_page) r where r->>'reference' = oldest) = 1,
+    'Pagination lost or duplicated the older request';
+  assert public.chroma_staff_find_receipt(oldest)->>'requestType' = 'client',
+    'Exact lookup failed outside the first page';
+end;
+$$;
+
 rollback;

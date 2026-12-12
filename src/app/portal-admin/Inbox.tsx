@@ -956,6 +956,10 @@ function RequestDetails({
 
       <div className={cardClass}>
         <h3 className="font-body font-semibold text-white">Internal notes</h3>
+        <p id="review-guidance" className="text-muted-dark mt-2 text-sm">
+          Record the owner, next action and due time. Add the first human reply time when sent.
+          A receipt or status change alone doesn’t count as a reply. Keep private project details in the portal.
+        </p>
         <label
           htmlFor="request-notes"
           className="mt-3 mb-1 block text-sm font-semibold"
@@ -970,7 +974,7 @@ function RequestDetails({
           rows={5}
           maxLength={notesLimit}
           value={draft}
-          aria-describedby="request-notes-limit"
+          aria-describedby="review-guidance request-notes-limit"
           onChange={(event) => onDraft(event.target.value)}
           className={`${inputClass} resize-y`}
         />

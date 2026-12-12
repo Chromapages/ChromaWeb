@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useCallback, useEffect, useState} from "react";
+import React, {useEffect, useState} from "react";
 
 export type PageStackProps = {
   children?: React.ReactNode;
@@ -25,53 +25,32 @@ export const PageStack = ({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-
+  const [hovered, setHovered] = useState(false);
   const totalCards = cardList.length;
+  const canRotate = totalCards > 1 && autoPlayInterval > 0;
 
-  const handleNext = useCallback(() => {
-    if (totalCards <= 1) return;
-    setActiveIndex((prev) => (prev + 1) % totalCards);
-  }, [totalCards]);
-
-  const handlePrev = useCallback(() => {
-    if (totalCards <= 1) return;
-    setActiveIndex((prev) => (prev - 1 + totalCards) % totalCards);
-  }, [totalCards]);
-
-  const handleSelect = (index: number) => {
-    setActiveIndex(index);
+  const select = (index: number) => {
+    setIsPaused(true);
+    setActiveIndex((index + totalCards) % totalCards);
   };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (totalCards <= 1) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      handleNext();
-      return;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      handlePrev();
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      handleNext();
-    }
-  };
-
-  const handleMouseEnter = () => setIsPaused(true);
-  const handleMouseLeave = () => setIsPaused(false);
-  const handleFocus = () => setIsPaused(true);
-  const handleBlur = () => setIsPaused(false);
 
   useEffect(() => {
-    if (totalCards <= 1 || autoPlayInterval <= 0 || isPaused) return;
-    const timer = setInterval(() => {
-      handleNext();
-    }, autoPlayInterval);
-    return () => clearInterval(timer);
-  }, [totalCards, autoPlayInterval, isPaused, handleNext, activeIndex]);
+    if (!canRotate || isPaused || hovered) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    const sync = () => {
+      window.clearInterval(timer);
+      if (!motion.matches) {
+        timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % totalCards), autoPlayInterval);
+      }
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => {
+      motion.removeEventListener("change", sync);
+      window.clearInterval(timer);
+    };
+  }, [canRotate, autoPlayInterval, totalCards, isPaused, hovered]);
 
   // Backward compatibility & single-card fallback
   if (totalCards <= 1) {
@@ -111,18 +90,32 @@ export const PageStack = ({
     <div
       aria-label={ariaLabel}
       aria-roledescription="carousel"
-      className={`group relative w-full select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-teal ${className}`}
-      onBlur={handleBlur}
-      onClick={handleNext}
-      onFocus={handleFocus}
-      onKeyDown={handleKeyDown}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      className={`relative w-full ${dark ? "text-canvas" : "text-ink"} ${className}`}
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) setIsPaused(true);
+      }}
       role="region"
-      tabIndex={0}
     >
-      {/* Cards container using CSS Grid overlay */}
-      <div className="grid grid-cols-1 grid-rows-1">
+      <div
+        className="relative grid grid-cols-1 grid-rows-1"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        <button
+          aria-label="Show next card"
+          className="absolute inset-0 cursor-pointer touch-manipulation rounded-xl focus-visible:ring-4 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+          onClick={() => select(activeIndex + 1)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+              event.preventDefault();
+              select(activeIndex - 1);
+            } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+              event.preventDefault();
+              select(activeIndex + 1);
+            }
+          }}
+          type="button"
+        />
         {cardList.map((card, index) => {
           const position = (index - activeIndex + totalCards) % totalCards;
           const isActive = position === 0;
@@ -158,7 +151,11 @@ export const PageStack = ({
             <div
               key={index}
               aria-hidden={!isActive}
-              className={`col-start-1 row-start-1 overflow-hidden rounded-xl border transition-all duration-500 ease-out will-change-transform ${layerClasses}`}
+              aria-label={`${index + 1} of ${totalCards}`}
+              aria-roledescription="slide"
+              inert={!isActive}
+              role="group"
+              className={`pointer-events-none col-start-1 row-start-1 overflow-hidden rounded-xl border transition-[translate,scale,opacity] duration-500 ease-out [&_:is(a,button,input,select,textarea,summary,[tabindex])]:pointer-events-auto ${layerClasses}`}
             >
               <div className={contentOpacityClasses}>
                 {card}
@@ -168,48 +165,32 @@ export const PageStack = ({
         })}
       </div>
 
-      {/* Interactive Pagination / Step Indicators */}
-      <div
-        aria-label="Stack pagination controls"
-        className="mt-4 flex items-center justify-between px-1"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center gap-2">
-          {cardList.map((_, dotIndex) => {
-            const isDotActive = dotIndex === activeIndex;
-            return (
-              <button
-                key={dotIndex}
-                aria-label={`Show card ${dotIndex + 1} of ${totalCards}`}
-                className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-teal ${
-                  isDotActive
-                    ? "w-8 bg-white/20"
-                    : dark
-                    ? "w-2 bg-white/20 hover:bg-white/40"
-                    : "w-2 bg-ink/20 hover:bg-ink/40"
-                }`}
-                onClick={() => handleSelect(dotIndex)}
-                type="button"
-              >
-                {isDotActive && (
-                  <span
-                    key={`progress-${activeIndex}-${isPaused ? "paused" : "running"}`}
-                    className="absolute inset-y-0 left-0 rounded-full bg-teal"
-                    style={{
-                      animation: !isPaused
-                        ? `expandWidth ${autoPlayInterval}ms linear forwards`
-                        : "none",
-                      width: isPaused ? "100%" : undefined,
-                    }}
-                  />
-                )}
-              </button>
-            );
-          })}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 text-sm font-medium">
+        {canRotate && (
+          <button
+            className="min-h-11 min-w-20 cursor-pointer touch-manipulation rounded-md px-2 underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:ring-current motion-reduce:hidden"
+            onClick={() => setIsPaused(!isPaused)}
+            type="button"
+          >
+            {isPaused ? "Resume" : "Pause"}<span className="sr-only"> card rotation</span>
+          </button>
+        )}
+        <div className="flex flex-wrap" role="group" aria-label="Choose a card">
+          {cardList.map((_, index) => (
+            <button
+              key={index}
+              aria-current={index === activeIndex ? "true" : undefined}
+              aria-label={`Show card ${index + 1} of ${totalCards}`}
+              className="grid size-11 cursor-pointer touch-manipulation place-items-center rounded-md hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current"
+              onClick={() => select(index)}
+              type="button"
+            >
+              <span className={`h-2 rounded-full bg-current ${index === activeIndex ? "w-7" : "w-2 opacity-65"}`} />
+            </button>
+          ))}
         </div>
-
-        <span className="font-display text-[11px] font-medium tracking-wider text-canvas/50">
-          0{activeIndex + 1} / 0{totalCards} • <span className="text-teal/80">Cycles every 5s</span>
+        <span aria-live={isPaused || !canRotate ? "polite" : "off"} aria-atomic="true" className="tabular-nums">
+          <span className="sr-only">Card </span>{activeIndex + 1} / {totalCards}
         </span>
       </div>
     </div>

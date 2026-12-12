@@ -10,7 +10,7 @@ export function HeroGradientBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia(prefersReducedMotion).matches || !canvasRef.current) {
+    if (process.env.NEXT_PUBLIC_CHROMA_STILL_HERO === "1" || window.matchMedia(prefersReducedMotion).matches || !canvasRef.current) {
       return;
     }
 

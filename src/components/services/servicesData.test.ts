@@ -1,5 +1,17 @@
 import {describe, expect, it} from "vitest";
-import {normalizeServicesOffers} from "./servicesData";
+import {serviceOffers, serviceSlugs} from "@/lib/service-offers";
+import {normalizeServicesOffers, recommendService} from "./servicesData";
+
+describe("recommendService", () => {
+  const offers = normalizeServicesOffers([...serviceOffers]);
+  const options = [...serviceSlugs, "unsure"] as const;
+  const combinations = options.flatMap(a => options.flatMap(b => options.map(c => ({a, b, c}))));
+
+  it.each(combinations)("chooses only a repeated service for $a, $b, $c", ({a, b, c}) => {
+    const majority = a === b || a === c ? a : b === c ? b : undefined;
+    expect(recommendService(offers, [a, b, c])?.slug).toBe(majority === "unsure" ? undefined : majority);
+  });
+});
 
 describe("normalizeServicesOffers", () => {
   it("uses only current offers and preserves published copy, order, and meaningful media", () => {

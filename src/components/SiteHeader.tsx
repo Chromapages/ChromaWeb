@@ -1,19 +1,19 @@
 "use client";
 
+import type {SiteNavigationProps} from "@/sanity/lib/siteSeo";
 import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 import {usePathname} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
 
-const navigation = [
-  {href: "/", label: "Home"},
-  {href: "/work", label: "Work"},
-  {href: "/services", label: "Services"},
-  {href: "/process", label: "How We Work"},
-  {href: "/insights", label: "Insights"},
-];
-
-export function SiteHeader({logoUrl}: {logoUrl?: string | null}) {
+export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
+  const navigation = [
+    {href: "/", label: "Home"},
+    ...(hasWork ? [{href: "/work", label: "Work"}] : []),
+    {href: "/services", label: "Services"},
+    {href: "/process", label: "How We Work"},
+    ...(hasInsights ? [{href: "/insights", label: "Insights"}] : []),
+  ];
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);

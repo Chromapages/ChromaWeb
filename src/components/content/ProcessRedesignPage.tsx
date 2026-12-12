@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import {TaskRoutes} from "@/components/content/TaskRoutes";
 
+import {BuildResources} from "./BuildResources";
 import {GlobalCtaSection} from "./GlobalCtaSection";
 import {PageActionLink, type PageAction} from "./PagePrimitives";
 import {ProcessStageExplorer} from "./ProcessStageExplorer";
@@ -149,6 +151,7 @@ export function ProcessRedesignPage({process, about}: {process: ProcessPageData;
             <p className="text-xs font-bold tracking-[0.18em] text-teal-300 uppercase">{heroEyebrow}</p>
             <h1 className="mt-5 max-w-2xl font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.055em] text-canvas sm:text-5xl lg:text-6xl">{heroHeadline}</h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-canvas/75 sm:text-lg sm:leading-8">{heroIntroduction}</p>
+            <TaskRoutes />
             <div className="mt-7 flex flex-wrap gap-3">
               <PageActionLink action={cta} analyticsLocation="process_hero" />
               <Link className="inline-flex min-h-11 items-center justify-center rounded-lg border border-canvas/50 px-5 text-sm font-semibold text-canvas transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={heroSecondaryCtaHref}>{heroSecondaryCtaLabel}</Link>
@@ -338,6 +341,7 @@ export function ProcessRedesignPage({process, about}: {process: ProcessPageData;
         </div>
       </section> : null}
 
+      <BuildResources data={process.buildResources} />
       <GlobalCtaSection analyticsLocation="process_closing" primaryAction={cta} />
     </main>
   );

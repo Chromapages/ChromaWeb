@@ -15,6 +15,10 @@ export type ServicesEngagement = {
   optionalMedia?: {url: string; alt: string};
 };
 
+export function recommendService(engagements: ServicesEngagement[], answers: (ServiceSlug | "unsure")[]) {
+  return engagements.find(({slug}) => answers.filter((answer) => answer === slug).length >= 2);
+}
+
 function clean(value?: string | null) {
   return value?.trim() || undefined;
 }

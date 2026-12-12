@@ -5,10 +5,9 @@ export const analyticsEvents = [
   "case_study_view",
   "case_study_open",
   "industry_view",
-  "industry_vertical_card_click",
   "industry_vertical_explore_click",
   "insight_view",
-  "project_fit_view",
+  "contact_view",
   "project_fit_start",
   "project_fit_complete",
   "process_sequence_section_view",
@@ -16,6 +15,7 @@ export const analyticsEvents = [
 ] as const;
 
 export const privacySettingsEvent = "chromapages:open-privacy-settings";
+export const analyticsReadyEvent = "chromapages:analytics-ready";
 
 export type AnalyticsEventName = (typeof analyticsEvents)[number];
 
@@ -64,8 +64,14 @@ function sanitizeParameters(parameters: AnalyticsParameters) {
 
 export function trackEvent(name: AnalyticsEventName, parameters: AnalyticsParameters = {}) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") return false;
-  window.gtag("event", name, {...sanitizeParameters(parameters), ...pageContext()});
-  return true;
+  try {
+    const contactEvent = name === "contact_view" || name === "project_fit_start" || name === "project_fit_complete";
+    window.gtag("event", name, {...(contactEvent ? {} : sanitizeParameters(parameters)), ...pageContext()});
+    return true;
+  } catch {
+    // An unavailable analytics provider must not interrupt navigation or intake.
+    return false;
+  }
 }
 
 function pageContext() {

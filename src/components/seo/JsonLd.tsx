@@ -8,7 +8,7 @@ export function JsonLd({data}: JsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{__html: JSON.stringify(data)}}
+      dangerouslySetInnerHTML={{__html: JSON.stringify(data).replace(/</g, "\\u003c")}}
     />
   );
 }
@@ -17,12 +17,11 @@ export function buildOrganizationSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Chromapages",
+    name: "ChromaPages",
     url: "https://chromapages.com",
     logo: "https://chromapages.com/brand/chromapages-logo.svg",
     description: "Premium web design and development studio for growth-minded service businesses.",
     slogan: "Your business has evolved. Your website should show it.",
-    sameAs: [],
   };
 }
 
@@ -30,12 +29,10 @@ export function buildServiceSchema({
   name,
   description,
   url,
-  priceRange,
 }: {
   name: string;
   description: string;
   url: string;
-  priceRange?: string;
 }) {
   return {
     "@context": "https://schema.org",
@@ -43,12 +40,11 @@ export function buildServiceSchema({
     serviceType: name,
     provider: {
       "@type": "Organization",
-      name: "Chromapages",
+      name: "ChromaPages",
       url: "https://chromapages.com",
     },
     description,
     url,
-    ...(priceRange ? {offers: {"@type": "Offer", priceSpecification: {priceCurrency: "USD", price: priceRange}}} : {}),
   };
 }
 
@@ -58,32 +54,33 @@ export function buildArticleSchema({
   url,
   datePublished,
   dateModified,
-  authorName = "Chromapages Studio",
+  authorName,
   imageUrl,
 }: {
   title: string;
   description?: string;
   url: string;
-  datePublished?: string;
+  datePublished?: string | null;
   dateModified?: string;
-  authorName?: string;
+  authorName?: string | null;
   imageUrl?: string;
 }) {
+  if (!title.trim() || !authorName?.trim() || !datePublished || Number.isNaN(Date.parse(datePublished))) return null;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: title,
     description,
     url,
-    datePublished: datePublished ?? new Date().toISOString(),
-    dateModified: dateModified ?? datePublished ?? new Date().toISOString(),
+    datePublished,
+    dateModified,
     author: {
-      "@type": "Person",
+      "@type": /^ChromaPages(?: Studio)?$/i.test(authorName.trim()) ? "Organization" : "Person",
       name: authorName,
     },
     publisher: {
       "@type": "Organization",
-      name: "Chromapages",
+      name: "ChromaPages",
       logo: {
         "@type": "ImageObject",
         url: "https://chromapages.com/brand/chromapages-logo.svg",

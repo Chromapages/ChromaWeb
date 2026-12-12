@@ -1,5 +1,5 @@
 import {IndustryExploreLink} from "@/components/content/IndustryExploreLink";
-import {fallbackIndustryDirectory, mapIndustryDirectory, type IndustryDirectoryRecord, type IndustryVertical} from "@/components/content/industryVerticals";
+import {mapIndustryDirectory, type IndustryDirectoryRecord, type IndustryVertical} from "@/components/content/industryVerticals";
 
 function IndustryCard({industry}: {industry: IndustryVertical}) {
   if (industry.isComingSoon) {
@@ -36,7 +36,7 @@ function IndustryCard({industry}: {industry: IndustryVertical}) {
 }
 
 export function IndustryDirectory({industries}: {industries: IndustryDirectoryRecord[] | null}) {
-  const directoryItems = mapIndustryDirectory(industries?.length ? industries : fallbackIndustryDirectory);
+  const directoryItems = mapIndustryDirectory(industries ?? []);
   const featured = directoryItems.filter((industry) => industry.isPriority).slice(0, 2);
   const remaining = directoryItems.filter((industry) => !industry.isPriority);
 

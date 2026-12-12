@@ -1,8 +1,10 @@
 import {notFound} from "next/navigation";
 import type {Metadata} from "next";
 
+import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
 import {OfferPage} from "@/components/offer/OfferPage";
-import {buildMetadata} from "@/lib/seo";
+import {buildServiceSchema, JsonLd} from "@/components/seo/JsonLd";
+import {absoluteUrl, buildMetadata} from "@/lib/seo";
 import {getServiceHint} from "@/lib/service-offers";
 import {getOffer} from "@/sanity/lib/offer";
 
@@ -15,14 +17,15 @@ export async function generateMetadata({params}: {params: Promise<{slug: string}
   const {slug} = await params;
   const offer = await getOffer(slug);
 
-  return buildMetadata({title: offer.data?.title ?? "Service", description: offer.data?.summary, path: `/services/${slug}`, seo: offer.data?.seo, robots: offer.data ? undefined : {index: false, follow: true}});
+  return buildMetadata({title: offer.data?.title ?? "Service", description: offer.data?.summary, path: `/services/${slug}`, seo: offer.data?.seo, robots: offer.status === "empty" ? {index: false, follow: true} : undefined});
 }
 
 export default async function ServicePage({params}: {params: Promise<{slug: string}>}) {
   const {slug} = await params;
   const offer = await getOffer(slug);
 
-  if (!offer.data) notFound();
+  if (offer.status === "empty") notFound();
+  if (!offer.data) return <PublicPageUnavailable />;
 
   const serviceHint = getServiceHint(slug);
   const {cta} = offer.data;
@@ -30,5 +33,10 @@ export default async function ServicePage({params}: {params: Promise<{slug: stri
     ? {...offer.data, cta: {...cta, href: `/contact?service=${serviceHint}`}}
     : offer.data;
 
-  return <OfferPage data={data} fallbackTitle="Service" />;
+  const service = data.title && data.summary ? buildServiceSchema({
+    name: data.title,
+    description: data.summary,
+    url: absoluteUrl(`/services/${encodeURIComponent(slug)}`),
+  }) : null;
+  return <>{service && <JsonLd data={service} />}<OfferPage data={data} fallbackTitle="Service" /></>;
 }

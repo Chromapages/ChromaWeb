@@ -14,16 +14,23 @@ export function PageActionLink({action, analyticsLocation, inverse = false}: {ac
   );
 }
 
-export function PublicPageUnavailable({title = "This page is unavailable right now.", body = "Please return to the homepage or get in touch to start a conversation."}: {title?: string; body?: string}) {
+export function PublicPageUnavailable({title = "This page is unavailable right now.", body = "Try again in a moment. If you need help now, contact us."}: {title?: string; body?: string}) {
+  const linkStyle = "inline-flex min-h-11 items-center text-sm font-semibold text-indigo underline decoration-teal underline-offset-4 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal";
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-[70vh] w-full max-w-main items-center px-6 py-20 lg:px-10">
+    <main data-unavailable="" id="main-content" tabIndex={-1} className="mx-auto flex min-h-[70vh] w-full max-w-main items-center px-6 py-20 lg:px-10">
       <section className="max-w-editorial border-l-4 border-indigo pl-6" aria-labelledby="page-title">
         <p className="text-xs font-semibold tracking-[0.18em] text-teal uppercase">Chromapages</p>
         <h1 id="page-title" className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">{title}</h1>
         <p className="mt-6 text-base leading-8 text-ink/70">{body}</p>
-        <Link className="mt-8 inline-flex text-sm font-semibold text-indigo underline decoration-teal underline-offset-4 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" href="/">
-          Return home
-        </Link>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <form method="get">
+            <button type="submit" className="min-h-11 rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo">
+              Try again
+            </button>
+          </form>
+          <Link className={linkStyle} href="/contact">Contact us</Link>
+          <Link className={linkStyle} href="/">Return home</Link>
+        </div>
       </section>
     </main>
   );
@@ -66,8 +73,8 @@ function HeroBreadcrumb({backLink}: Pick<PageHeroProps, "backLink">) {
 
   return (
     <nav aria-label="Breadcrumb" className="mb-8">
-      <Link className="group inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-canvas/70 uppercase transition-colors hover:text-teal focus-visible:outline-2 focus-visible:outline-teal" href={backLink.href}>
-        <span className="text-teal transition-transform duration-200 group-hover:-translate-x-1">←</span>
+      <Link className="group inline-flex min-h-11 items-center gap-2 text-xs font-semibold tracking-wider text-canvas/70 uppercase transition-colors hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-300" href={backLink.href}>
+        <span aria-hidden="true" className="text-teal-300 transition-transform duration-200 group-hover:-translate-x-1">←</span>
         <span>{backLink.label}</span>
       </Link>
     </nav>
@@ -81,7 +88,7 @@ function HeroMetadataCard({asideCard, metrics}: Pick<PageHeroProps, "asideCard" 
     <aside aria-label="Overview and metadata" className="w-full max-w-md">
       <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xs sm:p-8">
         <ChromaEdge dark />
-        {asideCard?.eyebrow ? <p className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">{asideCard.eyebrow}</p> : null}
+        {asideCard?.eyebrow ? <p className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">{asideCard.eyebrow}</p> : null}
         {asideCard?.title ? <p className="mt-2 font-display text-xl font-semibold text-canvas sm:text-2xl">{asideCard.title}</p> : null}
         {asideCard?.items?.length ? (
           <div className="mt-6 space-y-3.5 border-t border-white/10 pt-4 text-xs">
@@ -98,7 +105,7 @@ function HeroMetadataCard({asideCard, metrics}: Pick<PageHeroProps, "asideCard" 
           <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
             {metrics.map((metric, index) => (
               <div key={index} className="flex flex-col">
-                <span className="font-display text-2xl font-bold text-teal">{metric.value}</span>
+                <span className="font-display text-2xl font-bold text-teal-300">{metric.value}</span>
                 <span className="mt-1 text-xs text-canvas/60">{metric.label}</span>
               </div>
             ))}
@@ -113,9 +120,9 @@ function HeroNarrative({eyebrow, numeral, badge, title, body, cta, secondaryCta,
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2.5">
-        {numeral ? <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">{numeral}</span> : null}
+        {numeral ? <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">{numeral}</span> : null}
         {eyebrow ? <span className="font-display text-xs font-semibold tracking-[0.2em] text-canvas/85 uppercase">{numeral ? `• ${eyebrow}` : eyebrow}</span> : null}
-        {badge ? <span className="rounded-md border border-teal/30 bg-teal/10 px-2.5 py-0.5 text-xs font-semibold text-teal">{badge}</span> : null}
+        {badge ? <span className="rounded-md border border-teal/30 bg-teal/10 px-2.5 py-0.5 text-xs font-semibold text-teal-300">{badge}</span> : null}
       </div>
       <h1 id={titleId} className={mobile ? "mt-5 font-display text-4xl font-bold leading-[1.05] tracking-[-0.04em] text-balance text-canvas sm:text-5xl" : "mt-6 font-display text-4xl font-bold leading-[1.05] tracking-[-0.04em] text-balance text-canvas lg:text-7xl"}>
         {title ?? "Chromapages"}

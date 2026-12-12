@@ -68,4 +68,31 @@ begin
   end if;
 end $$;
 
+-- Exercise the verified replacement identity without sending any invitation.
+reset role;
+insert into public.chroma_client_members (project_id, user_id, email) values
+  ('aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000006', 'replacement@example.test');
+set local role authenticated;
+do $$
+begin
+  assert not exists (select from public.chroma_client_projects), 'The prior account regained access';
+  begin
+    insert into public.chroma_client_replies (id, request_id, body) values
+      (gen_random_uuid(), 'aaaaaaaa-0000-4000-8000-000000000004', 'Revoked reply');
+    raise exception 'Revoked membership could still reply';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claims',
+  '{"sub":"aaaaaaaa-0000-4000-8000-000000000006","email":"replacement@example.test","amr":[{"method":"otp"}]}', true);
+do $$
+begin
+  assert (select count(*) from public.chroma_client_projects) = 1, 'Unexpected replacement project count';
+  assert exists (select from public.chroma_client_requests where id = 'aaaaaaaa-0000-4000-8000-000000000004'),
+    'Replacement member cannot reach the original thread';
+  assert not has_function_privilege('public.chroma_staff_find_receipt(text)', 'execute'),
+    'Membership granted staff receipt access';
+end $$;
+
 rollback;

@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {initializeGoogleAnalytics, trackEvent} from "./analytics";
+import {analyticsEvents, initializeGoogleAnalytics, trackEvent} from "./analytics";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,7 +15,7 @@ it("queues an event in Google's command format without form fields", () => {
 
   expect(trackEvent("project_fit_complete")).toBe(false);
   initializeGoogleAnalytics("G-TEST");
-  expect(trackEvent("project_fit_complete")).toBe(true);
+  expect(trackEvent("project_fit_complete", {receipt: "private", email: "private"})).toBe(true);
 
   expect(dataLayer.map((entry) => Object.prototype.toString.call(entry))).toEqual([
     "[object Arguments]",
@@ -24,4 +24,27 @@ it("queues an event in Google's command format without form fields", () => {
   ]);
   expect(Array.from(dataLayer[1])).toEqual(["config", "G-TEST", {send_page_view: false, ...page}]);
   expect(Array.from(dataLayer[2])).toEqual(["event", "project_fit_complete", page]);
+});
+
+it("keeps mixed Contact traffic separate and drops the duplicate industry alias", () => {
+  expect(analyticsEvents).toContain("contact_view");
+  expect(analyticsEvents).not.toContain("project_fit_view");
+  expect(analyticsEvents).not.toContain("industry_vertical_card_click");
+  const gtag = vi.fn();
+  vi.stubGlobal("window", {gtag, location: new URL("https://chromapages.com/contact?reason=client")});
+  vi.stubGlobal("document", {referrer: ""});
+  trackEvent("contact_view", {reason: "client"});
+  expect(gtag).toHaveBeenCalledExactlyOnceWith("event", "contact_view", {
+    page_location: "https://chromapages.com/contact", page_path: "/contact", page_referrer: "",
+  });
+  window.gtag = undefined;
+  expect(trackEvent("project_fit_start")).toBe(false);
+  expect(trackEvent("project_fit_complete")).toBe(false);
+  expect(gtag).toHaveBeenCalledTimes(1);
+});
+
+it("does not interrupt navigation when the tag fails", () => {
+  vi.stubGlobal("window", {location: new URL("https://chromapages.com/services"), gtag: () => { throw new Error("blocked"); }});
+  vi.stubGlobal("document", {referrer: ""});
+  expect(trackEvent("industry_vertical_explore_click")).toBe(false);
 });

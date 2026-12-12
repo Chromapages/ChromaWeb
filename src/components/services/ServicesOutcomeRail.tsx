@@ -9,6 +9,7 @@ import { ProjectMediaFrame } from "@/components/work/CaseStudyMedia";
 import { getClassificationLabel } from "@/components/work/classification";
 import type { WorkCard } from "@/components/work/WorkIndex";
 import { isPublicCaseStudyMedia } from "@/lib/caseStudyMedia";
+import { isProofClassification } from "@/lib/proofClassification";
 import { selectPrimaryProofSignal } from "@/lib/proofHierarchy";
 
 import type { ServicesEngagement } from "./servicesData";
@@ -32,12 +33,11 @@ type ServicesOutcomeRailProps = {
 
 export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcomeRailProps) => {
   const [selectedSlug, setSelectedSlug] = useState<ServicesEngagement["slug"] | "">(engagements[0]?.slug ?? "");
-  const [proofIndex, setProofIndex] = useState(0);
   const selected = engagements.find((e) => e.slug === selectedSlug) ?? engagements[0];
-  const relatedProofs = (caseStudies ?? []).filter((caseStudy) =>
-    caseStudy.slug && caseStudy.relatedServices?.some((service) => service?.slug === selected?.slug),
+  const activeProof = caseStudies?.find((caseStudy) =>
+    caseStudy.slug && caseStudy.title && isProofClassification(caseStudy.classification) &&
+    caseStudy.relatedServices?.some((service) => service?.slug === selected?.slug),
   );
-  const activeProof = relatedProofs[proofIndex] ?? relatedProofs[0];
 
   const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -69,12 +69,6 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
     Array.from(container.children).forEach((card) => observer.observe(card));
     return () => observer.disconnect();
   }, [engagements]);
-
-  const [prevSelectedSlug, setPrevSelectedSlug] = useState(selectedSlug);
-  if (selectedSlug !== prevSelectedSlug) {
-    setPrevSelectedSlug(selectedSlug);
-    setProofIndex(0);
-  }
 
   if (!selected) return null;
 
@@ -172,12 +166,12 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
             </h2>
           </div>
           <p className="max-w-xl text-sm leading-6 text-ink/70 lg:justify-self-end">
-            Choose the situation closest to yours. See the engagement designed around it.
+            Compare services by the task you need help with.
           </p>
         </div>
 
         <fieldset className="mt-8 w-full min-w-0 max-w-full overflow-hidden border-0 p-0 xl:hidden">
-          <legend className="sr-only">Choose the business outcome closest to your situation</legend>
+          <legend className="sr-only">Choose a service to explore</legend>
           <div
             className="flex w-full min-w-0 max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory select-none sm:select-auto cursor-grab active:cursor-grabbing sm:cursor-default [touch-action:pan-y]"
             onPointerCancel={handlePointerUp}
@@ -211,11 +205,11 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                   >
                     {isSelected ? <ChromaEdge dark /> : null}
                     <div className="flex items-center justify-between">
-                      <span className={"font-display text-xl font-semibold " + (isSelected ? "text-indigo-400" : "text-indigo/65")}>
+                      <span className={"font-display text-xl font-semibold " + (isSelected ? "text-teal-300" : "text-indigo")}>
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                      <span className={"text-[10px] font-semibold tracking-wider uppercase sm:hidden " + (isSelected ? "text-teal-300" : "text-ink/50")}>
-                        {isSelected ? "Active Choice" : "Tap to select"}
+                      <span className={"text-[10px] font-semibold tracking-wider uppercase sm:hidden " + (isSelected ? "text-teal-300" : "text-ink/75")}>
+                        {isSelected ? "Viewing" : "Tap to view"}
                       </span>
                     </div>
                     <span className="mt-4 max-w-[17rem] font-display text-base font-bold leading-snug">{engagement.outcomePrompt}</span>
@@ -232,7 +226,7 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
             const isSelected = engagement.slug === selected.slug;
             return (
               <button
-                aria-label={`Select option ${index + 1}: ${engagement.name}`}
+                aria-label={`View service ${index + 1}: ${engagement.name}`}
                 aria-pressed={isSelected}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
                 key={engagement.slug}
@@ -241,7 +235,7 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
               >
                 <span
                   className={"block h-2 rounded-full " + (
-                    isSelected ? "w-7 bg-teal" : "w-2 bg-ink/25 hover:bg-ink/40"
+                    isSelected ? "w-7 bg-teal" : "w-2 bg-ink/60 hover:bg-ink/80"
                   )}
                 />
               </button>
@@ -249,11 +243,11 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
           })}
         </div>
 
-        <p aria-live="polite" className="sr-only">Recommended engagement: {selected.name}.</p>
+        <p aria-live="polite" className="sr-only">Viewing {selected.name}.</p>
 
         <div className="mt-8 hidden grid-cols-[20rem_minmax(0,1fr)] overflow-hidden rounded-2xl border border-ink/15 bg-paper shadow-xs xl:grid">
           <fieldset className="flex min-w-0 flex-col border-0 border-r border-ink/15 p-0">
-            <legend className="sr-only">Choose the business outcome closest to your situation</legend>
+            <legend className="sr-only">Choose a service to explore</legend>
             {engagements.map((engagement, index) => {
               const inputId = "desktop-outcome-" + engagement.slug;
               const isSelected = engagement.slug === selected.slug;
@@ -283,7 +277,7 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                       <span className="font-display text-xl font-bold tracking-[-0.035em]">{engagement.name}</span>
                       <span aria-hidden="true" className={"text-2xl leading-none " + (isSelected ? "text-canvas" : "text-teal")}>›</span>
                     </span>
-                    <span className={"mt-2 line-clamp-2 text-sm leading-5 " + (isSelected ? "text-canvas/65" : "text-ink/60")}>{engagement.outcomePrompt}</span>
+                    <span className={"mt-2 line-clamp-2 text-sm leading-5 " + (isSelected ? "text-canvas/65" : "text-ink/75")}>{engagement.outcomePrompt}</span>
                   </label>
                 </div>
               );
@@ -291,16 +285,16 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
           </fieldset>
 
           <div className="flex min-w-0 flex-col">
-            <article aria-labelledby="desktop-recommended-engagement-title" className="relative min-w-0 overflow-hidden">
+            <article aria-labelledby="desktop-service-details-title" className="relative min-w-0 overflow-hidden">
               <ChromaEdge />
               <div className={selected.optionalMedia ? "grid min-h-full grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)]" : "min-h-full"}>
                 <div className="px-10 pt-8 pb-0 2xl:px-12 2xl:pt-10">
                   <div className="flex items-center justify-between gap-6">
                     <p className="text-xs font-semibold tracking-[0.2em] text-teal uppercase">{String(engagements.findIndex((engagement) => engagement.slug === selected.slug) + 1).padStart(2, "0")} / {String(engagements.length).padStart(2, "0")}</p>
-                    <p className="text-[10px] font-semibold tracking-[0.18em] text-indigo uppercase">Recommended engagement</p>
+                    <p className="text-[10px] font-semibold tracking-[0.18em] text-indigo uppercase">Service details</p>
                   </div>
 
-                  <h3 className="mt-5 font-display text-5xl font-extrabold leading-none tracking-[-0.055em] text-ink 2xl:text-6xl" id="desktop-recommended-engagement-title">{selected.name}</h3>
+                  <h3 className="mt-5 font-display text-5xl font-extrabold leading-none tracking-[-0.055em] text-ink 2xl:text-6xl" id="desktop-service-details-title">{selected.name}</h3>
                   {selected.shortTransformation ? <p className="mt-4 max-w-4xl text-sm font-semibold leading-6 tracking-[0.12em] text-teal uppercase">{selected.shortTransformation}</p> : null}
                   {selected.shortDescription ? <p className="mt-6 max-w-4xl text-base leading-7 text-ink/70 2xl:text-lg 2xl:leading-8">{selected.shortDescription}</p> : null}
 
@@ -326,9 +320,8 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
               </div>
             </article>
 
-            <section aria-labelledby="engagements-in-practice-title" {...(activeProof ? {"aria-roledescription": "carousel"} : {})} className="min-w-0 bg-paper">
-
-              {activeProof ? <article aria-label={`${activeProof.title ?? "Verified project"}, project ${proofIndex + 1} of ${relatedProofs.length}`} className="grid min-h-[18rem] grid-cols-[minmax(20rem,1.05fr)_minmax(0,0.95fr)]" role="group">
+            {activeProof ? (
+              <article className="grid min-h-[18rem] grid-cols-[minmax(20rem,1.05fr)_minmax(0,0.95fr)]">
                 {activeProof.image && isPublicCaseStudyMedia(activeProof.image) ? (
                   <div className="border-r border-ink/15">
                     <ProjectMediaFrame featured media={activeProof.image} />
@@ -336,8 +329,8 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                 ) : null}
                 <div className={"flex min-w-0 flex-col justify-center px-9 py-8 " + (activeProof.image && isPublicCaseStudyMedia(activeProof.image) ? "" : "col-span-2")}>
                   <p className="text-[10px] font-semibold tracking-[0.18em] text-indigo uppercase">{getClassificationLabel(activeProof.classification)}</p>
-                  {activeProof.projectIdentity ? <p className="mt-4 text-xs font-semibold tracking-[0.12em] text-ink/55 uppercase">{activeProof.projectIdentity}</p> : null}
-                  <h5 className="mt-2 font-display text-3xl font-bold tracking-[-0.04em] text-ink">{activeProof.title}</h5>
+                  {activeProof.projectIdentity ? <p className="mt-4 text-xs font-semibold tracking-[0.12em] text-ink/75 uppercase">{activeProof.projectIdentity}</p> : null}
+                  <h4 className="mt-2 font-display text-3xl font-bold tracking-[-0.04em] text-ink">{activeProof.title}</h4>
                   {(activeProof.strategy || activeProof.challenge) ? <p className="mt-4 line-clamp-3 max-w-2xl text-sm leading-6 text-ink/70">{activeProof.strategy ?? activeProof.challenge}</p> : null}
                   {selectPrimaryProofSignal(activeProof.proofSignals) ? <p className="mt-4 border-l-2 border-teal pl-4 text-sm font-medium leading-6 text-ink">{selectPrimaryProofSignal(activeProof.proofSignals)?.statement}</p> : null}
                   <div className="mt-6 flex flex-wrap items-center gap-3.5">
@@ -345,33 +338,12 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                     <Link className="inline-flex min-h-12 items-center justify-center rounded-lg border border-teal/40 px-5 text-sm font-semibold text-teal transition-colors hover:bg-teal hover:text-canvas active:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" data-proof-classification={activeProof.classification ?? undefined} href={`/work/${activeProof.slug}`}>View case study →</Link>
                   </div>
                 </div>
-              </article> : (
-                <div className="flex min-h-[14rem] flex-col justify-between gap-8 px-10 py-8 lg:flex-row lg:items-center">
-                  <div className="max-w-xl">
-                    <p className="text-[10px] font-semibold tracking-[0.18em] text-indigo uppercase">Evidence Index</p>
-                    <h5 className="mt-2.5 font-display text-2xl font-bold tracking-[-0.035em] text-ink 2xl:text-3xl">Published evidence for {selected.name} is being prepared.</h5>
-                    <p className="mt-2.5 text-sm leading-6 text-ink/65">Only reviewed case studies with approved project context, imagery, and evidence appear here.</p>
-                    <Link className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-teal underline decoration-teal/35 underline-offset-4 hover:text-indigo focus-visible:outline-2 focus-visible:outline-teal" href="/work">
-                      Browse all verified work in Evidence Index →
-                    </Link>
-                  </div>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:shrink-0">
-                    <Link
-                      className="inline-flex min-h-12 items-center justify-center rounded-lg bg-teal px-6 text-sm font-semibold text-canvas transition-colors hover:bg-indigo active:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-                      href={selected.detailHref}
-                    >
-                      Explore {selected.name} →
-                    </Link>
-                    <Link
-                      className="inline-flex min-h-12 items-center justify-center rounded-lg border border-teal/40 px-5 text-sm font-semibold text-teal transition-colors hover:bg-teal hover:text-canvas active:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-                      href={"/contact?service=" + selected.slug}
-                    >
-                      Discuss Your Project →
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </section>
+              </article>
+            ) : (
+              <div className="px-10 py-8 2xl:px-12">
+                <Link className="inline-flex min-h-12 items-center justify-center rounded-lg bg-teal px-6 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={selected.detailHref}>Explore {selected.name} →</Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -379,11 +351,8 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
           <ChromaEdge />
           <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
             <div className="p-5 sm:p-8 lg:p-10">
-              <div className="flex items-center gap-2">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-teal uppercase">Recommended Engagement</p>
-                <span className="rounded-full bg-teal/10 px-2 py-0.5 text-[10px] font-semibold text-teal sm:hidden">Best Fit</span>
-              </div>
-              <h3 className="mt-3 font-display text-2xl font-bold tracking-[-0.04em] text-ink sm:text-3xl lg:text-4xl" id="recommended-engagement-title">{selected.name}</h3>
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-teal uppercase">Service details</p>
+              <h3 className="mt-3 font-display text-2xl font-bold tracking-[-0.04em] text-ink sm:text-3xl lg:text-4xl" id="service-details-title">{selected.name}</h3>
               {selected.shortTransformation ? <p className="mt-3 font-display text-base font-semibold text-indigo sm:text-lg">{selected.shortTransformation}</p> : null}
               {selected.shortDescription ? <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base sm:leading-7">{selected.shortDescription}</p> : null}
 
@@ -391,16 +360,18 @@ export const ServicesOutcomeRail = ({ engagements, caseStudies }: ServicesOutcom
                 <Link className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center rounded-lg bg-teal px-6 text-sm font-semibold text-canvas transition-colors hover:bg-indigo active:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={selected.detailHref}>
                   Explore {selected.name} →
                 </Link>
-                <Link className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center rounded-lg border border-teal px-6 text-sm font-semibold text-teal transition-colors hover:bg-teal hover:text-canvas active:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={"/contact?service=" + selected.slug}>
-                  Discuss Your Project →
-                </Link>
+                {activeProof ? (
+                  <Link className="inline-flex min-h-11 items-center justify-center rounded-lg border border-teal px-6 text-sm font-semibold text-teal hover:bg-teal hover:text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" data-proof-classification={activeProof.classification ?? undefined} href={`/work/${activeProof.slug}`}>
+                    {getClassificationLabel(activeProof.classification)}: {activeProof.title} →
+                  </Link>
+                ) : null}
               </div>
             </div>
 
             <div className="border-t border-ink/15 p-5 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
               {selected.fitReasons.length ? (
                 <div>
-                  <h4 className="text-[11px] font-semibold tracking-[0.18em] text-teal uppercase">Why This Fits</h4>
+                  <h4 className="text-[11px] font-semibold tracking-[0.18em] text-teal uppercase">Service highlights</h4>
                   <ul className="mt-3 sm:mt-4 space-y-2.5 sm:space-y-3">
                     {selected.fitReasons.map((reason) => (
                       <li className="flex gap-2.5 text-sm leading-6 text-ink/75" key={reason}>

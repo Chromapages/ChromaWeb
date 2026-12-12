@@ -12,6 +12,7 @@ const publicCaseStudyMediaFilter = `rightsConfirmed == true
 const completeCaseStudyFilter = `_type == "caseStudy"
   && publishingStatus == "publishedReady"
   && defined(slug.current)
+  && slug.current != "placeholder"
   && classification in [${publicProofClassificationFilter}]
   && defined(publicTitle)
   && defined(publicProjectIdentity)
@@ -78,12 +79,20 @@ export const homePageQuery = defineQuery(`
   }
 `);
 
+const buildResources = `{
+  "example": *[${completeCaseStudyFilter} && "business-website-builds" in relatedServices[]->slug.current]
+    | order(workIndexRank asc, _id asc)[0]{"title": publicTitle, "slug": slug.current, classification},
+  "guide": *[${publicInsightFilter} && "business-website-builds" in relatedOffers[]->slug.current]
+    | order(publishedAt desc, _id asc)[0]{title, "slug": slug.current}
+}`;
+
 export const offerPageQuery = defineQuery(`
   *[_type == "offer" && slug.current == $slug][0]{
     title,
     seo,
     "slug": slug.current,
     summary,
+    "buildResources": select(slug.current == "business-website-builds" => ${buildResources}),
     positioningStatement,
     outcomePrompt,
     shortTransformation,
@@ -96,7 +105,7 @@ export const offerPageQuery = defineQuery(`
     timeline,
     deliverySteps,
     cta,
-    "relatedIndustries": relatedIndustries[]->{
+    "relatedIndustries": relatedIndustries[@->publishingStatus == "publishedReady" && defined(@->slug.current) && @->slug.current != "placeholder"]->{
       "title": name,
       "slug": slug.current
     }
@@ -123,14 +132,14 @@ export const offerDirectoryQuery = defineQuery(`
 `);
 
 export const industryPageQuery = defineQuery(`
-  *[_type == "industry" && publishingStatus == "publishedReady" && slug.current == $slug][0]{
+  *[_type == "industry" && publishingStatus == "publishedReady" && slug.current != "placeholder" && slug.current == $slug][0]{
     "title": name,
     "slug": slug.current
   }
 `);
 
 export const insightPageQuery = defineQuery(`
-  *[_type == "insight" && publishingStatus == "publishedReady" && slug.current == $slug][0]{
+  *[_type == "insight" && publishingStatus == "publishedReady" && slug.current != "placeholder" && slug.current == $slug][0]{
     title,
     "slug": slug.current
   }
@@ -138,6 +147,7 @@ export const insightPageQuery = defineQuery(`
 
 export const processPageQuery = defineQuery(`
   *[_type == "processPage"][0]{
+    "buildResources": ${buildResources},
     title,
     seo,
     "introduction": pt::text(introduction),
@@ -229,7 +239,7 @@ export const contactPageQuery = defineQuery(`
 `);
 
 export const industryDetailQuery = defineQuery(`
-  *[_type == "industry" && publishingStatus == "publishedReady" && slug.current == $slug][0]{
+  *[_type == "industry" && publishingStatus == "publishedReady" && slug.current != "placeholder" && slug.current == $slug][0]{
     "title": name,
     seo,
     "slug": slug.current,
@@ -259,11 +269,11 @@ export const industrySlugsQuery = defineQuery(`
 `);
 
 export const industryDirectoryQuery = defineQuery(`
-  *[_type == "industry" && directoryStatus in ["featured", "listed", "comingSoon"]]
+  *[_type == "industry" && (publishingStatus == "publishedReady" || directoryStatus == "comingSoon") && directoryStatus in ["featured", "listed", "comingSoon"]]
     | order(select(directoryStatus == "featured" => 0, 1) asc, priorityRank asc, name asc){
       "id": _id,
       "title": name,
-      "slug": select(publishingStatus == "publishedReady" => slug.current, null),
+      "slug": select(publishingStatus == "publishedReady" && slug.current != "placeholder" => slug.current, null),
       directoryStatus,
       priorityRank,
       listEyebrow,
@@ -329,11 +339,13 @@ export const insightDetailQuery = defineQuery(`
     publishedAt,
     content,
     seo,
-    "featuredImage": featuredImage{
-      "url": asset->url,
-      alt,
-      caption
-    },
+    "featuredImage": select(
+      featuredImage.approvalStatus == "approved" && featuredImage.rightsConfirmed == true => featuredImage{
+        "url": asset->url,
+        alt,
+        caption
+      }
+    ),
     "relatedOffers": relatedOffers[]->{
       title,
       "slug": slug.current
@@ -427,7 +439,9 @@ export const siteSeoQuery = defineQuery(`
     pageTitles,
     defaultSeo,
     "logo": logo.asset->url,
-    "favicon": favicon.asset->url
+    "favicon": favicon.asset->url,
+    "hasWork": defined(*[${completeCaseStudyFilter}][0]._id),
+    "hasInsights": defined(*[${publicInsightFilter}][0]._id)
   }
 `);
 

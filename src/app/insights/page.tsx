@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
+import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
 
 import {InsightsIndex} from "@/components/content/InsightPages";
 import {buildMetadata} from "@/lib/seo";
@@ -11,11 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description: page.data?.introduction,
     path: "/insights",
     seo: page.data?.seo,
-    robots: insights.data?.length ? undefined : {index: false, follow: true},
+    robots: insights.status === "empty" || insights.data?.length === 0 ? {index: false, follow: true} : undefined,
   });
 }
 
 export default async function InsightsRoute() {
   const [page, insights] = await Promise.all([getInsightsPage(), getInsights()]);
+  if (insights.status === "unavailable" || insights.status === "unconfigured") return <PublicPageUnavailable />;
   return <InsightsIndex insights={insights.data} page={page.data} />;
 }

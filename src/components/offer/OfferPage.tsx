@@ -1,9 +1,12 @@
 import Link from "next/link";
+import {BuildResources, type BuildResourcesData} from "@/components/content/BuildResources";
+import {CarePreview} from "./CarePreview";
 
 import {EditorialSection, PageHero} from "@/components/content/PagePrimitives";
 import type {SeoData} from "@/lib/seo";
 
 export type OfferPageData = {
+  buildResources?: BuildResourcesData | null;
   title?: string | null;
   order?: number | null;
   image?: {url?: string | null; alt?: string | null} | null;
@@ -108,6 +111,9 @@ export const OfferPage = ({data, fallbackTitle}: OfferPageProps) => {
         </EditorialSection>
       ) : null}
 
+      {data?.slug === "website-app-care" && <CarePreview />}
+      {data?.slug === "business-website-builds" && <BuildResources data={data.buildResources} />}
+
       {data?.timeline ? (
         <section className="bg-indigo text-canvas">
           <div className="mx-auto w-full max-w-main px-6 py-14 lg:px-10 lg:py-20">
@@ -118,7 +124,7 @@ export const OfferPage = ({data, fallbackTitle}: OfferPageProps) => {
       ) : null}
 
       {data?.deliverySteps?.length ? (
-        <EditorialSection number="02 / Delivery" title="A controlled path to launch" dark>
+        <EditorialSection number="02 / Delivery" title={data.slug === "website-app-care" ? "How ongoing care works" : "A controlled path to launch"} dark>
           <ol className="grid gap-px border border-canvas/20 sm:grid-cols-2 lg:grid-cols-3">
             {data.deliverySteps.map((step, index) => (
               <li key={`${step?.title ?? "step"}-${index}`} className="min-h-40 p-6">

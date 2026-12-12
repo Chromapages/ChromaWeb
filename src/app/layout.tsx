@@ -60,7 +60,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({children}: Readonly<{children: React.ReactNode}>) {
   const site = await getSiteSeo();
-  const logoUrl = site.data?.logo;
+  const navigation = {
+    logoUrl: site.data?.logo,
+    hasWork: site.data?.hasWork,
+    hasInsights: site.data?.hasInsights,
+  };
   const organizationJsonLd = buildOrganizationSchema();
 
   return (
@@ -71,9 +75,9 @@ export default async function RootLayout({children}: Readonly<{children: React.R
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <ApertureIntro />
-        <SiteHeaderGate logoUrl={logoUrl} />
+        <SiteHeaderGate {...navigation} />
         <div className="flex-1">{children}</div>
-        <SiteFooterGate logoUrl={logoUrl} />
+        <SiteFooterGate {...navigation} />
         <AnalyticsConsent />
       </body>
     </html>

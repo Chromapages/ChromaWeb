@@ -1,10 +1,11 @@
+import type {SiteNavigationProps} from "@/sanity/lib/siteSeo";
 import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 
 import {PrivacySettingsButton} from "@/components/analytics/PrivacySettingsButton";
 import {serviceOffers} from "@/lib/service-offers";
 
-export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
+export function SiteFooter({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -56,21 +57,21 @@ export function SiteFooter({logoUrl}: {logoUrl?: string | null}) {
               Explore
             </h3>
             <ul className="mt-4 grid gap-2.5 text-sm text-canvas/80">
-              <li>
+              {hasWork && <li>
                 <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/work">
                   Work & Proof
                 </Link>
-              </li>
+              </li>}
               <li>
                 <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/process">
                   How We Work
                 </Link>
               </li>
-              <li>
+              {hasInsights && <li>
                 <Link className="hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal" href="/insights">
                   Insights & Strategy
                 </Link>
-              </li>
+              </li>}
             </ul>
           </div>
 

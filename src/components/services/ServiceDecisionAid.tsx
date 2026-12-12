@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
 import type {ServiceSlug} from "@/lib/service-offers";
-import type {ServicesEngagement} from "./servicesData";
+import {recommendService, type ServicesEngagement} from "./servicesData";
 
 type Answer = ServiceSlug | "unsure";
 const questions = [
@@ -47,9 +47,7 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
   const result = useRef<HTMLHeadingElement>(null);
   const restoreLaunchFocus = useRef(false);
   const question = questions[step];
-  const recommendation = question ? undefined : engagements.find(({slug}) => (
-    answers.filter((answer) => answer === slug).length >= 2
-  ));
+  const recommendation = question ? undefined : recommendService(engagements, answers);
 
   useEffect(() => {
     if (open) {
@@ -66,7 +64,7 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
   }
 
   return (
-    <div className="relative rounded-xl border border-white/15 bg-white/[0.04] p-5 text-canvas sm:p-7">
+    <div data-quiz-open={open || undefined} className="relative rounded-xl border border-white/15 bg-white/[0.04] p-5 text-canvas sm:p-7">
       <ChromaEdge dark />
       <h2 className="font-display text-2xl font-bold">Not sure which service fits?</h2>
       {!open ? (
@@ -104,7 +102,7 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
           <h3 className="scroll-mt-24 text-lg font-semibold" ref={result} tabIndex={-1}>{recommendation ? `Recommended: ${recommendation.name}` : "Start with a conversation"}</h3>
           <p className="mt-2 text-sm leading-6 text-canvas/80">{recommendation?.shortDescription ?? "Tell us what you need help with, and we’ll work out which service fits."}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link className={actionClass} href={recommendation ? `/contact?service=${recommendation.slug}` : "/contact"}>Start Project Fit</Link>
+            <Link className={actionClass} data-analytics-event="cta_click" data-analytics-location="quiz_result" data-analytics-destination="/contact" href={recommendation ? `/contact?service=${recommendation.slug}` : "/contact"}>{recommendation ? `Discuss ${recommendation.name}` : "Contact us"}</Link>
             {recommendation ? <Link className={quietActionClass} href={recommendation.detailHref}>Explore {recommendation.name}</Link> : null}
             <button className={quietActionClass} onClick={() => {setAnswers([]); setStep(0);}} type="button">Start Over</button>
             <button className={quietActionClass} onClick={close} type="button">Done</button>

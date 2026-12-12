@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {TaskRoutes} from "@/components/content/TaskRoutes";
 
 import type {SeoData} from "@/lib/seo";
 import {PageStack} from "@/components/ui/PageStack";
@@ -94,9 +95,10 @@ export function Homepage({data}: {data: HomepageData | null}) {
             <p className="mt-8 max-w-2xl text-base leading-8 text-canvas/75 sm:text-lg">
               {heroSubtitle}
             </p>
-            <p className="mt-4 text-xs font-medium text-canvas/50">
-              Strategy, design, development, performance, QA, and launch through one controlled engagement.
+            <p className="mt-4 text-xs font-medium text-canvas/80">
+              Website design and development for service businesses, from planning through launch.
             </p>
+            <TaskRoutes />
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <Link
                 className="inline-flex rounded-lg bg-teal px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
@@ -127,7 +129,7 @@ export function Homepage({data}: {data: HomepageData | null}) {
               items={[
                 <div key="card-architecture" className="relative p-8">
                   <ChromaEdge dark />
-                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
                     01 / Digital Architecture
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
@@ -137,23 +139,23 @@ export function Homepage({data}: {data: HomepageData | null}) {
                     Planned Launches.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Performance</span>
-                      <span className="font-semibold text-teal">Mobile checks</span>
+                      <span className="text-right font-semibold text-teal-300">Mobile checks</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Accessibility</span>
-                      <span className="font-semibold text-teal">Keyboard and contrast checks</span>
+                      <span className="text-right font-semibold text-teal-300">Keyboard and contrast checks</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Content System</span>
-                      <span className="font-semibold text-teal">Autonomous</span>
+                      <span className="text-right font-semibold text-teal-300">Autonomous</span>
                     </div>
                   </div>
                 </div>,
                 <div key="card-performance" className="relative p-8">
                   <ChromaEdge dark />
-                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
                     02 / Performance Engineering
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
@@ -162,23 +164,23 @@ export function Homepage({data}: {data: HomepageData | null}) {
                     Review loading and interaction.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Page loading</span>
-                      <span className="font-semibold text-teal">Measure key pages</span>
+                      <span className="text-right font-semibold text-teal-300">Measure key pages</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Layout stability</span>
-                      <span className="font-semibold text-teal">Check shifting content</span>
+                      <span className="text-right font-semibold text-teal-300">Check shifting content</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Interactions</span>
-                      <span className="font-semibold text-teal">Test important actions</span>
+                      <span className="text-right font-semibold text-teal-300">Test important actions</span>
                     </div>
                   </div>
                 </div>,
                 <div key="card-autonomy" className="relative p-8">
                   <ChromaEdge dark />
-                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+                  <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
                     03 / Editorial Autonomy
                   </span>
                   <p className="mt-4 font-display text-2xl font-semibold text-canvas">
@@ -187,17 +189,17 @@ export function Homepage({data}: {data: HomepageData | null}) {
                     Content Handoff.
                   </p>
                   <div className="mt-6 border-t border-white/10 pt-4 flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Marketing Team Speed</span>
-                      <span className="font-semibold text-teal">Instant Edits</span>
+                      <span className="text-right font-semibold text-teal-300">Instant Edits</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Schema Validation</span>
-                      <span className="font-semibold text-teal">Structured validation</span>
+                      <span className="text-right font-semibold text-teal-300">Structured validation</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-canvas/80">
+                    <div className="flex items-center justify-between gap-3 text-xs text-canvas/80">
                       <span className="text-canvas/60">Architecture Modernity</span>
-                      <span className="font-semibold text-teal">App Router</span>
+                      <span className="text-right font-semibold text-teal-300">App Router</span>
                     </div>
                   </div>
                 </div>,

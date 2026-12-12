@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
+import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
 import {CaseStudyPage} from "@/components/work/CaseStudyPage";
 import {getCaseStudyMetadataTitle} from "@/lib/proofClassification";
 import {buildMetadata} from "@/lib/seo";
@@ -28,9 +29,8 @@ export default async function CaseStudyRoute({params}: {params: Promise<{slug: s
   const {slug} = await params;
   const caseStudy = await getCaseStudy(slug);
 
-  if (!caseStudy.data) {
-    notFound();
-  }
+  if (caseStudy.status === "empty") notFound();
+  if (!caseStudy.data) return <PublicPageUnavailable />;
 
   return <CaseStudyPage caseStudy={caseStudy.data} />;
 }

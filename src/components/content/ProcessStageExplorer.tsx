@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 
+import {ProcessSequenceSectionView} from "./ProcessSequenceAnalytics";
 import type {ProcessStep} from "./processSteps";
 
 export function ProcessStageExplorer({steps}: {steps: ProcessStep[]}) {
@@ -14,6 +15,7 @@ export function ProcessStageExplorer({steps}: {steps: ProcessStep[]}) {
 
   return (
     <section aria-labelledby="delivery-process-title" className="scroll-mt-24 bg-canvas py-14 lg:pt-6 lg:pb-6" id="delivery-process">
+      <ProcessSequenceSectionView stepCount={steps.length} />
       <div className="mx-auto grid w-full max-w-[112rem] gap-8 px-5 sm:px-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-12 2xl:px-20">
         <div>
           <p className="text-xs font-semibold tracking-[0.18em] text-indigo uppercase">The process</p>

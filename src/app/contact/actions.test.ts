@@ -94,6 +94,28 @@ describe("Project Fit submissions", () => {
     expect(await submitProjectFit({success: false}, projectFit())).toMatchObject({success: false});
   });
 
+  it("limits shorter inquiries to isolated Care research and preserves unknown fields", async () => {
+    const fields = shortMessage("prospect");
+    fields.delete("message");
+    fields.set("company", "Example Studio");
+    fields.set("serviceInterest", "website-app-care");
+    fields.set("careTask", "Check our request form.");
+    const send = () => submitProjectFit({success: false}, fields);
+    vi.stubEnv("NODE_ENV", "development");
+    expect((await send()).success).toBe(false);
+    vi.stubEnv("SUPABASE_URL", "http://127.0.0.1:55421");
+    fields.set("serviceInterest", "business-website-builds");
+    expect((await send()).success).toBe(false);
+    expect(fetchDatabase).not.toHaveBeenCalled();
+    fields.set("serviceInterest", "website-app-care");
+    expect(await send()).toMatchObject({success: true, reference: "REQ-9001", requestType: "prospect"});
+    expect(JSON.parse(fetchDatabase.mock.calls[0][1].body).input).toMatchObject({
+      keyHash, projectType: "website-app-care", budgetRange: "", message: expect.stringContaining("Check our request form."),
+    });
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await send()).success).toBe(false);
+  });
+
   it.each(["client", "question"])("accepts a %s message without project details and reuses the attempt key", async (requestType) => {
     const fields = shortMessage(requestType);
     fields.set("company", "Ignored prospect field");
@@ -117,6 +139,21 @@ describe("Project Fit submissions", () => {
     expect(fetchDatabase).not.toHaveBeenCalled();
     fetchDatabase.mockResolvedValueOnce(Response.json({result: "limited"}));
     expect(await submitProjectFit({success: false}, shortMessage("question"))).toMatchObject({success: false});
+  });
+
+  it.each([
+    ["prospect", "project inquiry"],
+    ["client", "support request"],
+    ["question", "question"],
+  ])("gives %s follow-up guidance only after a confirmed retry", async (reason, guidance) => {
+    const fields = reason === "prospect" ? projectFit() : shortMessage(reason);
+    fetchDatabase.mockRejectedValueOnce(new Error("Lost response"));
+    const uncertain = await submitProjectFit({success: false}, fields);
+    expect(uncertain.success).toBe(false);
+    expect(uncertain.reference).toBeUndefined();
+    const confirmed = await submitProjectFit(uncertain, fields);
+    expect(confirmed).toMatchObject({success: true, reference: "REQ-9001", message: expect.stringContaining(guidance)});
+    expect(fetchDatabase.mock.calls[0][1].body).toBe(fetchDatabase.mock.calls[1][1].body);
   });
 
   it("does not show a receipt on a conflict or when storage is unavailable", async () => {

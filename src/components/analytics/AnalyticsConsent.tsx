@@ -3,7 +3,7 @@
 import {usePathname} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
 
-import {initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
+import {analyticsReadyEvent, initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
 import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
 
 const consentKey = "chromapages-analytics-consent-v1";
@@ -43,7 +43,7 @@ function routeEvent(pathname: string): {name: AnalyticsEventName; params: Record
   }
   if (parts[0] === "industries" && parts[1]) return {name: "industry_view", params: {industry_slug: parts[1]}};
   if (parts[0] === "insights" && parts[1]) return {name: "insight_view", params: {insight_slug: parts[1]}};
-  if (pathname === "/contact") return {name: "project_fit_view", params: {page_path: pathname}};
+  if (pathname === "/contact") return {name: "contact_view", params: {}};
   return null;
 }
 
@@ -53,6 +53,7 @@ function AnalyticsConsentInner() {
   const [adsAvailable, setAdsAvailable] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLElement>(null);
+  const lastView = useRef<string | null>(null);
   const allowsAnalytics = choice === "accepted" || choice === "accepted-with-ads";
 
   useEffect(() => {
@@ -90,14 +91,25 @@ function AnalyticsConsentInner() {
     if (!allowsAnalytics || !measurementId) return;
     Object.assign(window, {[`ga-disable-${measurementId}`]: false});
     initializeGoogleAnalytics(measurementId);
+    window.dispatchEvent(new Event(analyticsReadyEvent));
     return () => suspendGoogleAnalytics(measurementId);
   }, [allowsAnalytics]);
 
   useEffect(() => {
+    if (lastView.current !== pathname) lastView.current = null;
     if (!allowsAnalytics || !measurementId) return;
-    trackEvent("page_view");
-    const contextualEvent = routeEvent(pathname);
-    if (contextualEvent) trackEvent(contextualEvent.name, contextualEvent.params);
+    const recordView = () => {
+      if (document.visibilityState !== "visible" || lastView.current === pathname) return;
+      // A missing or recovering detail route must not count as a published page.
+      if (!document.querySelector("main#main-content:not([data-unavailable])")) return;
+      if (!trackEvent("page_view")) return;
+      lastView.current = pathname;
+      const contextualEvent = routeEvent(pathname);
+      if (contextualEvent) trackEvent(contextualEvent.name, contextualEvent.params);
+    };
+    recordView();
+    document.addEventListener("visibilitychange", recordView);
+    return () => document.removeEventListener("visibilitychange", recordView);
   }, [allowsAnalytics, pathname]);
 
   useEffect(() => {

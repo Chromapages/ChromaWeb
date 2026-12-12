@@ -2,7 +2,9 @@ import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
 import {InsightPage} from "@/components/content/InsightPages";
-import {buildMetadata} from "@/lib/seo";
+import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
+import {buildArticleSchema, JsonLd} from "@/components/seo/JsonLd";
+import {absoluteUrl, buildMetadata} from "@/lib/seo";
 import {getInsightPage, getInsightSlugs} from "@/sanity/lib/contentPages";
 import {insightPlainText} from "@/components/content/insights";
 
@@ -28,6 +30,16 @@ export default async function InsightRoute({params}: {params: Promise<{slug: str
   const {slug} = await params;
   const insight = await getInsightPage(slug);
 
-  if (!insight.data) notFound();
-  return <InsightPage data={insight.data} />;
+  if (insight.status === "empty") notFound();
+  if (!insight.data) return <PublicPageUnavailable />;
+  const {title, summary, author, publishedAt, featuredImage} = insight.data;
+  const article = buildArticleSchema({
+    title: title ?? "",
+    description: summary ?? undefined,
+    authorName: author,
+    datePublished: publishedAt,
+    imageUrl: featuredImage?.url ?? undefined,
+    url: absoluteUrl(`/insights/${encodeURIComponent(slug)}`),
+  });
+  return <>{article && <JsonLd data={article} />}<InsightPage data={insight.data} /></>;
 }

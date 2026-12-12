@@ -1,6 +1,7 @@
 "use server";
 
 import {z} from "zod";
+import {canPreviewCare} from "./care-preview";
 import {saveIntake} from "@/lib/intake-store";
 import {getContactPage} from "@/sanity/lib/contentPages";
 import {projectFitServices, type IntakeRequestType} from "@/types/intake";
@@ -12,12 +13,22 @@ const contactFields = {
   hpField: z.string().max(0, "Spam detected.").optional(),
 };
 
+const projectFields = {
+  ...contactFields,
+  requestType: z.literal("prospect"),
+  company: z.string().trim().min(2, "Please enter your organization or company name.").max(120),
+  website: z.string().trim().max(500).optional(),
+};
+
+const shortCareSchema = z.object({
+  ...projectFields,
+  serviceInterest: z.literal("website-app-care"),
+  careTask: z.string().trim().min(5, "Describe the task you want us to check.").max(1500),
+});
+
 const contactSchema = z.discriminatedUnion("requestType", [
   z.object({
-    ...contactFields,
-    requestType: z.literal("prospect"),
-    company: z.string().trim().min(2, "Please enter your organization or company name.").max(120),
-    website: z.string().trim().max(500).optional(),
+    ...projectFields,
     industry: z.enum([
       "accounting-advisory",
       "restaurant-qsr",
@@ -55,7 +66,8 @@ export async function submitProjectFit(
   _prevState: ProjectFitState,
   formData: FormData
 ): Promise<ProjectFitState> {
-  const parsed = contactSchema.safeParse(Object.fromEntries(formData));
+  const schema = formData.has("careTask") && canPreviewCare() ? shortCareSchema : contactSchema;
+  const parsed = schema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
     const flattened = parsed.error.flatten().fieldErrors;
@@ -68,11 +80,20 @@ export async function submitProjectFit(
 
   const contact = (await getContactPage()).data;
   if (!contact || contact.formNotice?.trim()) {
-    return {success: false, message: "The form is temporarily unavailable. Please use the studio email below."};
+    return {success: false, message: "The form is temporarily unavailable. Please use the studio email on this page."};
   }
 
   const inquiry = parsed.data;
-  const projectDetails = inquiry.requestType === "prospect" ? {
+  const projectDetails = "careTask" in inquiry ? {
+    company: inquiry.company,
+    projectType: inquiry.serviceInterest,
+    budgetRange: "",
+    message: [
+      `Task to check: ${inquiry.careTask}`,
+      inquiry.website && `Current website: ${inquiry.website}`,
+      "Not collected: industry, decision authority, budget and timeline.",
+    ].filter(Boolean).join("\n\n"),
+  } : inquiry.requestType === "prospect" ? {
     company: inquiry.company,
     projectType: inquiry.serviceInterest,
     budgetRange: inquiry.investmentRange,
@@ -99,7 +120,12 @@ export async function submitProjectFit(
   try {
     const saved = await saveIntake(inquiry.attemptKey, submission);
     if (saved.result === "saved") {
-      return {success: true, reference: saved.reference, requestType: inquiry.requestType, message: "We received your message. Keep this reference for follow-up."};
+      const receipt = {
+        prospect: "We received your project inquiry. Keep this reference for your project discussion.",
+        client: "We received your support request. Keep private details out of email.",
+        question: "We received your question. Keep this reference in case you need to add information.",
+      };
+      return {success: true, reference: saved.reference, requestType: inquiry.requestType, message: receipt[inquiry.requestType]};
     }
     if (saved.result === "limited") {
       return {success: false, message: "The form is receiving too many messages. Try again in a few minutes or email the studio."};

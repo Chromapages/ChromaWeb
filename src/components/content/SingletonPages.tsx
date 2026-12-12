@@ -1,4 +1,5 @@
 import {PageHero, EditorialSection, PageActionLink, type PageAction, SequenceStepGrid, type PageStep} from "./PagePrimitives";
+import type {BuildResourcesData} from "./BuildResources";
 import {AboutPrinciples} from "./AboutPrinciples";
 import {AboutPerspective} from "./AboutPerspective";
 import {ProcessSequenceCta, ProcessSequenceSectionView} from "./ProcessSequenceAnalytics";
@@ -63,6 +64,7 @@ export type ProcessWhyItMattersData = {
 };
 
 export type ProcessPageData = {
+  buildResources?: BuildResourcesData | null;
   title?: string | null;
   seo?: SeoData | null;
   introduction?: string | null;
@@ -212,7 +214,8 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled}: {
+export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled, shortCare}: {
+  shortCare?: boolean;
   data: Partial<ContactPageData>;
   intakeAvailable: boolean;
   attemptKey: string;
@@ -246,7 +249,7 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
               href={`mailto:${email}`}
               data-analytics-event="cta_click"
               data-analytics-location="contact_alternative"
-              data-analytics-destination={`mailto:${email}`}
+              data-analytics-destination="support_email"
             >
               {email}
             </a>
@@ -254,7 +257,8 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
 
           <div id="contact-form" className="scroll-mt-36 lg:scroll-mt-24">
             {formAvailable ? (
-              <ProjectFitForm key={existingClient ? "client" : serviceHint ?? "contact"} attemptKey={attemptKey} serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
+              <ProjectFitForm key={attemptKey} attemptKey={attemptKey} email={email} shortCare={shortCare}
+                serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
             ) : (
               <>
                 {existingClient && portalEnabled && <ExistingClientGuidance portalEnabled={portalEnabled} formAvailable={false} />}

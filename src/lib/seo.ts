@@ -26,7 +26,7 @@ function canonicalUrl(path: string, override?: string | null) {
   if (override) {
     try {
       const candidate = new URL(override);
-      if (candidate.protocol === "https:" && candidate.hostname === siteUrl.hostname) {
+      if (candidate.origin === siteUrl.origin && !candidate.username && !candidate.password) {
         candidate.search = "";
         candidate.hash = "";
         return candidate.toString();
@@ -48,8 +48,8 @@ export function buildMetadata({
   type = "website",
   robots,
 }: MetadataInput): Metadata {
-  const resolvedTitle = seo?.metaTitle ?? title ?? "Chromapages";
-  const resolvedDescription = seo?.metaDescription ?? description ?? "Premium web design and development for service businesses.";
+  const resolvedTitle = seo?.metaTitle?.trim() || title?.trim() || "ChromaPages";
+  const resolvedDescription = seo?.metaDescription?.trim() || description?.trim() || "Premium web design and development for service businesses.";
   const canonical = canonicalUrl(path, seo?.canonicalUrl);
   const socialImages = imageUrl ? [{url: imageUrl}] : [];
 

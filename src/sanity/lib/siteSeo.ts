@@ -4,7 +4,13 @@ import {retiredOfferSlugs} from "@/lib/service-offers";
 import {fetchSanity} from "./fetchPage";
 import {siteSeoQuery, sitemapContentQuery} from "./queries";
 
-export type SiteSeoData = {
+export type SiteNavigationProps = {
+  logoUrl?: string | null;
+  hasWork?: boolean;
+  hasInsights?: boolean;
+};
+
+export type SiteSeoData = Pick<SiteNavigationProps, "hasWork" | "hasInsights"> & {
   title?: string | null;
   pageTitles?: Record<string, string | null> | null;
   defaultSeo?: SeoData | null;

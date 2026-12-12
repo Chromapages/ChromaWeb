@@ -4,9 +4,30 @@ import type {NextRequest} from "next/server";
 import {createIntakeStaffAuth} from "./lib/intake-staff";
 import {createClientPortalAuth} from "./lib/client-portal";
 import {clientPortalEnabled} from "./lib/client-portal-path";
+import {projectId} from "./sanity/lib/env";
+import {siteUrl} from "./lib/seo";
 
 export const proxy = async (request: NextRequest): Promise<NextResponse> => {
-  const {pathname} = request.nextUrl;
+  const {pathname, search} = request.nextUrl;
+  if (/^\/(?:$|(?:services|industries|work|insights|process|contact|privacy|terms|about|sitemap\.xml|robots\.txt)(?:\/|$))/.test(pathname)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
+    // Keep host redirects off until the hosting rules and certificate have been checked.
+    const redirect = process.env.CHROMA_WWW_REDIRECT;
+    if ((redirect === "307" || redirect === "308") && request.headers.get("host")?.toLowerCase() === "www.chromapages.com") {
+      const target = new URL(siteUrl);
+      target.pathname = pathname;
+      target.search = search;
+      return NextResponse.redirect(target, {status: Number(redirect), headers: {"Cache-Control": "no-store"}});
+    }
+    if (!projectId && /^\/(?:$|(?:services|industries|work|insights|process|contact)(?:\/|$))/.test(pathname)) {
+      return new NextResponse(request.method === "HEAD" ? null :
+        '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Temporarily unavailable | ChromaPages</title><main><h1>This page is temporarily unavailable</h1><p>Please try again in a minute or email <a href="mailto:support@chromapages.com">support@chromapages.com</a>.</p></main></html>', {
+        status: 503,
+        headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60"},
+      });
+    }
+    return NextResponse.next();
+  }
 
   if (pathname === "/portal-admin" || pathname.startsWith("/portal-admin/")) {
     let response = NextResponse.next({request});
@@ -59,6 +80,8 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
 export const config = {
   matcher: [
+    "/", "/services/:path*", "/industries/:path*", "/work/:path*", "/insights/:path*",
+    "/process", "/contact", "/privacy", "/terms", "/about", "/sitemap.xml", "/robots.txt",
     "/portal-admin/:path*",
     "/portal/:path*",
     "/admin/:path*",

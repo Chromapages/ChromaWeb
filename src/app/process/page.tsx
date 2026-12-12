@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: processPage.data?.hero?.introduction ?? processPage.data?.introduction,
     path: "/process",
     seo: processPage.data?.seo,
-    robots: processPage.data ? undefined : {index: false, follow: true},
+    robots: processPage.status === "empty" ? {index: false, follow: true} : undefined,
   });
 }
 

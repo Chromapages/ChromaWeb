@@ -29,7 +29,9 @@ export function ExistingClientGuidance({portalEnabled, formAvailable = true}: {
   );
 }
 
-export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalEnabled}: {
+export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalEnabled, email, shortCare = false}: {
+  email: string;
+  shortCare?: boolean;
   attemptKey: string;
   serviceHint?: ProjectFitService;
   existingClient: boolean;
@@ -43,6 +45,11 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
   const trackedStart = useRef(false);
   const trackedCompletion = useRef(false);
   const isProspect = reason === "prospect";
+  const [expandedTask, setExpandedTask] = useState<string>();
+  const showShortCare = shortCare && expandedTask === undefined;
+  useEffect(() => {
+    if (expandedTask !== undefined) form.current?.querySelector<HTMLSelectElement>('[name="industry"]')?.focus();
+  }, [expandedTask]);
   const isShortMessage = reason === "client" || reason === "question";
 
   useEffect(() => {
@@ -64,7 +71,8 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
         field.value = value;
       }
     }
-    submittedForm.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')?.focus();
+    const invalid = submittedForm.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
+    (invalid ?? submittedForm.querySelector<HTMLElement>('[role="alert"]'))?.focus();
   }, [isPending, state]);
 
   const fieldState = (name: string) => ({
@@ -80,13 +88,24 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
       <div className="relative overflow-hidden rounded-xl border border-teal/40 bg-paper p-8 text-ink shadow-[0_12px_32px_rgba(35,105,140,0.08)] sm:p-12">
         <ChromaEdge />
         <div className="max-w-xl">
-          <h2 ref={receiptHeading} tabIndex={-1} className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-ink">
+          <h2 ref={receiptHeading} tabIndex={-1} className="scroll-mt-24 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-ink">
             Message received
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink/80">
             {state.message}
           </p>
           {state.reference ? <p className="mt-3 font-semibold">Reference: {state.reference}</p> : null}
+          <p className="mt-4 leading-7">
+            To follow up, email{" "}
+            <a href={`mailto:${email}`} className="font-semibold wrap-anywhere text-indigo underline underline-offset-4">{email}</a>
+            {" "}with your reference. You don’t need to submit the form again.
+          </p>
+          {state.requestType === "client" && portalEnabled && (
+            <p className="mt-3 leading-7">
+              For private project details, use your{" "}
+              <a href="/portal/login" className="font-semibold text-indigo underline underline-offset-4">invited client portal</a>.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -100,6 +119,8 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
     }} onChange={(event) => {
       if (trackedStart.current) return;
       const field = event.target;
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+        || field.name === "hpField" || field.type === "hidden" || !field.value.trim()) return;
       const startingProject = field instanceof HTMLSelectElement && field.name === "requestType"
         ? field.value === "prospect"
         : isProspect;
@@ -112,7 +133,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
       <input type="text" name="hpField" className="hidden" tabIndex={-1} autoComplete="off" />
 
       {state.message && !state.success ? (
-        <div role="alert" className="mb-8 rounded-lg border border-red-500/20 bg-red-50 p-4 text-sm font-medium text-red-800">
+        <div role="alert" tabIndex={-1} className="mb-8 scroll-mt-24 rounded-lg border border-red-500/20 bg-red-50 p-4 text-sm font-medium text-red-800">
           {state.message}
         </div>
       ) : null}
@@ -222,6 +243,21 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             </label>
           </div>
 
+          {showShortCare ? (
+            <>
+              <p className="font-semibold text-ink">Service of interest · Website &amp; App Care</p>
+              <input type="hidden" name="serviceInterest" value="website-app-care" />
+              <label className={labelClass}>
+                What task should your website or app help someone complete?
+                <textarea required name="careTask" minLength={5} maxLength={1500} rows={4} {...fieldState("careTask")} className={fieldClass} />
+                {fieldError("careTask")}
+              </label>
+              <button type="button" className="min-h-11 justify-self-start text-left font-semibold text-indigo underline underline-offset-4"
+                onClick={() => setExpandedTask(form.current?.querySelector<HTMLTextAreaElement>('[name="careTask"]')?.value ?? "")}>
+                Choose another service or use the full form
+              </button>
+            </>
+          ) : (
           <label className={labelClass}>
             Industry or sector
             <select
@@ -242,8 +278,10 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             </select>
             {fieldError("industry")}
           </label>
+          )}
         </div>
 
+        {!showShortCare && <>
         {/* Section 2: Trigger & Tension */}
         <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
           <legend className="mb-4 font-display text-xl font-semibold text-indigo">
@@ -271,6 +309,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             <textarea
               required
               name="desiredAction"
+              defaultValue={expandedTask}
               maxLength={1500}
               {...fieldState("desiredAction")}
               rows={2}
@@ -367,9 +406,10 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             {fieldError("notes")}
           </label>
         </fieldset>
+        </>}
         </fieldset>
 
-        {/* Submit Button */}
+        {isProspect && <p className="text-sm leading-6 text-ink/80">If you’d like a call, mention it in your message. Sending an inquiry doesn’t book a time.</p>}
         <div className="flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-center">
           <p className="text-sm leading-5 text-ink/75">
             Leave out passwords, payment details, and confidential information. Keep your receipt for follow-up.
