@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {renderToStaticMarkup} from "react-dom/server";
 import {describe, expect, it} from "vitest";
 
@@ -13,7 +14,7 @@ describe("PageStack", () => {
 
   it("provides independent controls and keeps hidden card links out of the tab order", () => {
     const html = renderToStaticMarkup(
-      <PageStack dark items={[<p key="one">First</p>, <a href="/services" key="two">Compare</a>]} />,
+      <PageStack dark items={[<p key="one">First</p>, <Link href="/services" key="two">Compare</Link>]} />,
     );
     expect(html).toContain('aria-label="Show next card"');
     expect(html).toContain("Pause");

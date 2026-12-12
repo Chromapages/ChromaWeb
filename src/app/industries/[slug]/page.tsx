@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 
-import {IndustryPage} from "@/components/content/IndustryPage";
+import {IndustryPage, type IndustryPageData} from "@/components/content/IndustryPage";
 import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
 import {buildMetadata} from "@/lib/seo";
 import {getServiceHint, serviceOffers} from "@/lib/service-offers";
