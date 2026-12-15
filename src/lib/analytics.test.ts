@@ -41,9 +41,12 @@ it("queues an event in Google's command format without form fields", () => {
     "[object Arguments]",
     "[object Arguments]",
     "[object Arguments]",
+    "[object Arguments]",
   ]);
-  expect(Array.from(dataLayer[1])).toEqual(["config", "G-TEST", {send_page_view: false, ...page}]);
-  expect(Array.from(dataLayer[2])).toEqual(["event", "project_fit_complete", page]);
+  expect(Array.from(dataLayer[0])).toEqual(["set", {send_page_view: false}]);
+  expect(Array.from(dataLayer[1])).toEqual(["js", expect.any(Date)]);
+  expect(Array.from(dataLayer[2])).toEqual(["config", "G-TEST", {send_page_view: false, ...page}]);
+  expect(Array.from(dataLayer[3])).toEqual(["event", "project_fit_complete", page]);
 });
 
 it("keeps mixed Contact traffic separate and drops the duplicate industry alias", () => {

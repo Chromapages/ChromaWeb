@@ -35,6 +35,8 @@ export function initializeGoogleAnalytics(id: string) {
     // eslint-disable-next-line prefer-rest-params
     window.dataLayer?.push(arguments);
   };
+  // Suppress the automatic first view before Google starts. The route listener counts it.
+  window.gtag("set", {send_page_view: false});
   window.gtag("js", new Date());
   window.gtag("config", id, {send_page_view: false, ...pageContext()});
 
