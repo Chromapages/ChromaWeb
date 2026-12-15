@@ -5,6 +5,16 @@ import {normalizeServicesOffers, recommendService} from "./servicesData";
 import {ServicesPage} from "./ServicesPage";
 
 describe("ServicesPage", () => {
+  it("places mobile shortcuts before the comparison without covering focused links", () => {
+    const markup = renderToStaticMarkup(<ServicesPage industries={[]} offers={[...serviceOffers]} />);
+    const shortcuts = markup.match(/<nav aria-label="Service shortcuts"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+
+    expect(shortcuts).toContain('href="#compare-services"');
+    expect(shortcuts).toContain('href="/contact"');
+    expect(shortcuts).not.toMatch(/\b(fixed|sticky)\b/);
+    expect(markup.indexOf(shortcuts)).toBeLessThan(markup.indexOf('id="compare-services"'));
+  });
+
   it("compares the three current offers using Sanity copy and leaves out pricing and retired offers", () => {
     const offers = [
       {...serviceOffers[0], timeline: "CMS timeline", summary: "CMS summary", investmentRange: "Private range"},

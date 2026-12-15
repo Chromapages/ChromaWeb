@@ -13,7 +13,7 @@ const contactStyle = "inline-flex min-h-11 items-center justify-center rounded-l
 
 function EngagementRegister({engagements}: {engagements: ServicesEngagement[]}) {
   return (
-    <section aria-labelledby="compare-services" className="bg-paper py-12">
+    <section aria-labelledby="compare-services" className="bg-canvas py-12">
       <div className="mx-auto w-full max-w-content-wide px-5 sm:px-8 lg:px-12">
         <h2 className="scroll-mt-24 text-balance font-display text-3xl font-bold tracking-tight sm:text-4xl" id="compare-services">Compare services at a glance</h2>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
@@ -42,7 +42,7 @@ export function ServicesPage({offers, industries, caseStudies}: {
   const engagements = normalizeServicesOffers(offers);
 
   return (
-    <main className="w-full overflow-x-clip [&:has([data-quiz-open])>aside]:hidden" id="main-content" tabIndex={-1}>
+    <main className="w-full overflow-x-clip [&:has([data-quiz-open])>nav]:hidden [&_:is(a,button,input)]:scroll-mt-24 [&_:is(a,button,input)]:scroll-mb-3" id="main-content" tabIndex={-1}>
       <header className="bg-ink text-canvas">
         <div className="mx-auto grid w-full max-w-content-wide gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(23rem,5fr)] lg:items-center lg:px-12 lg:py-16 2xl:px-20">
           <div>
@@ -56,6 +56,10 @@ export function ServicesPage({offers, industries, caseStudies}: {
 
       {engagements.length ? (
         <>
+          <nav aria-label="Service shortcuts" className="mx-auto flex max-w-md flex-wrap items-center gap-3 bg-canvas px-4 py-3 lg:hidden">
+            <a className={`${linkStyle} px-3`} href="#compare-services">Compare services</a>
+            <Link className={`${contactStyle} flex-1 whitespace-nowrap`} href="/contact">Contact us</Link>
+          </nav>
           <ServicesOutcomeRail caseStudies={caseStudies} engagements={engagements} />
           <EngagementRegister engagements={engagements} />
         </>
@@ -70,22 +74,13 @@ export function ServicesPage({offers, industries, caseStudies}: {
         <IndustryDirectory industries={industries} />
       </div>
 
-      <section aria-labelledby="services-final-cta" className="bg-canvas pt-14 pb-28 lg:py-20">
+      <section aria-labelledby="services-final-cta" className="bg-canvas py-14 lg:py-20">
         <div className="mx-auto grid w-full max-w-content-wide gap-6 border-l-2 border-teal px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr_auto] lg:items-center lg:px-12">
           <h2 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl" id="services-final-cta">Tell us what you need help with.</h2>
           <p className="max-w-md text-sm leading-6 text-ink/75">Share what you’re working on and where you’re getting stuck. We’ll talk through what fits.</p>
           <Link className={contactStyle} href="/contact">Contact us</Link>
         </div>
       </section>
-
-      {engagements.length ? (
-        <aside aria-label="Quick mobile navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-paper/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex max-w-md items-center gap-3">
-            <a className={`${linkStyle} px-3`} href="#compare-services">Compare services</a>
-            <Link className={`${contactStyle} flex-1`} href="/contact">Contact us</Link>
-          </div>
-        </aside>
-      ) : null}
     </main>
   );
 }

@@ -160,7 +160,7 @@ export function ProcessRedesignPage({process, about}: {process: ProcessPageData;
           <figure className="relative -mx-5 aspect-[16/10] overflow-hidden sm:mx-0 lg:aspect-[16/9] lg:max-h-[32rem] lg:rounded-xl">
             <Image alt={heroImageAlt} className="object-cover object-center" fill priority sizes="(min-width: 1024px) 50vw, 100vw" src={heroImageUrl} />
             {heroImageCaption ? (
-              <figcaption className="absolute bottom-3 right-3 rounded bg-paper/90 px-2 py-1 text-[10px] font-semibold tracking-wide text-ink">{heroImageCaption}</figcaption>
+              <figcaption className="absolute bottom-3 right-3 max-w-[calc(100%-1.5rem)] rounded bg-canvas px-2 py-1 text-xs font-semibold tracking-wide text-ink">{heroImageCaption}</figcaption>
             ) : null}
           </figure>
         </div>
@@ -324,7 +324,7 @@ export function ProcessRedesignPage({process, about}: {process: ProcessPageData;
                   <h3 className="border-l border-indigo/40 pl-5 font-display text-lg font-bold tracking-[0.02em] text-ink uppercase xl:pl-7">{step.title}</h3>
                   <p className="col-start-2 max-w-md text-base leading-7 text-ink/70 xl:col-auto xl:pr-7">{step.description}</p>
                   <div className="col-start-2 border-l border-indigo/40 pl-5 xl:col-auto xl:pl-7">
-                    <p className="text-xs font-semibold tracking-[0.12em] text-ink/50 uppercase">Output</p>
+                    <p className="text-xs font-semibold tracking-[0.12em] text-ink/70 uppercase">Output</p>
                     <p className="mt-1 font-display text-base font-bold text-ink">{step.output}</p>
                   </div>
                 </li>
