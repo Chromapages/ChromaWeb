@@ -173,13 +173,13 @@ export function HomeIndustries({section, industries}: HomeIndustriesProps) {
                   role="tab"
                   tabIndex={isActive ? 0 : -1}
                   aria-selected={isActive}
-                  aria-controls={`industry-panel-${profile.id}`}
+                  aria-controls="industry-panel"
                   onClick={() => handleSelect(idx)}
                   onKeyDown={(e) => handleKeyDown(e, idx)}
-                  className={`group relative flex shrink-0 lg:shrink text-left rounded-xl p-4 sm:p-5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-teal ${
+                  className={`group relative flex shrink-0 lg:shrink text-left rounded-xl p-4 sm:p-5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4! focus-visible:outline-indigo ${
                     isActive
                       ? "border-2 border-indigo bg-paper shadow-md"
-                      : "border border-ink/15 bg-paper/60 hover:bg-paper hover:border-ink/30 opacity-75 hover:opacity-100"
+                      : "border-2 border-ink/15 bg-paper/60 hover:bg-paper hover:border-ink/30"
                   }`}
                 >
                   {/* Left accent bar on desktop */}
@@ -191,14 +191,15 @@ export function HomeIndustries({section, industries}: HomeIndustriesProps) {
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-display text-[11px] font-semibold tracking-[0.18em] uppercase ${
-                          isActive ? "text-teal" : "text-ink/60"
+                          isActive ? "text-teal" : "text-ink/75"
                         }`}
                       >
                         {profile.numeral} / {profile.badge}
                       </span>
                       <span
+                        aria-hidden="true"
                         className={`text-xs font-semibold ${
-                          isActive ? "text-indigo" : "text-ink/40"
+                          isActive ? "text-indigo" : "text-ink/70"
                         }`}
                       >
                         →
@@ -218,13 +219,12 @@ export function HomeIndustries({section, industries}: HomeIndustriesProps) {
           </div>
 
           {/* Right: Active Industry Showcase Panel */}
-          <article
-            key={currentProfile.id}
-            id={`industry-panel-${currentProfile.id}`}
+          <div
+            id="industry-panel"
             role="tabpanel"
             aria-labelledby={`industry-tab-${currentProfile.id}`}
             tabIndex={0}
-            className="relative rounded-2xl border border-ink/15 bg-paper p-6 sm:p-8 lg:p-10 xl:p-12 shadow-[0_6px_24px_rgba(15,17,21,0.04)] focus-visible:outline-none overflow-hidden flex flex-col justify-between"
+            className="relative rounded-2xl border border-ink/15 bg-paper p-6 sm:p-8 lg:p-10 xl:p-12 shadow-[0_6px_24px_rgba(15,17,21,0.04)] focus-visible:outline-2 focus-visible:outline-indigo overflow-hidden flex flex-col justify-between"
           >
             <ChromaEdge />
 
@@ -239,7 +239,7 @@ export function HomeIndustries({section, industries}: HomeIndustriesProps) {
                     <span className="rounded-md border border-ink/10 bg-ink/5 px-2.5 py-1 text-xs font-semibold text-ink/75">
                       {currentProfile.badge}
                     </span>
-                    <span className="rounded-md border border-teal/20 bg-teal/10 px-2.5 py-1 text-xs font-semibold text-teal">
+                    <span className="rounded-md border border-teal/20 bg-teal/10 px-2.5 py-1 text-xs font-semibold text-indigo">
                       Verified Architecture
                     </span>
                   </div>
@@ -293,7 +293,7 @@ export function HomeIndustries({section, industries}: HomeIndustriesProps) {
                 {currentProfile.ctaText} →
               </Link>
             </footer>
-          </article>
+          </div>
         </div>
       </div>
     </section>

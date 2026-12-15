@@ -58,7 +58,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
         {/* Section Header */}
         <div className="max-w-4xl">
           <div className="flex items-center gap-3">
-            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
               02 / Dependable Solution
             </span>
             <span className="h-px w-8 bg-teal/40" />
@@ -103,7 +103,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
               </ul>
             </div>
 
-            <div className="mt-8 border-t border-white/10 pt-4 text-[11px] text-canvas/50">
+            <div className="mt-8 border-t border-white/10 pt-4 text-[11px] text-canvas/65">
               Separate handoffs can make the site harder to maintain after launch.
             </div>
           </div>
@@ -113,7 +113,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
             <ChromaEdge dark />
             <div>
               <div className="border-b border-teal/30 pb-5">
-                <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+                <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
                   The Chromapages Approach
                 </span>
                 <h3 className="mt-2 font-display text-2xl font-semibold text-canvas">
@@ -127,7 +127,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
               <ul className="mt-8 space-y-6">
                 {chromapagesUpgradeStrengths.map((strength) => (
                   <li key={strength.title} className="flex items-start gap-4">
-                    <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-teal/20 text-xs font-bold text-teal">
+                    <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-teal/20 text-xs font-bold text-teal-300">
                       ✓
                     </span>
                     <div>
@@ -145,7 +145,7 @@ export function HomeSolution({section}: {section?: HomeSolutionData | null}) {
               </span>
               <Link
                 href="/process"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-white!"
               >
                 Explore Delivery Process →
               </Link>

@@ -52,7 +52,7 @@ function HomeAction({action, analyticsLocation, inverse = false}: {action?: Home
 
   return (
     <Link
-      className={inverse ? "inline-flex rounded-lg border border-canvas px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:border-teal hover:bg-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" : "inline-flex rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"}
+      className={inverse ? "inline-flex rounded-lg border border-canvas px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:border-teal hover:bg-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!" : "inline-flex rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!"}
       data-analytics-destination={action.href.split("?")[0]}
       data-analytics-event="cta_click"
       data-analytics-location={analyticsLocation}
@@ -84,24 +84,24 @@ export function Homepage({data}: {data: HomepageData | null}) {
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/60" />
         </div>
 
-        <div className="relative z-10 mx-auto grid min-h-[min(780px,calc(100svh-80px))] w-full max-w-content-wide items-center gap-12 px-6 py-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:px-10 lg:py-28">
+        <div className="relative z-10 mx-auto grid min-h-[min(780px,calc(100svh-80px))] w-full max-w-content-wide items-center gap-12 px-6 pt-10 pb-20 sm:pt-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:px-10 lg:py-28">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold tracking-[0.2em] text-teal-400 uppercase">
               {data.hero?.eyebrow ?? "Premium Web Design + Development"}
             </p>
-            <h1 className="mt-6 font-display text-5xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-7xl text-balance">
+            <h1 className="mt-4 font-display text-4xl min-[360px]:text-5xl sm:mt-6 font-bold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-7xl text-balance">
               {heroTitle}
             </h1>
-            <p className="mt-8 max-w-2xl text-base leading-8 text-canvas/75 sm:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-7 text-canvas/85 sm:mt-8 sm:text-lg sm:leading-8">
               {heroSubtitle}
             </p>
             <p className="mt-4 text-xs font-medium text-canvas/80">
               Website design and development for service businesses, from planning through launch.
             </p>
             <TaskRoutes />
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            <div className="mt-6 flex flex-wrap items-center gap-4 sm:mt-10">
               <Link
-                className="inline-flex rounded-lg bg-teal px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+                className="inline-flex rounded-lg bg-teal px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!"
                 data-analytics-destination="/contact"
                 data-analytics-event="cta_click"
                 data-analytics-location="homepage_hero_primary"
@@ -110,7 +110,7 @@ export function Homepage({data}: {data: HomepageData | null}) {
                 Plan Your Digital Upgrade →
               </Link>
               <Link
-                className="inline-flex rounded-lg border border-canvas/30 px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:border-canvas hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+                className="inline-flex rounded-lg border border-canvas/30 px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:border-canvas hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!"
                 data-analytics-destination={secondaryHref}
                 data-analytics-event="cta_click"
                 data-analytics-location="homepage_hero_secondary"
@@ -263,7 +263,7 @@ export function Homepage({data}: {data: HomepageData | null}) {
               ) : (
                 <>
                   <Link
-                    className="inline-flex items-center justify-center rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+                    className="inline-flex items-center justify-center rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!"
                     data-analytics-destination="/contact"
                     data-analytics-event="cta_click"
                     data-analytics-location="homepage_closing_primary"
@@ -272,7 +272,7 @@ export function Homepage({data}: {data: HomepageData | null}) {
                     Plan Your Digital Upgrade →
                   </Link>
                   <Link
-                    className="inline-flex items-center justify-center rounded-lg border border-canvas/30 px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:border-canvas hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+                    className="inline-flex items-center justify-center rounded-lg border border-canvas/30 px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:border-canvas hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white!"
                     data-analytics-destination="/services"
                     data-analytics-event="cta_click"
                     data-analytics-location="homepage_closing_secondary"

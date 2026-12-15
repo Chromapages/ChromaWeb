@@ -136,7 +136,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <div className="flex items-center gap-3">
-              <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+              <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
                 06 / Delivery Process
               </span>
               <span className="h-px w-8 bg-teal/40" />
@@ -153,7 +153,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
           <div className="flex items-center gap-4 shrink-0">
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.03] text-xs text-canvas/60">
               <span>Phase</span>
-              <span className="font-semibold text-teal">0{activePhaseIndex + 1}</span>
+              <span className="font-semibold text-teal-300">0{activePhaseIndex + 1}</span>
               <span>of 0{phases.length}</span>
             </div>
 
@@ -163,7 +163,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
                 onClick={handleScrollLeft}
                 disabled={!canScrollLeft}
                 aria-label="Scroll left in process track"
-                className="flex size-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] text-canvas transition-all hover:border-teal hover:bg-white/[0.08] hover:text-teal focus-visible:outline-2 focus-visible:outline-teal disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                className="flex size-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] text-canvas transition-all hover:border-teal hover:bg-white/[0.08] hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-white! disabled:opacity-30 disabled:pointer-events-none active:scale-95"
               >
                 <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -174,7 +174,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
                 onClick={handleScrollRight}
                 disabled={!canScrollRight}
                 aria-label="Scroll right in process track"
-                className="flex size-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] text-canvas transition-all hover:border-teal hover:bg-white/[0.08] hover:text-teal focus-visible:outline-2 focus-visible:outline-teal disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                className="flex size-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] text-canvas transition-all hover:border-teal hover:bg-white/[0.08] hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-white! disabled:opacity-30 disabled:pointer-events-none active:scale-95"
               >
                 <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -199,17 +199,17 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
               <ChromaEdge />
 
               {/* Background Watermark Numeral */}
-              <span className="pointer-events-none absolute -right-4 -top-6 font-display text-8xl font-extrabold text-white/[0.03] select-none group-hover:text-teal/[0.06] transition-colors">
+              <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-6 font-display text-8xl font-extrabold text-white/[0.03] select-none group-hover:text-teal/[0.06] transition-colors">
                 {phase.numeral}
               </span>
 
               <div>
                 {/* Top Phase Header */}
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <span className="font-display text-[11px] font-semibold tracking-[0.2em] text-teal uppercase">
+                  <span className="font-display text-[11px] font-semibold tracking-[0.2em] text-teal-300 uppercase">
                     {phase.phaseTag}
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-canvas/50 uppercase">
+                  <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-canvas/65 uppercase">
                     <span className="size-1.5 rounded-full bg-teal" />
                     Rigorous Gate
                   </span>
@@ -228,7 +228,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
                   <div className="space-y-3 text-xs">
                     {phase.specs.map((spec, sIdx) => (
                       <div key={sIdx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-white/5 pb-2.5 last:border-b-0 last:pb-0">
-                        <span className="text-canvas/50">{spec.label}</span>
+                        <span className="text-canvas/65">{spec.label}</span>
                         <span className="font-medium text-canvas/90 sm:text-right">{spec.value}</span>
                       </div>
                     ))}
@@ -238,10 +238,10 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
 
               {/* Bottom Milestone Telemetry Footer */}
               <div className="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
-                <span className="font-mono text-[11px] text-teal/80">
+                <span className="font-mono text-[11px] text-teal-300/80">
                   {phase.telemetry}
                 </span>
-                <span className="text-canvas/40 text-[11px]">
+                <span className="text-canvas/65 text-[11px]">
                   Phase {phase.numeral} Complete →
                 </span>
               </div>
@@ -250,7 +250,7 @@ export function HomeProcess({section, steps}: HomeProcessProps) {
         </div>
 
         {/* Assembly Line Flow Indicator Bar */}
-        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-canvas/40">
+        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-canvas/65">
           <span>Continuous delivery protocol</span>
           <span>Zero-friction stakeholder hand-off</span>
         </div>

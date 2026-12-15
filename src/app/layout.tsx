@@ -71,14 +71,20 @@ export default async function RootLayout({children}: Readonly<{children: React.R
     <html lang="en" className={`${inter.variable} ${plusJakartaSans.variable}`} suppressHydrationWarning>
       <head>
         <JsonLd data={organizationJsonLd} />
+        {/* Reserve space only for first visits. Tracking still requires a validated choice in AnalyticsConsent. */}
+        <script>{`try {
+          if (["accepted","accepted-with-ads","rejected"].includes(localStorage.getItem("chromapages-analytics-consent-v1"))) {
+            document.documentElement.dataset.hasPrivacyChoice = "true";
+          }
+        } catch {}`}</script>
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <ApertureIntro />
         <SiteHeaderGate {...navigation} />
+        <AnalyticsConsent />
         <div className="flex-1">{children}</div>
         <SiteFooterGate {...navigation} />
-        <AnalyticsConsent />
       </body>
     </html>
   );

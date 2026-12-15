@@ -61,7 +61,7 @@ export function HomeProof({section, caseStudies}: HomeProofProps) {
         {/* Section Header */}
         <div className="max-w-4xl">
           <div className="flex items-center gap-3">
-            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">
+            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
               04 / {featuredCaseStudy?.slug ? "Selected work" : "Launch checks"}
             </span>
             <span className="h-px w-8 bg-teal/40" />
@@ -82,7 +82,7 @@ export function HomeProof({section, caseStudies}: HomeProofProps) {
             >
               <div>
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <span className="rounded bg-teal/15 px-2.5 py-1 text-[11px] font-semibold text-teal tracking-wide uppercase">
+                  <span className="rounded bg-teal/15 px-2.5 py-1 text-[11px] font-semibold text-teal-300 tracking-wide uppercase">
                     {check.title}
                   </span>
                   <span aria-hidden="true" className="text-xs text-canvas/40">{check.icon}</span>
@@ -102,7 +102,7 @@ export function HomeProof({section, caseStudies}: HomeProofProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-teal/30 pb-6">
               <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-teal/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-teal uppercase">
+                <span className="inline-flex items-center rounded-full bg-teal/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-teal-300 uppercase">
                   {featuredCaseStudy.classification
                     ? getClassificationLabel(featuredCaseStudy.classification)
                     : "Classified Engagement"}
@@ -130,12 +130,12 @@ export function HomeProof({section, caseStudies}: HomeProofProps) {
             </div>
 
             <div className="mt-8 border-t border-white/10 pt-6 flex flex-wrap items-center justify-between gap-4">
-              <p className="text-xs text-canvas/50">
+              <p className="text-xs text-canvas/65">
                 See the project scope, evidence, and what the results can tell you.
               </p>
               <Link
                 href={`/work/${featuredCaseStudy.slug}`}
-                className="inline-flex items-center gap-2 font-display text-xs font-semibold text-teal hover:text-teal-300 focus-visible:outline-2 focus-visible:outline-teal"
+                className="inline-flex items-center gap-2 font-display text-xs font-semibold text-teal-300 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-white!"
               >
                 Read Full Case Study →
               </Link>
@@ -150,7 +150,7 @@ export function HomeProof({section, caseStudies}: HomeProofProps) {
               <p className="font-display text-xs font-semibold tracking-[0.18em] text-canvas/80 uppercase">
                 The 6 Mandatory Proof Classifications
               </p>
-              <p className="text-[11px] text-canvas/50">
+              <p className="text-[11px] text-canvas/65">
                 Chromapages never renders an unclassified case study.
               </p>
             </div>

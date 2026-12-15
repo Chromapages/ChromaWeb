@@ -75,7 +75,7 @@ export function HomeMismatchDesktop({section}: {section?: HomeMismatchData | nul
               className={`flex min-w-0 flex-col px-12 py-8 ${index > 0 ? "border-l border-ink/15" : ""}`}
             >
               <div className="border-b border-ink/15 pb-5">
-                <p className="font-display text-[2.75rem] leading-none font-semibold tracking-[-0.04em] text-indigo/45">
+                <p className="font-display text-[2.75rem] leading-none font-semibold tracking-[-0.04em] text-indigo/75">
                   {pillar.number}
                 </p>
                 <p className="mt-3 font-display text-[13px] leading-none font-semibold tracking-[0.19em] text-indigo uppercase">

@@ -50,7 +50,7 @@ function routeEvent(pathname: string): {name: AnalyticsEventName; params: Record
 
 function AnalyticsConsentInner() {
   const pathname = usePathname();
-  const [choice, setChoice] = useState<ConsentChoice | null>(null);
+  const [choice, setChoice] = useState<ConsentChoice | null>();
   const [adsAvailable, setAdsAvailable] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLElement>(null);
@@ -65,6 +65,7 @@ function AnalyticsConsentInner() {
         setChoice(saved);
       } catch {
         disableGoogleAnalytics(measurementId);
+        setChoice(null);
       }
       setAdsAvailable(isMetaPixelAvailable());
     }, 0);
@@ -81,6 +82,11 @@ function AnalyticsConsentInner() {
       window.removeEventListener("storage", syncChoice);
     };
   }, []);
+
+  useEffect(() => {
+    // Once storage has been checked, React owns visibility, including cross-tab changes.
+    if (choice !== undefined) delete document.documentElement.dataset.hasPrivacyChoice;
+  }, [choice]);
 
   useEffect(() => {
     const openSettings = (event: Event) => {
@@ -153,8 +159,14 @@ function AnalyticsConsentInner() {
     } catch {
       // Apply the choice for this page even when preferences cannot persist.
     }
-    setChoice(nextChoice);
+    // The notice disappears on save. Keep keyboard focus near the next action.
+    const fromNotice = choice == null && (!dialog.current?.open || settingsTrigger.current?.closest("[data-consent-banner]"));
     dialog.current?.close();
+    if (fromNotice) {
+      settingsTrigger.current = null;
+      document.getElementById("main-content")?.focus({preventScroll: true});
+    }
+    setChoice(nextChoice);
     if (nextChoice !== "accepted-with-ads") revokeMetaPixel();
     if (nextChoice === "rejected") disableGoogleAnalytics(measurementId);
   };
@@ -181,10 +193,30 @@ function AnalyticsConsentInner() {
 
   return (
     <>
-      {choice === null && (
-        <section aria-labelledby="analytics-consent-title" className={`${panelClass} fixed inset-x-0 bottom-4 z-40 mx-auto`} data-consent-banner>
-          <h2 id="analytics-consent-title" className="font-display text-xl font-semibold">Privacy settings</h2>
-          {choices}
+      {choice == null && (
+        <section
+          aria-label="Privacy settings"
+          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-ink/15 bg-canvas px-3 py-1 text-sm text-ink"
+          data-consent-banner
+        >
+          <p>Optional tracking is off.</p>
+          <div className="flex gap-2">
+            <button type="button" className={buttonClass} aria-label="Reject optional tracking" onClick={() => saveChoice("rejected")}>
+              Reject
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label="Settings for optional tracking"
+              className={buttonClass}
+              onClick={(event) => {
+                settingsTrigger.current = event.currentTarget;
+                dialog.current?.showModal();
+              }}
+            >
+              Settings
+            </button>
+          </div>
         </section>
       )}
       <dialog
