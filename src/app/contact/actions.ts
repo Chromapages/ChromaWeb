@@ -4,6 +4,7 @@ import {after} from "next/server";
 import {z} from "zod";
 import {canPreviewCare} from "./care-preview";
 import {recordInquiryAlert, saveIntake} from "@/lib/intake-store";
+import {scheduleTriage, triageConfig} from "@/lib/inquiry-handoff";
 import {sendInquiryAlert} from "@/lib/staff-sign-in-mail";
 import {getContactPage} from "@/sanity/lib/contentPages";
 import {projectFitServices, type IntakeRequestType} from "@/types/intake";
@@ -141,9 +142,11 @@ export async function submitProjectFit(
   }
 
   try {
-    const saved = await saveIntake(inquiry.attemptKey, submission);
+    const triage = triageConfig();
+    const saved = await saveIntake(inquiry.attemptKey, submission, triage?.environment);
     if (saved.result === "saved") {
       notifyStaff(saved.reference);
+      if (triage) scheduleTriage(triage, saved.id);
       const receipt = {
         prospect: "We received your project inquiry. Keep this reference for your project discussion.",
         client: "We received your support request. Keep private details out of email.",

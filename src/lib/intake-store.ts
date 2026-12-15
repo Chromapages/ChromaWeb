@@ -7,7 +7,7 @@ import {intakeRequestTypes, intakeStatuses, type IntakeRequest} from "@/types/in
 const configurationError = new Error("Invalid Supabase intake configuration");
 
 async function callIntake(
-  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch" | "chroma_staff_find_receipt" | "chroma_inquiry_alert",
+  endpoint: "chroma_contact" | "chroma_contact_hostinger" | "chroma_staff_patch" | "chroma_staff_find_receipt" | "chroma_inquiry_alert" | "chroma_inquiry_handoff",
   parameters: Record<string, unknown>,
 ): Promise<unknown> {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -74,14 +74,20 @@ const saveResult = z.discriminatedUnion("result", [
   z.object({result: z.literal("limited")}),
 ]);
 
-export async function saveIntake(attemptKey: string, submission: IntakeSubmission) {
+export type TriageEnvironment = "preview" | "production";
+
+export function inquiryHandoff(operation: "pending" | "accepted" | "read", target: TriageEnvironment, inquiry: string | null) {
+  return callIntake("chroma_inquiry_handoff", {operation, target, inquiry});
+}
+
+export async function saveIntake(attemptKey: string, submission: IntakeSubmission, triageEnvironment?: TriageEnvironment) {
   const keyHash = createHash("sha256").update(attemptKey).digest("hex");
-  const saved = saveResult.parse(await callIntake("chroma_contact_hostinger", {input: {...submission, keyHash}}));
+  const saved = saveResult.parse(await callIntake("chroma_contact_hostinger", {input: {...submission, keyHash, triageEnvironment}}));
   if (saved.result === "limited") return saved;
   if (Object.entries(submission).some(([field, value]) => saved.request[field as keyof IntakeSubmission] !== value)) {
     return {result: "conflict"} as const;
   }
-  return {result: "saved", reference: saved.request.reference} as const;
+  return {result: "saved", reference: saved.request.reference, id: saved.request.id} as const;
 }
 
 const cursorPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~([1-9]\d{0,18})$/;

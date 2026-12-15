@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IntakeRequest as ContactRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
 import { StaffShell, StaffSignInForm, StaffTitle } from './StaffForms'
-import { assignFollowUp, followUp } from './follow-up'
+import { assignFollowUp, firstReply, followUp, recordFirstReply } from './follow-up'
 
 const statusLabels = {
   new: 'New',
-  active: 'Active',
-  in_review: 'In Review',
-  done: 'Done',
+  active: 'In Progress',
+  waiting_for_client: 'Waiting for Client',
+  done: 'Completed',
+  in_review: 'In Review (legacy)',
 } as const satisfies Record<IntakeStatus, string>
 
 const requestTypeLabels = {
@@ -120,6 +121,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
   const [olderError, setOlderError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [needsReview, setNeedsReview] = useState(false)
+  const [unanswered, setUnanswered] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
@@ -549,6 +551,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     all: requests.length,
     new: 0,
     active: 0,
+    waiting_for_client: 0,
     in_review: 0,
     done: 0,
   }
@@ -561,6 +564,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
     if (filter !== 'all' && request.status !== filter) continue
     const assignment = followUp(request.notes, now)
     if (needsReview && (request.status === 'done' || (assignment && !assignment.overdue))) continue
+    if (unanswered && (request.status === 'done' || firstReply(request.notes))) continue
     if (
       !query ||
       [
@@ -570,7 +574,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
         request.company,
         request.requestType,
         requestTypeLabels[request.requestType],
-        assignment?.owner ?? '',
+        assignment?.owner ?? 'Eric',
         request.message,
       ].some((value) => value.toLowerCase().includes(query))
     ) {
@@ -608,7 +612,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
           <p className="font-semibold text-white">Chromapages</p>
           <p className="text-muted-dark text-sm">Portal Admin</p>
           <ul className="mt-4 flex flex-wrap gap-2 lg:flex-col">
-            {filters.map((value) => (
+          {filters.filter((value) => value !== 'in_review' || counts.in_review > 0 || filter === value).map((value) => (
               <li key={value}>
                 <button
                   type="button"
@@ -679,7 +683,11 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
             </p>
             <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" checked={needsReview} onChange={(event) => setNeedsReview(event.target.checked)} />
-              Only open requests overdue or without a saved assignment
+              Only open requests overdue or missing a review time
+            </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={unanswered} onChange={(event) => setUnanswered(event.target.checked)} />
+              Only open requests with no first reply recorded
             </label>
             <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
               event.preventDefault()
@@ -828,7 +836,8 @@ function Assignment({notes, now}: {notes: string; now: number}) {
   const saved = followUp(notes, now)
   return <span className="mt-2 block text-sm text-white">
     {saved ? (saved.overdue ? 'Overdue' : 'Due') + ' · ' + formatDate(saved.due, timestampFormat) + ' · ' + saved.owner
-      : 'No saved assignment'}
+      : 'Eric (default) · Review time needed'}
+    {!firstReply(notes) && <span className="block text-muted-dark">No first reply recorded</span>}
   </span>
 }
 
@@ -853,6 +862,7 @@ function RequestDetails({
 }) {
   const statusFeedback = save?.field === 'status' ? save.phase : null
   const notesFeedback = save?.field === 'notes' ? save.phase : null
+  const repliedAt = firstReply(draft)
   return (
     <section
       aria-labelledby="request-detail-title"
@@ -910,7 +920,7 @@ function RequestDetails({
             }
             className={`${inputClass} min-h-11 scheme-dark`}
           >
-            {statuses.map((status) => (
+            {statuses.filter((status) => status !== 'in_review' || request.status === status).map((status) => (
               <option value={status} key={status}>
                 {statusLabels[status]}
               </option>
@@ -981,8 +991,9 @@ function RequestDetails({
       <div className={cardClass}>
         <h3 className="font-body font-semibold text-white">Internal notes</h3>
         <p id="review-guidance" className="text-muted-dark mt-2 text-sm">
-          Add an assignment, then save notes. Keep the first two assignment lines intact.
-          Record the next action and first human reply time below them.
+          Eric owns new requests. The first due time is the next weekday review at 9 a.m. or 3 p.m. Pacific.
+          Keep the owner and due lines intact. To change them, update the draft and save notes.
+          Record the next action below them. Log a reply only after you have sent it.
           A receipt or status change alone doesn’t count as a reply. Keep private project details in the portal.
         </p>
         <form className="mt-3 grid gap-2" onSubmit={(event) => {
@@ -995,13 +1006,26 @@ function RequestDetails({
           document.getElementById('request-notes')?.focus()
         }}>
           <label className="grid gap-1 text-sm">Follow-up owner
-            <input className={inputClass} name="owner" required pattern=".*\S.*" maxLength={80} disabled={disabled} />
+            <input key={request.notesVersion} className={inputClass} name="owner" defaultValue={followUp(request.notes, 0)?.owner ?? 'Eric'} required pattern=".*\S.*" maxLength={80} disabled={disabled} />
           </label>
           <label className="grid gap-1 text-sm">Due in your local time (saved in UTC)
             <input className={inputClass} name="due" type="datetime-local" required disabled={disabled} />
           </label>
           <button className={actionClass} type="submit" disabled={disabled || notesChanged}>Add or replace assignment in draft</button>
         </form>
+        {repliedAt ? (
+          <p role="status" className="mt-3 text-sm">
+            First reply{firstReply(request.notes) === repliedAt ? '' : ' (draft)'} · {formatDate(repliedAt, timestampFormat)}
+          </p>
+        ) : (
+          <button type="button" className={actionClass + ' mt-3'} disabled={disabled || notesChanged}
+            onClick={() => {
+              onDraft(recordFirstReply(draft, new Date()))
+              document.getElementById('request-notes')?.focus()
+            }}>
+            Add first reply time to draft (now)
+          </button>
+        )}
         <label
           htmlFor="request-notes"
           className="mt-3 mb-1 block text-sm font-semibold"
@@ -1021,8 +1045,9 @@ function RequestDetails({
           className={`${inputClass} resize-y`}
         />
         <p id="request-notes-limit" className="text-muted-dark text-sm">
-          Up to 5,000 characters.
+          Up to 5,000 characters. Save notes to keep changes. This sends no email.
         </p>
+        {draft.length > notesLimit && <p role="alert">Shorten your notes by {draft.length - notesLimit} characters to save.</p>}
         {notesChanged && (
           <div className="mt-3 space-y-2">
             <p role="status">Someone changed the saved notes. Review the current notes before saving your draft.</p>

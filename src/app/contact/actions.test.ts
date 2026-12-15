@@ -1,4 +1,4 @@
-import {createHash} from "node:crypto";
+import {createHash, createHmac} from "node:crypto";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 const {getContactPage} = vi.hoisted(() => ({getContactPage: vi.fn()}));
@@ -9,12 +9,28 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/sanity/lib/contentPages", () => ({getContactPage}));
 
 import {submitProjectFit} from "./actions";
+import {POST as retry} from "@/app/triage/dispatch/route";
+import {GET as read} from "@/app/triage/inquiries/[id]/route";
 import {serviceOffers, getServiceHint} from "@/lib/service-offers";
 
 const attemptKey = "8afd9c9f-2df1-46ee-9d2d-503ebcf8ce13";
 const inquiryId = "40a4c6c7-18d9-44ef-ab5c-8029b474400a";
 const keyHash = createHash("sha256").update(attemptKey).digest("hex");
 const fetchDatabase = vi.fn();
+const readKey = "r".repeat(32);
+const dispatchKey = "d".repeat(32);
+const hookUrl = "https://signal.openbot.run/v1/webhooks/" + inquiryId;
+function enableTriage() {
+  vi.stubEnv("OPENBOT_TRIAGE_ENVIRONMENT", "preview");
+  vi.stubEnv("OPENBOT_WEBHOOK_URL", hookUrl);
+  vi.stubEnv("OPENBOT_WEBHOOK_SECRET", "fixture-signing-key");
+  vi.stubEnv("OPENBOT_TRIAGE_READ_KEY", readKey);
+  vi.stubEnv("OPENBOT_TRIAGE_DISPATCH_KEY", dispatchKey);
+}
+
+function authorized(key: string) {
+  return new Request("https://example.test/triage", {headers: {authorization: "Bearer " + key}});
+}
 
 function storedReceipt(_url: string, {body}: {body: string}, overrides = {}) {
   const {input} = JSON.parse(body);
@@ -51,6 +67,7 @@ describe("Project Fit submissions", () => {
     schedule.mockReset();
     sendMail.mockReset().mockResolvedValue({accepted: ["staff@example.test"], rejected: []});
     vi.stubEnv("STAFF_INQUIRY_ALERT_TO", "");
+    vi.stubEnv("OPENBOT_TRIAGE_ENVIRONMENT", "");
     vi.stubEnv("STAFF_SIGNIN_MAIL_FROM", "studio@example.test");
     vi.stubEnv("STAFF_SIGNIN_SMTP_HOST", "127.0.0.1");
     vi.stubEnv("STAFF_SIGNIN_SMTP_PORT", "55425");
@@ -63,6 +80,71 @@ describe("Project Fit submissions", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it.each(["prospect", "client", "question"])("recovers one %s event with a stable signature input", async reason => {
+    enableTriage();
+    const fields = reason === "prospect" ? projectFit() : shortMessage(reason);
+    fields.set("triageEnvironment", "production");
+    const result = await submitProjectFit({success: false}, fields);
+    expect(result).toMatchObject({success: true, reference: "REQ-9001"});
+    expect(result).not.toHaveProperty("id");
+    expect(JSON.parse(fetchDatabase.mock.calls[0][1].body).input.triageEnvironment).toBe("preview");
+    expect(fetchDatabase).toHaveBeenCalledTimes(1);
+    const row = {id: inquiryId, createdAt: "2026-12-06T10:00:00Z"};
+    fetchDatabase.mockResolvedValueOnce(Response.json([row])).mockRejectedValueOnce(new Error("interrupted"))
+      .mockResolvedValueOnce(Response.json([row])).mockResolvedValueOnce(new Response(null, {status: 200}))
+      .mockResolvedValueOnce(Response.json(true)).mockResolvedValueOnce(Response.json([]));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await schedule.mock.calls[0][0]();
+      expect(log).toHaveBeenCalledWith("Inquiry handoff unconfirmed. Check the staff inbox.");
+      expect(await (await retry(authorized(dispatchKey))).json()).toEqual({attempted: 1, accepted: 1, unconfirmed: 0});
+      expect(await (await retry(authorized(dispatchKey))).json()).toMatchObject({attempted: 0});
+    } finally { log.mockRestore(); }
+    const sends = fetchDatabase.mock.calls.filter(([url]) => url === hookUrl);
+    expect(sends).toHaveLength(2);
+    for (const [, {headers, body, redirect}] of sends) {
+      const delivery = "chromaweb.preview." + inquiryId;
+      expect(headers["x-openbot-delivery-id"]).toBe(delivery);
+      expect(redirect).toBe("error");
+      expect(JSON.parse(body)).toEqual({type: "chromapages.inquiry.created", occurredAt: row.createdAt,
+        data: {environment: "preview", inquiryId}});
+      expect(headers["x-openbot-signature"]).toBe("sha256=" + createHmac("sha256", "fixture-signing-key")
+        .update(headers["x-openbot-timestamp"] + "." + delivery + "." + body).digest("hex"));
+    }
+  });
+
+  it("keeps the two API permissions separate and returns only scoped hints", async () => {
+    const context = {params: Promise.resolve({id: inquiryId})};
+    expect((await read(authorized(readKey), context)).status).toBe(401);
+    enableTriage();
+    expect((await retry(authorized(readKey))).status).toBe(401);
+    expect((await read(authorized(dispatchKey), context)).status).toBe(401);
+    expect(fetchDatabase).not.toHaveBeenCalled();
+    const row = {inquiryId, requestType: "client", status: "new", possibleOutage: true, possibleBlocker: false,
+      assignment: "Owner: Eric\nDue: 2020-01-01T00:00:00.000Z", message: "Private", email: "hidden@example.test"};
+    fetchDatabase.mockResolvedValueOnce(Response.json(row)).mockResolvedValueOnce(Response.json({...row, status: "done"}))
+      .mockResolvedValueOnce(Response.json({...row, inquiryId: attemptKey}));
+    const response = await read(authorized(readKey), context);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toEqual({environment: "preview", inquiryId, owner: "Eric", dueAt: "2020-01-01T00:00:00.000Z",
+      overdue: true, status: "new", requestType: "client", possibleOutage: true, possibleBlocker: false});
+    expect((await read(authorized(readKey), context)).status).toBe(404);
+    expect((await read(authorized(readKey), context)).status).toBe(404);
+  });
+
+  it("rejects untrusted endpoints and never queues rejected or disabled requests", async () => {
+    enableTriage();
+    fetchDatabase.mockResolvedValueOnce(Response.json({result: "limited"}));
+    expect((await submitProjectFit({success: false}, shortMessage("client"))).success).toBe(false);
+    vi.stubEnv("OPENBOT_WEBHOOK_URL", hookUrl + "?redirect");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect((await submitProjectFit({success: false}, shortMessage("question"))).success).toBe(true);
+      expect(JSON.parse(fetchDatabase.mock.calls[1][1].body).input).not.toHaveProperty("triageEnvironment");
+      expect(schedule).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
   });
 
   it.each(["prospect", "client", "question"])("alerts staff once after a confirmed %s receipt without sending form data", async (reason) => {

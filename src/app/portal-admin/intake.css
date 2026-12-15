@@ -31,3 +31,8 @@
 .staff-intake [data-staff-suspended] {
   visibility: hidden;
 }
+
+.staff-intake :focus-visible {
+  outline-color: #a5b4fc;
+  outline-offset: 2px;
+}

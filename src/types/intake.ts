@@ -1,6 +1,7 @@
 import {retiredOfferSlugs, serviceSlugs} from "@/lib/service-offers"
 
-export const intakeStatuses = ['new', 'active', 'in_review', 'done'] as const
+// Keep older In Review records distinct from explicit client waits.
+export const intakeStatuses = ['new', 'active', 'waiting_for_client', 'done', 'in_review'] as const
 export const intakeRequestTypes = ['prospect', 'client', 'question'] as const
 // Keep old values valid and unchanged so a retry can match its original saved inquiry.
 export const projectFitServices = [
