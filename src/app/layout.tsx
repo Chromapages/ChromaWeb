@@ -80,8 +80,8 @@ export default async function RootLayout({children}: Readonly<{children: React.R
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <ApertureIntro />
         <SiteHeaderGate {...navigation} />
+        <ApertureIntro />
         <AnalyticsConsent />
         <div className="flex-1">{children}</div>
         <SiteFooterGate {...navigation} />
