@@ -4,6 +4,18 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {CaseStudyPage} from "./CaseStudyPage";
 
 describe("CaseStudyPage", () => {
+  it("shows a full-size link for narrative media once and skips unclassified images", () => {
+    const image = {url: "https://cdn.sanity.io/images/test/production/detail.webp", alt: "Session options", mediaRole: "interface-crop", storytellingJob: "Choose a session."};
+    const markup = renderToStaticMarkup(<CaseStudyPage caseStudy={{
+      title: "A clear choice", projectIdentity: "Studio", classification: "owned-brand", scope: "A session chooser.",
+      images: [{...image, narrativeAnchor: "scope"}, {...image, alt: "Unplaced image"}],
+    }} />);
+    expect(markup.match(/alt="Session options"/g)).toHaveLength(1);
+    expect(markup).toContain('href="https://cdn.sanity.io/images/test/production/detail.webp"');
+    expect(markup).not.toContain("Unplaced image");
+    expect(markup).toContain("Owned-brand work");
+  });
+
   it("renders ordered proof before imagery so craft cannot lead the case study", () => {
     const markup = renderToStaticMarkup(<CaseStudyPage caseStudy={{
       title: "Approved case study",

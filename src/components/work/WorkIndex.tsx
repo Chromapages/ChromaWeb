@@ -89,26 +89,28 @@ function EvidenceCard({caseStudy, featured = false}: {caseStudy: WorkCard; featu
   const leadMedia = caseStudy.image && isPublicCaseStudyMedia(caseStudy.image) ? caseStudy.image : null;
 
   return (
-    <article className={featured ? "group grid h-full border border-ink/15 bg-canvas lg:grid-cols-12" : "group flex h-full flex-col border border-ink/15 bg-canvas"}>
-      {leadMedia ? <div className={featured ? "lg:col-span-7" : undefined}><ProjectMediaFrame featured={featured} media={leadMedia} /></div> : null}
-      <div className={featured ? (leadMedia ? "flex flex-1 flex-col p-6 sm:p-8 lg:col-span-5" : "flex flex-1 flex-col p-6 sm:p-8 lg:col-span-12") : "flex flex-1 flex-col p-6 sm:p-8"}>
+    <article className={featured ? "group grid h-full items-center gap-7 border-y border-ink/20 py-9 lg:grid-cols-12 lg:gap-12" : "group flex h-full flex-col border-b border-ink/20 pb-8"}>
+      {leadMedia ? <div className={featured ? "lg:col-span-7" : undefined}><ProjectMediaFrame featured={featured} compact media={leadMedia} /></div> : null}
+      <div className={featured ? (leadMedia ? "flex flex-1 flex-col lg:col-span-5" : "flex flex-1 flex-col lg:col-span-12") : "flex flex-1 flex-col pt-6"}>
         <p className="text-xs font-semibold tracking-[0.16em] text-teal uppercase">{classificationLabel}</p>
-        {caseStudy.projectIdentity ? <p className="mt-5 text-sm text-ink/60">{caseStudy.projectIdentity}</p> : null}
-        <h3 className={featured ? "mt-2 font-display text-3xl font-semibold tracking-[-0.04em] sm:text-4xl" : "mt-2 font-display text-3xl font-semibold tracking-[-0.035em]"}>
-          <Link aria-label={`Read the evidence case study: ${caseStudy.title ?? "case study"}`} className="text-ink underline decoration-teal decoration-2 underline-offset-4 transition-colors hover:text-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" data-analytics-case-study-slug={caseStudy.slug} data-analytics-event="case_study_open" data-proof-classification={caseStudy.classification ?? undefined} href={`/work/${caseStudy.slug}`}>
+        {caseStudy.projectIdentity ? <p className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink">{caseStudy.projectIdentity}</p> : null}
+        <h3 className={featured ? "mt-3 font-display text-3xl leading-tight tracking-tight" : "mt-2 font-display text-xl leading-snug tracking-tight"}>
+          <Link aria-label={`Read the evidence case study: ${caseStudy.title ?? "case study"}`} className="text-indigo underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" data-analytics-case-study-slug={caseStudy.slug} data-analytics-event="case_study_open" data-proof-classification={caseStudy.classification ?? undefined} href={`/work/${caseStudy.slug}`}>
             {caseStudy.title}
           </Link>
         </h3>
-        <dl className="mt-8 divide-y divide-ink/10 border-y border-ink/10">
+        <details className="mt-5 border-y border-ink/15">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-indigo">Project overview</summary>
+          <dl className="divide-y divide-ink/10">
           {caseStudy.challenge ? (
             <div className="grid gap-2 py-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-5">
-              <dt className="text-xs font-semibold tracking-[0.14em] text-ink/60 uppercase">The problem</dt>
+              <dt className="text-xs font-semibold tracking-[0.14em] text-ink/75 uppercase">The problem</dt>
               <dd className="text-sm leading-6 text-ink/75">{caseStudy.challenge}</dd>
             </div>
           ) : null}
           {caseStudy.strategy ? (
             <div className="grid gap-2 py-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-5">
-              <dt className="text-xs font-semibold tracking-[0.14em] text-ink/60 uppercase">What changed</dt>
+              <dt className="text-xs font-semibold tracking-[0.14em] text-ink/75 uppercase">What changed</dt>
               <dd className="text-sm leading-6 text-ink/75">{caseStudy.strategy}</dd>
             </div>
           ) : null}
@@ -122,16 +124,17 @@ function EvidenceCard({caseStudy, featured = false}: {caseStudy: WorkCard; featu
               </dd>
             </div>
           ) : null}
-        </dl>
+          </dl>
+        </details>
         {disciplines.length ? (
           <div className="mt-6">
-            <p className="text-xs font-semibold tracking-[0.14em] text-ink/60 uppercase">Primary disciplines</p>
+            <p className="text-xs font-semibold tracking-[0.14em] text-ink/75 uppercase">Primary disciplines</p>
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label={`Primary disciplines for ${caseStudy.title ?? "this case study"}`}>
               {disciplines.map((service) => <li key={service.slug ?? service.title} className="text-sm text-ink/75">{service.title}</li>)}
             </ul>
           </div>
         ) : null}
-        <Link aria-label={`Read the evidence case study: ${caseStudy.title ?? "case study"}`} className="mt-8 inline-flex self-start text-sm font-semibold text-indigo underline decoration-teal underline-offset-4 transition-colors hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" data-analytics-case-study-slug={caseStudy.slug} data-analytics-event="case_study_open" data-proof-classification={caseStudy.classification ?? undefined} href={`/work/${caseStudy.slug}`}>
+        <Link aria-label={`Read the evidence case study: ${caseStudy.title ?? "case study"}`} className="mt-4 inline-flex min-h-11 items-center self-start text-sm font-semibold text-indigo underline decoration-teal underline-offset-4 transition-colors hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" data-analytics-case-study-slug={caseStudy.slug} data-analytics-event="case_study_open" data-proof-classification={caseStudy.classification ?? undefined} href={`/work/${caseStudy.slug}`}>
           Project details →
         </Link>
       </div>
@@ -155,27 +158,14 @@ export function WorkIndex({caseStudies, status}: WorkIndexProps) {
 
   return (
     <main id="main-content" tabIndex={-1}>
-      <PageHero
-        asideCard={{
-          eyebrow: "Evidence standard",
-          title: "Classified before published",
-          items: [
-            {label: "Record includes", value: "Context + limits"},
-            {label: "Focus", value: "Digital transformation"},
-          ],
-        }}
-        body="Every published record identifies the work, its classification, and the limits of the evidence shown."
-        eyebrow="Evidence Index"
-        title="Work, clearly classified."
-      />
-
-      <section className="bg-canvas" aria-labelledby="published-evidence-title">
-        <div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-24">
-          <div className="max-w-editorial">
-            <p className="text-xs font-semibold tracking-[0.18em] text-teal uppercase">Published evidence</p>
-            <h2 id="published-evidence-title" className="mt-4 font-display text-3xl tracking-[-0.035em] sm:text-4xl">Selected engagements, with their context intact.</h2>
-          </div>
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
+      <header className="mx-auto flex max-w-main flex-wrap items-end justify-between gap-5 px-5 pt-12 pb-9 sm:px-10 lg:pt-16 lg:pb-12">
+        <h1 className="font-display text-5xl font-semibold tracking-[-0.055em] text-balance sm:text-7xl">Selected work<span className="text-indigo">.</span></h1>
+        <Link className="inline-flex min-h-11 items-center gap-3 rounded-full bg-indigo px-6 py-3 text-sm font-semibold text-white hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo" href="/contact">Start a project ↗</Link>
+      </header>
+      <section aria-labelledby="published-evidence-title">
+        <div className="mx-auto w-full max-w-main px-5 pb-16 sm:px-10 lg:pb-24">
+          <h2 id="published-evidence-title" className="sr-only">Published evidence</h2>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
             {featuredStudy ? <div className="lg:col-span-12"><EvidenceCard caseStudy={featuredStudy} featured /></div> : null}
             {supportingStudies.map((caseStudy) => <div key={caseStudy.slug} className="lg:col-span-6"><EvidenceCard caseStudy={caseStudy} /></div>)}
           </div>

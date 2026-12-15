@@ -4,6 +4,16 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {WorkIndex} from "./WorkIndex";
 
 describe("WorkIndex", () => {
+  it("shows a named, accessible lead image and links the project to its story", () => {
+    const markup = renderToStaticMarkup(<WorkIndex status="connected" caseStudies={[{
+      slug: "studio", title: "The shoot", projectIdentity: "Studio", classification: "owned-brand",
+      image: {url: "https://cdn.sanity.io/images/test/production/studio.webp", alt: "Studio homepage", mediaRole: "interface-crop", storytellingJob: "Compare photos.", narrativeAnchor: "scope"},
+    }]} />);
+    expect(markup).toContain('alt="Studio homepage"');
+    expect(markup).toContain('href="/work/studio"');
+    expect(markup).toContain("Studio");
+  });
+
   it("renders a factual empty state without placeholders, CMS details, or faux project cards", () => {
     const markup = renderToStaticMarkup(<WorkIndex caseStudies={[]} status="connected" />);
 
