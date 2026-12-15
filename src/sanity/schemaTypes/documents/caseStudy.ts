@@ -177,6 +177,33 @@ export const caseStudy = defineType({
       description: caseStudyEditorialGuidance.nextStage,
     }),
     defineField({
+      name: "showcase",
+      title: "Public project presentation",
+      type: "object",
+      description: "Optional. Use approved public copy only. Keep client information and claims within the documented scope.",
+      fields: [
+        defineField({
+          name: "layout", type: "string", title: "Layout",
+          options: {list: [
+            {value: "comparison", title: "Two related screens"},
+            {value: "gallery", title: "Wide gallery"},
+            {value: "journey", title: "Step by step"},
+            {value: "directory", title: "Parallel choices"},
+          ]},
+        }),
+        defineField({
+          name: "steps", type: "array", title: "Visitor choices or steps",
+          validation: (rule) => rule.max(3),
+          of: [defineArrayMember({type: "object", fields: [
+            defineField({name: "title", type: "string", validation: (rule) => rule.required().max(60)}),
+            defineField({name: "detail", type: "string", validation: (rule) => rule.required().max(180)}),
+          ]})],
+        }),
+        defineField({name: "question", title: "Closing question", type: "string", validation: (rule) => rule.max(140)}),
+        defineField({name: "action", title: "Contact button label", type: "string", validation: (rule) => rule.max(60)}),
+      ],
+    }),
+    defineField({
       name: "images",
       title: "Project media",
       type: "array",

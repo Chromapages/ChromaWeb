@@ -408,6 +408,7 @@ export const caseStudyBySlugQuery = defineQuery(`
     "build": pt::text(build),
     "launch": pt::text(launch),
     nextStage,
+    showcase{layout, question, action, steps[]{_key, title, detail}},
     "proofSignals": proofSignals[verificationStatus == "approved"]{
       type,
       "statement": publicStatement,

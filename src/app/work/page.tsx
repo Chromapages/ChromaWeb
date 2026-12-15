@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const [site, work] = await Promise.all([getSiteSeo(), getWorkIndex()]);
 
   return buildMetadata({
-    title: site.data?.pageTitles?.work ?? "Evidence Index | Chromapages",
-    description: "Classified case studies with project context and evidence limitations.",
+    title: site.data?.pageTitles?.work ?? "Selected Work | ChromaPages",
+    description: "Explore selected ChromaPages projects, the problems behind them and how each website works.",
     path: "/work",
     robots: work.status === "empty" || work.data?.length === 0 ? {index: false, follow: true} : undefined,
   });

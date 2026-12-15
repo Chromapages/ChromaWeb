@@ -14,7 +14,7 @@ export function SiteFooter({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
         <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           {/* Brand Column */}
           <div>
-            <Link aria-label="Chromapages home" className="inline-block w-36 focus-visible:outline-2 focus-visible:outline-teal" href="/">
+            <Link aria-label="ChromaPages home" className="inline-block w-36 focus-visible:outline-2 focus-visible:outline-teal" href="/">
               <SiteLogo logoUrl={logoUrl} footer />
             </Link>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-canvas/70">
@@ -81,7 +81,7 @@ export function SiteFooter({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
               Specialized Divisions
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-canvas/60">
-              Chromapages operates dedicated practice teams for specialized service models:
+              ChromaPages operates dedicated practice teams for specialized service models:
             </p>
             <div className="mt-4 space-y-3">
               <div className="border-l-2 border-indigo-400 pl-3">
@@ -97,8 +97,8 @@ export function SiteFooter({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
         </div>
 
         {/* Bottom Legal & Copyright Bar */}
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-canvas/50 sm:flex-row">
-          <p>© {currentYear} Chromapages. All rights reserved. Evidence before adjectives.</p>
+        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-canvas/75 sm:flex-row">
+          <p>© {currentYear} ChromaPages. All rights reserved. Built for you. Backed beyond launch.</p>
           <div className="flex items-center gap-6">
             <PrivacySettingsButton />
             <Link className="hover:text-canvas/80 focus-visible:outline-2 focus-visible:outline-teal" href="/privacy">

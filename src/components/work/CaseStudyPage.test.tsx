@@ -39,11 +39,11 @@ describe("CaseStudyPage", () => {
       }],
     }} />);
 
-    expect(markup).toContain("What the record supports.");
-    expect(markup).toContain("Technical proof");
-    expect(markup).toContain("Timeframe:");
-    expect(markup).toContain("Measurement context:");
-    expect(markup.indexOf("What the record supports.")).toBeLessThan(markup.indexOf("approved-image.jpg"));
+    expect(markup).toContain("What we delivered");
+    expect(markup).toContain("Supporting notes");
+    expect(markup).toContain("Review period");
+    expect(markup).toContain("How we checked");
+    expect(markup.indexOf("What we delivered")).toBeLessThan(markup.indexOf("approved-image.jpg"));
   });
 
   it("renders the approved editorial chapters in order and falls back safely for Next Stage", () => {
@@ -68,12 +68,43 @@ describe("CaseStudyPage", () => {
       }],
     }} />);
 
-    const chapters = ["01 / Context", "02 / Challenge", "03 / Strategy", "04 / Build", "05 / Launch", "06 / Evidence", "07 / Next Stage"];
+    const chapters = ["The challenge", "Our approach", "What we built", "What we delivered", "What should your website help people do?"];
     chapters.forEach((chapter, index) => {
       expect(markup).toContain(chapter);
       if (index > 0) expect(markup.indexOf(chapters[index - 1])).toBeLessThan(markup.indexOf(chapter));
     });
-    expect(markup).toContain("Chromapages role");
-    expect(markup).toContain("Plan Your Digital Upgrade");
+    expect(markup).toContain("ChromaPages role");
+    expect(markup).toContain('href="/contact"');
+    expect(markup).toContain("<details");
+    expect(markup).toContain("This does not establish a business outcome.");
+  });
+
+  it("uses an approved invitation and routes a single known service without a custom URL", () => {
+    const markup = renderToStaticMarkup(<CaseStudyPage caseStudy={{
+      title: "Example", classification: "real-public-client", relatedServices: [{slug: "business-website-builds", title: "Business Website Builds"}],
+      showcase: {question: "Need a bilingual site?", action: "Discuss a bilingual site", layout: "comparison"},
+    }} />);
+    expect(markup).toContain("Need a bilingual site?");
+    expect(markup).toContain("Discuss a bilingual site");
+    expect(markup).toContain('href="/contact?service=business-website-builds"');
+    expect(markup).not.toContain("hover:text-teal");
+  });
+
+  it("keeps all approved media once when pairing screens and preserves step text", () => {
+    const images = ["scope", "build", "build", "strategy"].map((narrativeAnchor, index) => ({
+      narrativeAnchor, mediaRole: "interface-crop", storytellingJob: "A project view.",
+      url: "https://cdn.sanity.io/images/test/production/screen-" + index + ".webp", alt: "View " + index,
+    }));
+    const markup = renderToStaticMarkup(<CaseStudyPage caseStudy={{
+      title: "Example", classification: "real-public-client", images,
+      showcase: {layout: "comparison", steps: [{_key: "a", title: "Choose a page", detail: "Continue in Spanish."}]},
+    }} />);
+    expect(markup.match(/alt="View [0-3]"/g)).toHaveLength(4);
+    expect(markup).toContain("Continue in Spanish.");
+    expect(markup.indexOf('alt="View 1"')).toBeLessThan(markup.indexOf("The challenge"));
+  });
+
+  it("rejects an unclassified project", () => {
+    expect(renderToStaticMarkup(<CaseStudyPage caseStudy={{title: "Private"}} />)).toBe("");
   });
 });
