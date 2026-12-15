@@ -1,5 +1,6 @@
 "use client";
 
+import {formats} from "./src/lib/insight-formats";
 import {defineConfig} from "sanity";
 import {structureTool} from "sanity/structure";
 
@@ -39,5 +40,16 @@ export default defineConfig({
         : S.document(),
     }),
   ],
-  schema: {types: schemaTypes},
+  schema: {
+    types: schemaTypes,
+    templates: (previous) => [
+      ...previous,
+      ...formats.map(({title, value}) => ({
+        id: `insight-${value}`,
+        title: `Insight · ${title}`,
+        schemaType: "insight",
+        value: {format: value, publishingStatus: "draft"},
+      })),
+    ],
+  },
 });

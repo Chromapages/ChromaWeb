@@ -310,10 +310,10 @@ export const insightsIndexQuery = defineQuery(`
     title,
     "slug": slug.current,
     category,
+    format,
     author,
     summary,
     publishedAt,
-    "body": pt::text(content),
     "featuredImage": select(
       featuredImage.approvalStatus == "approved" && featuredImage.rightsConfirmed == true => featuredImage{
         "url": asset->url,
@@ -334,10 +334,18 @@ export const insightDetailQuery = defineQuery(`
     title,
     "slug": slug.current,
     category,
+    format,
     author,
     summary,
     publishedAt,
     content,
+    takeaway,
+    format in ["workflow", "guide", "comparison", "checklist"] => {toolHeading},
+    format in ["workflow", "guide"] => {
+      steps[]{_key, title, detail, ^.format == "workflow" => {owner, exception}}
+    },
+    format in ["workflow", "checklist"] => {checks},
+    format == "comparison" => {choices[]{_key, title, fit, tradeoff}},
     seo,
     "featuredImage": select(
       featuredImage.approvalStatus == "approved" && featuredImage.rightsConfirmed == true => featuredImage{

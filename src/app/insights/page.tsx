@@ -16,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function InsightsRoute() {
+export default async function InsightsRoute({searchParams}: {searchParams: Promise<{format?: string; topic?: string; sort?: string}>}) {
   const [page, insights] = await Promise.all([getInsightsPage(), getInsights()]);
   if (insights.status === "unavailable" || insights.status === "unconfigured") return <PublicPageUnavailable />;
-  return <InsightsIndex insights={insights.data} page={page.data} />;
+  return <InsightsIndex filters={await searchParams} insights={insights.data} page={page.data} />;
 }

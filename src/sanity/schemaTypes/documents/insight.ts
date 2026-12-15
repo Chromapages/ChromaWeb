@@ -1,5 +1,6 @@
 import {defineArrayMember, defineField, defineType} from "sanity";
 
+import {formats} from "../../../lib/insight-formats";
 import {publishingStatusOptions, validateInsightReadiness, validateSeoReadiness} from "../objects/publishing";
 
 export const insight = defineType({
@@ -23,6 +24,48 @@ export const insight = defineType({
       type: "slug",
       options: {source: "title", maxLength: 96},
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "format", title: "Reader format", type: "string", initialValue: "article",
+      options: {list: [...formats], layout: "radio"},
+      description: "Choose the reading experience. Existing articles can keep their original body.",
+    }),
+    defineField({name: "takeaway", title: "Key takeaway", type: "text", rows: 2}),
+    defineField({
+      name: "toolHeading", title: "Activity heading", type: "string",
+      description: "The activity appears before the first Heading 2. Put preparation and safety notes in the opening paragraphs.",
+      hidden: ({document}) => !document?.format || document.format === "article",
+    }),
+    defineField({
+      name: "steps", title: "Steps in order", type: "array",
+      hidden: ({document}) => document?.format !== "workflow" && document?.format !== "guide",
+      of: [defineArrayMember({
+        type: "object", name: "insightStep", title: "Step",
+        fields: [
+          defineField({name: "title", type: "string", title: "Short action", validation: (r) => r.required()}),
+          defineField({name: "detail", type: "text", rows: 3, title: "Instructions", validation: (r) => r.required()}),
+          defineField({name: "owner", type: "string", title: "Responsible person", hidden: ({document}) => document?.format !== "workflow"}),
+          defineField({name: "exception", type: "text", rows: 2, title: "If something goes wrong", hidden: ({document}) => document?.format !== "workflow"}),
+        ],
+      })],
+    }),
+    defineField({
+      name: "checks", title: "Verification checklist", type: "array",
+      hidden: ({document}) => document?.format !== "checklist" && document?.format !== "workflow",
+      of: [defineArrayMember({type: "string"})],
+      validation: (r) => r.unique(),
+    }),
+    defineField({
+      name: "choices", title: "Options to compare", type: "array",
+      hidden: ({document}) => document?.format !== "comparison",
+      of: [defineArrayMember({
+        type: "object", name: "insightChoice", title: "Option",
+        fields: [
+          defineField({name: "title", type: "string", validation: (r) => r.required()}),
+          defineField({name: "fit", type: "text", title: "When it fits", rows: 2, validation: (r) => r.required()}),
+          defineField({name: "tradeoff", type: "text", title: "What to check", rows: 2, validation: (r) => r.required()}),
+        ],
+      })],
     }),
     defineField({name: "category", title: "Category", type: "string"}),
     defineField({name: "author", title: "Author", type: "string"}),
@@ -49,6 +92,17 @@ export const insight = defineType({
       of: [defineArrayMember({type: "reference", to: [{type: "offer"}]})],
     }),
   ],
-  validation: (rule) => rule.custom(validateInsightReadiness),
+  validation: (rule) => rule.custom((doc) => {
+    const ready = validateInsightReadiness(doc);
+    if (ready !== true || doc?.publishingStatus !== "publishedReady") return ready;
+    if (doc.format === "checklist" && (!Array.isArray(doc.checks) || !doc.checks.some((s) => typeof s === "string" && s.trim()))) return "Add checklist items.";
+    if (doc.format === "comparison" && (!Array.isArray(doc.choices) || doc.choices.length < 2)) return "Add at least two options.";
+    if (doc.format === "guide" || doc.format === "workflow") {
+      if (!Array.isArray(doc.steps) || doc.steps.length < 2) return "Add at least two steps.";
+      if (doc.format === "workflow" && (doc.steps.some((step) => !step?.owner?.trim()) || !doc.steps.some((step) => step?.exception?.trim()) || !Array.isArray(doc.checks) || !doc.checks.length))
+        return "Include a responsible person for each step, a fallback and a verification checklist.";
+    }
+    return true;
+  }),
   preview: {select: {title: "title", subtitle: "category", media: "featuredImage"}},
 });

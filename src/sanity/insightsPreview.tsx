@@ -1,5 +1,6 @@
 "use client";
 
+import {insightFormat} from "../lib/insight-formats";
 import type {SanityDocument} from "sanity";
 
 type StudioPreviewProps = {
@@ -42,8 +43,18 @@ export function InsightStudioPreview({document}: StudioPreviewProps) {
 
   return (
     <section aria-label="Insight preview" className="p-6">
-      <p className="text-xs font-semibold tracking-[0.18em] uppercase">Guide · Studio preview · {statusLabel(insight.publishingStatus)}</p>
+      <p className="text-xs font-semibold tracking-[0.18em] uppercase">{insightFormat(insight.format).title} · Studio preview · {statusLabel(insight.publishingStatus)}</p>
       <div className="mt-6 rounded border p-5"><h1 className="text-3xl font-bold">{title}</h1>{textValue(insight.category) ? <p className="mt-3 text-sm">{textValue(insight.category)}</p> : null}<p className="mt-4 max-w-2xl leading-7">{summary}</p></div>
+      {textValue(insight.takeaway) && <p className="mt-4">{textValue(insight.takeaway)}</p>}
+      {["workflow", "guide", "comparison", "checklist"].includes(String(insight.format)) && (
+        <div className="mt-5">
+          <h2>{textValue(insight.toolHeading)}</h2>
+          {Array.isArray(insight.steps) && ["workflow", "guide"].includes(String(insight.format)) &&
+            insight.steps.map((step, index) => <p key={step._key} className="mt-2">{index + 1}. {textValue(step.title)} {insight.format === "workflow" && textValue(step.owner)}</p>)}
+          {insight.format === "comparison" && Array.isArray(insight.choices) && insight.choices.map((choice) => <p key={choice._key}>{textValue(choice.title)}</p>)}
+          {["workflow", "checklist"].includes(String(insight.format)) && Array.isArray(insight.checks) && <p>{insight.checks.length} checks</p>}
+        </div>
+      )}
       <p className="mt-6 max-w-2xl leading-7">Review content, summary, SEO, date, image permissions, and related services here. Public index and article routes exclude this guide until it is both published in Sanity and marked Published ready.</p>
     </section>
   );
