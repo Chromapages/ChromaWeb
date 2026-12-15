@@ -18,21 +18,30 @@ const reveal = `(() => {
 
   const mark = stage.querySelector("svg");
   const field = stage.firstElementChild;
-  const box = logo.getBoundingClientRect();
-  const start = mark.getBoundingClientRect();
-  if (!box.width || !start.width || getComputedStyle(stage).visibility !== "hidden") return;
+  const markWidth = mark.getBoundingClientRect().width;
+  if (!logo.offsetWidth || !markWidth || getComputedStyle(stage).visibility !== "hidden") return;
 
   // The symbol occupies x=5..65, y=17..77 in the 486 x 98 wordmark.
-  const unit = box.width / 486;
-  const dx = box.left + 35 * unit - (start.left + start.width / 2);
-  const dy = box.top + 47 * unit - (start.top + start.height / 2);
-  const scale = 60 * unit / start.width;
-  const landing = "translate3d(" + dx + "px," + dy + "px,0) scale(" + scale + ")";
+  function flight() {
+    const box = logo.getBoundingClientRect();
+    const viewport = stage.getBoundingClientRect();
+    const unit = box.width / 486;
+    const dx = box.left + 35 * unit - viewport.width / 2;
+    const dy = box.top + 47 * unit - viewport.height / 2;
+    const scale = 60 * unit / markWidth;
+    const landing = "translate3d(" + dx + "px," + dy + "px,0) scale(" + scale + ")";
+    return [
+      {transform:"translate3d(0,0,0) scale(1)", easing:"cubic-bezier(.61,0,.22,1)"},
+      {transform:landing, offset:.87}, {transform:landing}
+    ];
+  }
   const events = new AbortController();
   const tracks = [];
   let cutoff;
+  let observer;
   function stop() {
     clearTimeout(cutoff);
+    observer?.disconnect();
     events.abort();
     tracks.forEach(track => track.cancel());
   }
@@ -53,10 +62,12 @@ const reveal = `(() => {
     const draw = [{strokeDashoffset:1,opacity:0},{opacity:1,offset:.12},{strokeDashoffset:0,opacity:1}];
     play(mark.children[0], draw, 420, 30, ease);
     play(mark.children[1], draw, 450, 200, ease);
-    play(mark, [
-      {transform:"translate3d(0,0,0) scale(1)", easing:"cubic-bezier(.61,0,.22,1)"},
-      {transform:landing, offset:.87}, {transform:landing}
-    ], 420, 780);
+    const travel = play(mark, flight(), 420, 780);
+    // Adding page content can introduce a scrollbar after the first measurement.
+    if (window.ResizeObserver) {
+      observer = new ResizeObserver(() => travel.effect.setKeyframes(flight()));
+      observer.observe(stage);
+    }
     play(field, [{opacity:1},{opacity:0}], 330, 870, ease);
     play(logo, [{opacity:0},{opacity:1}], 100, 1100);
     play(mark, [{opacity:1},{opacity:0}], 60, 1140);
