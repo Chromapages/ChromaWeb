@@ -1,7 +1,7 @@
 "use client";
 
 import {usePathname} from "next/navigation";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 
 import {analyticsReadyEvent, forgetProjectCompletion, initializeGoogleAnalytics, privacySettingsEvent, trackEvent, type AnalyticsEventName} from "@/lib/analytics";
 import {isMetaPixelAvailable, pauseMetaPixel, revokeMetaPixel, syncMetaPixel} from "@/lib/metaPixel";
@@ -51,7 +51,8 @@ function routeEvent(pathname: string): {name: AnalyticsEventName; params: Record
 function AnalyticsConsentInner() {
   const pathname = usePathname();
   const [choice, setChoice] = useState<ConsentChoice | null>();
-  const [adsAvailable, setAdsAvailable] = useState(false);
+  const [adsAvailable, setAdsAvailable] = useState<boolean>();
+  const banner = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLElement>(null);
   const lastView = useRef<string | null>(null);
@@ -86,6 +87,44 @@ function AnalyticsConsentInner() {
   useEffect(() => {
     // Once storage has been checked, React owns visibility, including cross-tab changes.
     if (choice !== undefined) delete document.documentElement.dataset.hasPrivacyChoice;
+  }, [choice]);
+
+  useLayoutEffect(() => {
+    const bar = banner.current;
+    if (!bar || choice !== null) return;
+
+    // Keep keyboard and anchor destinations above the bar as its text wraps.
+    const root = document.documentElement.style;
+    const previous = root.scrollPaddingBottom;
+    const reserveSpace = () => { root.scrollPaddingBottom = `${bar.offsetHeight + 8}px`; };
+    const resize = new ResizeObserver(reserveSpace);
+    resize.observe(bar);
+    reserveSpace();
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let slide: Animation | undefined;
+    if (!reduced.matches && bar.animate) {
+      slide = bar.animate([{transform: "translateY(100%)"}, {transform: "translateY(0)"}], {
+        duration: 260, easing: "cubic-bezier(.2,.8,.2,1)",
+      });
+      // The opening logo can finish normally or be dismissed by user input.
+      const intro = document.getElementById("cp-intro")?.getAnimations()[0];
+      if (intro?.playState === "running") {
+        slide.pause();
+        const resume = () => { if (slide?.playState === "paused") slide.play(); };
+        intro.finished.then(resume, resume);
+      }
+    }
+    const reveal = () => slide?.cancel();
+    bar.addEventListener("focusin", reveal);
+    reduced.addEventListener("change", reveal);
+    return () => {
+      reveal();
+      reduced.removeEventListener("change", reveal);
+      bar.removeEventListener("focusin", reveal);
+      resize.disconnect();
+      root.scrollPaddingBottom = previous;
+    };
   }, [choice]);
 
   useEffect(() => {
@@ -160,7 +199,7 @@ function AnalyticsConsentInner() {
       // Apply the choice for this page even when preferences cannot persist.
     }
     // The notice disappears on save. Keep keyboard focus near the next action.
-    const fromNotice = choice == null && (!dialog.current?.open || settingsTrigger.current?.closest("[data-consent-banner]"));
+    const fromNotice = !dialog.current?.open;
     dialog.current?.close();
     if (fromNotice) {
       settingsTrigger.current = null;
@@ -172,56 +211,49 @@ function AnalyticsConsentInner() {
   };
 
   const panelClass = "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain border border-ink bg-canvas p-5 text-ink shadow-xl sm:p-6";
-  const buttonClass = "min-h-11 rounded-lg border border-ink px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas focus-visible:outline-2 focus-visible:outline-indigo";
+  // Reserve the full row until the host and saved preference are known.
+  const showAds = adsAvailable !== false;
+  const buttonClass = "min-h-11 rounded-lg border border-indigo/65 bg-white px-2 py-2 text-[13px] font-semibold text-indigo hover:bg-indigo hover:text-white focus-visible:outline-2 focus-visible:outline-indigo focus-visible:outline-offset-2 sm:px-4 sm:text-sm";
+  const explanation = showAds
+    ? "Google Analytics measures site use. Meta measures ad results."
+    : "Google Analytics measures site use.";
   const choices = (
-    <>
-      <p className="mt-3 text-sm leading-6 text-ink/75">
-        Google Analytics helps us understand how people use the site. {adsAvailable ? "The Meta Pixel helps us measure ads by recording visits to public pages. " : ""}
-        These tools load only if you allow them. We do not send form values to either service.
-      </p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button className={buttonClass} onClick={() => saveChoice("accepted")} type="button">
-          {adsAvailable ? "Allow analytics only" : "Allow analytics"}
+    <div className="flex flex-wrap items-stretch justify-center gap-2">
+      <button className={buttonClass} disabled={adsAvailable === undefined} onClick={() => saveChoice("rejected")} type="button">
+        {showAds ? "Reject all" : "Reject analytics"}
+      </button>
+      <button className={buttonClass} disabled={adsAvailable === undefined} onClick={() => saveChoice("accepted")} type="button">
+        {showAds ? "Analytics only" : "Allow analytics"}
+      </button>
+      {showAds && (
+        <button className={buttonClass} disabled={!adsAvailable} onClick={() => saveChoice("accepted-with-ads")} type="button">
+          Accept all
         </button>
-        {adsAvailable && (
-          <button className={buttonClass} onClick={() => saveChoice("accepted-with-ads")} type="button">Allow analytics and ads</button>
-        )}
-        <button className={buttonClass} onClick={() => saveChoice("rejected")} type="button">Reject optional tracking</button>
-      </div>
-    </>
+      )}
+    </div>
   );
 
   return (
     <>
       {choice == null && (
-        <section
-          aria-label="Privacy settings"
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-ink/15 bg-canvas px-3 py-1 text-sm text-ink"
-          data-consent-banner
-        >
-          <p>Optional tracking is off.</p>
-          <div className="flex gap-2">
-            <button type="button" className={buttonClass} aria-label="Reject optional tracking" onClick={() => saveChoice("rejected")}>
-              Reject
-            </button>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label="Settings for optional tracking"
-              className={buttonClass}
-              onClick={(event) => {
-                settingsTrigger.current = event.currentTarget;
-                dialog.current?.showModal();
-              }}
-            >
-              Settings
-            </button>
-          </div>
-        </section>
+        <div className="sticky bottom-0 z-30 order-last shrink-0 overflow-clip" data-consent-banner>
+          <section
+            ref={banner}
+            aria-label="Optional tracking"
+            className={`${choice === undefined ? "invisible" : ""} flex max-h-[50dvh] flex-wrap items-center justify-center gap-x-6 gap-y-2 overflow-y-auto border-t border-ink/15 bg-canvas px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm leading-5 text-ink`}
+          >
+            <p className="text-center text-pretty lg:text-left">
+              <strong className="font-semibold">Optional tracking is off.</strong>{" "}
+              {explanation}{" "}
+              <a href="/privacy" className="inline-block font-medium text-indigo underline underline-offset-2">Privacy policy</a>
+            </p>
+            {choices}
+          </section>
+        </div>
       )}
       <dialog
         aria-labelledby="analytics-settings-title"
-        className={`${panelClass} m-auto rounded-lg backdrop:bg-ink/50`}
+        className={`${panelClass} m-auto rounded-lg backdrop:bg-ink/50 max-[380px]:[&>div:last-child]:flex-col`}
         onClose={() => {
           settingsTrigger.current?.focus({preventScroll: true});
           settingsTrigger.current = null;
@@ -230,8 +262,16 @@ function AnalyticsConsentInner() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="analytics-settings-title" className="font-display text-xl font-semibold">Privacy settings</h2>
-          <button className={buttonClass} onClick={() => dialog.current?.close()} type="button">Close settings</button>
+          <button className={buttonClass} onClick={() => dialog.current?.close()} type="button">Close</button>
         </div>
+        <p className="mt-3 font-semibold">
+          {choice === "accepted-with-ads" && adsAvailable
+            ? "Analytics and ad measurement are on."
+            : allowsAnalytics ? "Google Analytics is on." : "Optional tracking is off."}
+        </p>
+        <p className="mt-2 mb-5 text-sm leading-6 text-ink/80">
+          {explanation} We don’t send form answers to {showAds ? "either service" : "Google Analytics"}.
+        </p>
         {choices}
       </dialog>
     </>
