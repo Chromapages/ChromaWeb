@@ -50,7 +50,7 @@ export function HomeProcess() {
 
 function ProcessIllustration() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 380 240" fill="none" className="mt-7 -ml-2 hidden w-full max-w-[346px] @min-[60rem]:block">
+    <svg aria-hidden="true" viewBox="0 0 380 240" fill="none" className="group/stack mt-7 -ml-2 hidden w-full max-w-[346px] @min-[60rem]:block">
       <defs>
         <pattern id="home-process-dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="1.6" cy="1.6" r="1.1" fill="#7896a8" opacity=".42"/></pattern>
         <linearGradient id="home-process-base" x2="1" y2=".45"><stop stopColor="#202D82"/><stop offset="1" stopColor="#4458BF"/></linearGradient>
@@ -59,7 +59,7 @@ function ProcessIllustration() {
       </defs>
       <rect x="0" y="20" width="356" height="203" fill="url(#home-process-dots)"/>
       <g stroke="#7998a9" strokeWidth="1.1" strokeDasharray="3 4"><path d="M9 76L191 153L363 80M43 56L43 149M185 123V230M342 71V155M10 144L189 68L362 141"/></g>
-      <g transform="translate(166 88) matrix(.88 .37 -.88 .37 0 0)">
+      <g transform="translate(166 88) matrix(.88 .37 -.88 .37 0 0)" className="motion-safe:transition-transform duration-300 ease-out motion-safe:pointer-fine:group-hover/stack:translate-y-[9px]">
         <use href="#home-process-sheet" fill="#12205f" y="5" x="5"/><use href="#home-process-sheet" fill="url(#home-process-base)" stroke="#2c3892" strokeWidth="2"/>
         <path d="M16 20H190V128H16ZM16 44H190M16 100H190M73 100V128M130 100V128M110 44V100" stroke="#AEBEEF" strokeWidth="1.6"/>
       </g>
@@ -68,7 +68,7 @@ function ProcessIllustration() {
         <use href="#home-process-sheet" fill="#d5eef4" stroke="#23698c" strokeWidth="2"/>
         <path d="M13 15H193V35H13ZM13 45H100V103H13ZM108 45H193V103H108ZM13 112H66V135H13ZM76 112H130V135H76ZM140 112H193V135H140ZM108 45L193 103M108 103L193 45" stroke="#4b9bba" strokeWidth="1.8"/>
       </g>
-      <g transform="translate(166 9) matrix(.88 .37 -.88 .37 0 0)">
+      <g transform="translate(166 9) matrix(.88 .37 -.88 .37 0 0)" className="motion-safe:transition-transform duration-300 ease-out motion-safe:pointer-fine:group-hover/stack:-translate-y-[8px]">
         <use href="#home-process-sheet" fill="#b4bfd6" x="4" y="4" stroke="#283e82" strokeWidth="2"/>
         <use href="#home-process-sheet" fill="#FCFDFE" stroke="#283e82" strokeWidth="2.2"/>
         <path d="M0 23H206" stroke="#aabbca" strokeWidth="1.5"/>
@@ -85,7 +85,8 @@ function ProcessIllustration() {
       </g>
       <g stroke="#276589" strokeDasharray="4 4"><path d="M39 76V147M218 146V218M349 91V171"/></g>
       <path d="M19 88V68L56 52M315 170L351 155V135" stroke="#2c3892" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M268 106L308 122L292 128L304 146L294 153L282 134L271 147Z" fill="#101e54" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
+      <path className="motion-safe:transition-transform duration-300 ease-out motion-safe:pointer-fine:group-hover/stack:-translate-x-[18px] motion-safe:pointer-fine:group-hover/stack:-translate-y-[16px]"
+        d="M268 106L308 122L292 128L304 146L294 153L282 134L271 147Z" fill="#101e54" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
     </svg>
   );
 }
