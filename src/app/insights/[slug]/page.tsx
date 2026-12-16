@@ -17,7 +17,7 @@ export async function generateMetadata({params}: {params: Promise<{slug: string}
   const {slug} = await params;
   const insight = await getInsightPage(slug);
   return buildMetadata({
-    title: insight.data?.title ?? "Insight",
+    title: insight.status === "empty" ? "Guide not found" : insight.data?.title ?? "Insight",
     description: insight.data?.summary ?? insightPlainText(insight.data?.content),
     path: `/insights/${slug}`,
     seo: insight.data?.seo,

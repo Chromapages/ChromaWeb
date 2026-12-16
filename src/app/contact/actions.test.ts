@@ -82,6 +82,24 @@ describe("Project Fit submissions", () => {
     vi.unstubAllEnvs();
   });
 
+  it.each([
+    ["business-website-builds", "prospect"], ["website-app-care", "prospect"],
+    ["local-ai-setup-care", "prospect"], ["unsure", "prospect"],
+    ["client", "client"], ["question", "question"],
+  ])("routes %s with three answers and no invented details", async (need, requestType) => {
+    const fields = new FormData();
+    fields.set("attemptKey", attemptKey);
+    fields.set("need", need);
+    fields.set("email", "reply@example.test");
+    fields.set("message", "A fictional inquiry.");
+    if (requestType !== "prospect") fields.set("company", "Ignore this field");
+    expect(await submitProjectFit({success: false}, fields)).toMatchObject({success: true, requestType});
+    expect(JSON.parse(fetchDatabase.mock.calls[0][1].body).input).toMatchObject({
+      requestType, keyHash, projectType: requestType === "prospect" ? need : "",
+      name: "", company: "", budgetRange: "", message: "A fictional inquiry.",
+    });
+  });
+
   it.each(["prospect", "client", "question"])("recovers one %s event with a stable signature input", async reason => {
     enableTriage();
     const fields = reason === "prospect" ? projectFit() : shortMessage(reason);

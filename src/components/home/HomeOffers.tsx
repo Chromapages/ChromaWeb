@@ -21,10 +21,10 @@ export function HomeOffers({offers, industries}: {
 
   return (
     <section id="services" aria-labelledby="home-offers-title" className="bg-canvas text-ink">
-      <div className="mx-auto max-w-main px-5 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20">
+      <div className="mx-auto max-w-main px-5 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20 [@media(min-width:1024px)_and_(max-height:820px)]:pt-8!">
         <h2 id="home-offers-title" className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">Services</h2>
         {services.length ? (
-          <ul className="mt-5 grid md:mt-9 md:grid-cols-3 md:gap-7 lg:gap-10">
+          <ul className="mt-5 grid md:mt-9 [@media(min-width:1024px)_and_(max-height:820px)]:mt-4! md:grid-cols-3 md:gap-7 lg:gap-10">
             {services.map(({slug, title, description}) => (
               <li key={slug} className="border-t border-ink/20 py-3 md:border-t-2 md:border-teal md:py-5">
                 <h3 className="font-display text-lg leading-tight tracking-tight text-balance lg:text-2xl">

@@ -8,7 +8,7 @@ export function InsightChecklist({items, heading}: {items: string[]; heading: st
     <fieldset className="my-8 min-w-0 rounded-xl border border-indigo/30 bg-white px-5 pb-4">
       <legend className="rounded-md bg-indigo px-4 py-2 font-display text-lg font-bold text-white">{heading}</legend>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-indigo">
-        <span role="status">{done.length} of {items.length} complete</span>
+        <span role="status" aria-atomic="true">{done.length} of {items.length} complete</span>
         <button type="button" disabled={!done.length} onClick={() => setDone([])} className="min-h-11 underline underline-offset-4 disabled:text-ink/55">Reset checklist</button>
       </div>
       <progress aria-label="Checklist progress" className="block h-2 w-full accent-teal [&::-webkit-progress-value]:bg-teal" value={done.length} max={items.length} />

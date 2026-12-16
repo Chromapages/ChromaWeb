@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import localFont from "next/font/local";
 
 import {AnalyticsConsent} from "@/components/analytics/AnalyticsConsent";
+import {SkipLink} from "@/components/SkipLink";
 import {SiteHeaderGate} from "@/components/SiteHeaderGate";
 import {SiteFooterGate} from "@/components/SiteFooterGate";
 import {ApertureIntro} from "@/components/ui/ApertureIntro";
@@ -79,7 +80,7 @@ export default async function RootLayout({children}: Readonly<{children: React.R
         } catch {}`}</script>
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
-        <a className="skip-link" href="#main-content">Skip to main content</a>
+        <SkipLink />
         <SiteHeaderGate {...navigation} />
         <ApertureIntro />
         <AnalyticsConsent />

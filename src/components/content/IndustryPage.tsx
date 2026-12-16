@@ -94,7 +94,18 @@ export function IndustryPage({data}: {data: IndustryPageData}) {
         ) : null}
       </EditorialSection> : null}
       {content ? <EditorialSection number="04 / Detail" title="Supporting perspective" body={content} dark /> : null}
-      {action ? <section className="bg-indigo text-canvas"><div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20"><PageActionLink action={action} analyticsLocation="industry_closing" inverse /></div></section> : null}
+      {action && (
+        <section className="bg-indigo text-canvas">
+          <div className="mx-auto w-full max-w-main px-6 py-16 lg:px-10 lg:py-20">
+            <PageActionLink action={action} analyticsLocation="industry_closing" inverse />
+            {data.slug === "accounting-advisory" && !action.href?.startsWith("/contact") && (
+              <Link className="mt-4 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4 focus-visible:outline-white!" href="/contact?service=business-website-builds">
+                Discuss your accounting website
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

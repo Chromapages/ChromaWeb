@@ -26,7 +26,7 @@ function ContactLink({location}: {location: string}) {
       data-analytics-destination="/contact"
       data-analytics-event="cta_click"
       data-analytics-location={location}
-      href="/contact"
+      href="/contact?reason=project"
     >
       Discuss your project <span aria-hidden="true" className="hidden min-[360px]:inline">→</span>
     </Link>
@@ -52,7 +52,7 @@ export function Homepage({data, project}: {data: HomepageData | null; project?: 
             ))}
           </svg>
         ))}
-        <div className="mx-auto max-w-content-wide px-4 py-12 min-[360px]:py-16 sm:px-8 sm:py-24 lg:py-28 xl:py-32 max-[359px]:py-5">
+        <div className="mx-auto max-w-content-wide px-4 py-12 min-[360px]:py-16 sm:px-8 sm:py-24 lg:py-28 xl:py-32 [@media(min-width:1024px)_and_(max-height:820px)]:py-12! max-[359px]:py-5">
           <h1 className="mx-auto max-w-[24ch] font-display text-[1.875rem] leading-[1.08] font-bold tracking-[-0.035em] text-balance min-[360px]:text-[2.5rem] sm:text-[clamp(3rem,5.55vw,5.5rem)]">
             {data.hero?.title ?? "Your business has evolved. Your website should show it."}
           </h1>

@@ -214,8 +214,7 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled, shortCare}: {
-  shortCare?: boolean;
+export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled}: {
   data: Partial<ContactPageData>;
   intakeAvailable: boolean;
   attemptKey: string;
@@ -229,20 +228,14 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
 
   return (
     <main id="main-content" tabIndex={-1}>
-      <PageHero
-        layout="compact"
-        analyticsLocation="contact_hero"
-        body={data.introduction}
-        title={data.title ?? "Contact ChromaPages"}
-      />
-      <section className="bg-canvas py-7 lg:py-12">
-        <div className="mx-auto grid w-full max-w-main grid-cols-1 gap-4 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12 lg:px-10">
-          <div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <section className="bg-canvas py-6 sm:py-10 lg:py-16">
+        <div className="mx-auto grid w-full max-w-main gap-3 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12 lg:px-10">
+          <div className="lg:pt-6">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
               How can we help?
-            </h2>
-            <p className="mt-2 max-w-md text-base leading-6 text-ink/80">
-              {formAvailable ? "Use the form or email us directly." : "Email us directly for help."}
+            </h1>
+            <p className="mt-2 text-base leading-6 text-ink/80">
+              {formAvailable ? "Send a message or email us directly." : "Email us directly for help."}
             </p>
             <a
               className="inline-flex min-h-11 max-w-full scroll-mt-24 items-center text-base font-semibold wrap-anywhere text-indigo underline underline-offset-4 hover:text-teal"
@@ -255,9 +248,9 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
             </a>
           </div>
 
-          <div id="contact-form" className="scroll-mt-36 lg:scroll-mt-24">
+          <div id="contact-form" tabIndex={-1} className="min-w-0 scroll-mt-24">
             {formAvailable ? (
-              <ProjectFitForm key={attemptKey} attemptKey={attemptKey} email={email} shortCare={shortCare}
+              <ProjectFitForm key={attemptKey} attemptKey={attemptKey} email={email}
                 serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
             ) : (
               <>

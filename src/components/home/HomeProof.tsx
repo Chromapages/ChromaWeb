@@ -33,12 +33,12 @@ export function HomeProof({project, hasWork}: {project?: CaseStudyData | null; h
             {images.length > 0 && (
               <div className="mt-8 grid gap-5 md:grid-cols-2 lg:gap-8">
                 {images.map(({language, url, alt}) => (
-                  <a key={language} className="group block rounded-lg focus-visible:outline-white!" href={url}>
+                  <a key={language} className="group block rounded-lg focus-visible:outline-white!" href={url} target="_blank" rel="noopener noreferrer">
                     <Image src={url} alt={alt} width={1455} height={900} sizes="(min-width: 1280px) 584px, (min-width: 768px) 46vw, 94vw"
                       className="h-auto w-full rounded-lg bg-white/10 ring-1 ring-white/20 group-hover:ring-teal-300" />
                     <span className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-canvas/90">
                       {language}
-                      <span className="text-teal-300 group-hover:underline">Full size <span aria-hidden="true">↗</span></span>
+                      <span className="text-teal-300 group-hover:underline">Full size (new tab) <span aria-hidden="true">↗</span></span>
                     </span>
                   </a>
                 ))}

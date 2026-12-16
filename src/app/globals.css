@@ -142,6 +142,11 @@ html[data-has-privacy-choice] [data-consent-banner] {
   display: none;
 }
 
+@media (max-height: 479px) {
+  [data-consent-banner] { position: static; }
+  [data-consent-banner] > section { max-height: none; }
+}
+
 #main-content {
   scroll-margin-top: 5rem;
 }

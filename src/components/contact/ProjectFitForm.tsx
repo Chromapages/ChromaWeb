@@ -1,11 +1,11 @@
 "use client";
 
-import {useActionState, useEffect, useRef, useState} from "react";
+import {type FormEvent, useEffect, useRef, useState} from "react";
 import {submitProjectFit, type ProjectFitState} from "@/app/contact/actions";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
 import {trackEvent, trackProjectCompletion} from "@/lib/analytics";
-import {serviceOffers} from "@/lib/service-offers";
-import {intakeRequestTypes, type IntakeRequestType, type ProjectFitService} from "@/types/intake";
+import {needs} from "@/lib/contact-needs";
+import type {ProjectFitService} from "@/types/intake";
 
 const initialState: ProjectFitState = {
   success: false,
@@ -29,399 +29,228 @@ export function ExistingClientGuidance({portalEnabled, formAvailable = true}: {
   );
 }
 
-export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalEnabled, email, shortCare = false}: {
+function revealControl(target: HTMLElement) {
+  const label = target.closest("label") ?? target;
+  const view = window.visualViewport;
+  const top = (view?.offsetTop ?? 0) + (window.innerWidth >= 1024 ? 80 : 64);
+  const bottom = (view?.offsetTop ?? 0) + (view?.height ?? window.innerHeight)
+    - (parseFloat(document.documentElement.style.scrollPaddingBottom) || 8);
+  const box = label.getBoundingClientRect();
+  const end = (label.querySelector('[id$="-error"]') ?? target).getBoundingClientRect().bottom;
+  if (box.top < top || end > bottom) {
+    const start = end - box.top <= bottom - top ? box.top : target.getBoundingClientRect().top;
+    window.scrollBy({top: start - top, behavior: "instant"});
+  }
+}
+
+export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalEnabled, email}: {
   email: string;
-  shortCare?: boolean;
   attemptKey: string;
   serviceHint?: ProjectFitService;
   existingClient: boolean;
   portalEnabled: boolean;
 }) {
-  const [reason, setReason] = useState<IntakeRequestType | "">(existingClient ? "client" : serviceHint ? "prospect" : "");
-  const [state, formAction, isPending] = useActionState(submitProjectFit, initialState);
+  const [need, setNeed] = useState<string>(existingClient ? "client" : serviceHint ?? "");
+  const selection = needs.find((item) => item.value === need);
+  const project = Boolean(selection && need !== "client" && need !== "question");
+  const [state, setState] = useState<ProjectFitState>(initialState);
+  const [pending, setPending] = useState(false);
+  const key = useRef(attemptKey);
+  const sending = useRef(false);
+  const uncertain = useRef<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
-  const draft = useRef<FormData | null>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
   const trackedStart = useRef(false);
   const trackedCompletion = useRef(false);
-  const isProspect = reason === "prospect";
-  const [expandedTask, setExpandedTask] = useState<string>();
-  const showShortCare = shortCare && expandedTask === undefined;
-  useEffect(() => {
-    if (expandedTask !== undefined) form.current?.querySelector<HTMLSelectElement>('[name="industry"]')?.focus();
-  }, [expandedTask]);
-  const isShortMessage = reason === "client" || reason === "question";
+  const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
-    if (!state.success) return;
-    receiptHeading.current?.focus();
-    if (state.requestType === "prospect" && !trackedCompletion.current) {
-      trackedCompletion.current = true;
-      void trackProjectCompletion(attemptKey);
-    }
-  }, [state.success, state.requestType, attemptKey]);
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      const target = document.activeElement;
+      if (target instanceof HTMLElement && form.current?.contains(target)) revealControl(target);
+    };
+    viewport?.addEventListener("resize", reveal);
+    return () => {
+      viewport?.removeEventListener("resize", reveal);
+    };
+  }, []);
 
   useEffect(() => {
-    if (isPending || !state.message || !draft.current || !form.current) return;
-    const submittedForm = form.current;
-    for (const [name, value] of draft.current) {
-      const field = submittedForm.elements.namedItem(name);
-      if (typeof value === "string" && (field instanceof HTMLInputElement ||
-        field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) {
-        field.value = value;
+    if (state.success) {
+      receiptHeading.current?.focus();
+      if (state.requestType === "prospect" && !trackedCompletion.current) {
+        trackedCompletion.current = true;
+        void trackProjectCompletion(key.current);
       }
+      return;
     }
-    const invalid = submittedForm.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
-    (invalid ?? submittedForm.querySelector<HTMLElement>('[role="alert"]'))?.focus();
-  }, [isPending, state]);
+    if ((!state.message && !confirmNew) || pending) return;
+    const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
+    const details = invalid?.closest("details");
+    if (details) details.open = true;
+    (invalid ?? form.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus();
+  }, [state, pending, confirmNew]);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current) return;
+    const data = new FormData(event.currentTarget);
+    const errors: Record<string, string[]> = {};
+    if (!selection) errors.need = ["Choose what you need help with."];
+    const reply = event.currentTarget.elements.namedItem("email");
+    if (reply instanceof HTMLInputElement && !reply.validity.valid) {
+      errors.email = ["Enter an email address where we can reply."];
+    }
+    if (String(data.get("message") ?? "").trim().length < 10) {
+      errors.message = ["Please write at least 10 characters."];
+    }
+    if (Object.keys(errors).length) {
+      setState({...state, errors, message: "Review the highlighted fields and try again."});
+      return;
+    }
+    const snapshot = JSON.stringify([...data.entries()]);
+    // An earlier request may already be stored. Never turn an edit into a silent duplicate.
+    if (state.recovery === "conflict" || (uncertain.current !== null && uncertain.current !== snapshot)) {
+      setConfirmNew(true);
+      form.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+      return;
+    }
+    setConfirmNew(false);
+    sending.current = true;
+    setPending(true);
+    data.set("attemptKey", key.current);
+    try {
+      const result = await submitProjectFit(initialState, data);
+      if (result.recovery === "uncertain") uncertain.current = snapshot;
+      setState(result);
+    } catch {
+      uncertain.current = snapshot;
+      setState({success: false, recovery: "uncertain",
+        message: "We couldn’t confirm receipt. Your message is still here. Try again."});
+    } finally {
+      sending.current = false;
+      setPending(false);
+    }
+  }
+
+  function startNew() {
+    key.current = crypto.randomUUID();
+    uncertain.current = null;
+    setConfirmNew(false);
+    setState(initialState);
+    form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+  }
 
   const fieldState = (name: string) => ({
     "aria-invalid": Boolean(state.errors?.[name]),
-    "aria-describedby": state.errors?.[name] ? `${name}-error` : undefined,
+    "aria-describedby": state.errors?.[name] ? name + "-error" : undefined,
   });
   const fieldError = (name: string) => state.errors?.[name] ? (
-    <span id={`${name}-error`} className="text-sm font-normal text-red-700">{state.errors[name][0]}</span>
+    <span id={name + "-error"} className="text-sm font-normal text-red-700">{state.errors[name][0]}</span>
   ) : null;
 
-  if (state.success) {
+  if (state.success && state.reference) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-teal/40 bg-paper p-8 text-ink shadow-[0_12px_32px_rgba(35,105,140,0.08)] sm:p-12">
+      <div className="relative rounded-xl border border-teal/40 bg-white p-6 sm:p-8">
         <ChromaEdge />
-        <div className="max-w-xl">
-          <h2 ref={receiptHeading} tabIndex={-1} className="scroll-mt-24 font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-ink">
-            Message received
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-ink/80">
-            {state.message}
-          </p>
-          {state.reference ? <p className="mt-3 font-semibold">Reference: {state.reference}</p> : null}
-          <p className="mt-4 leading-7">
-            To follow up, email{" "}
-            <a href={`mailto:${email}`} className="font-semibold wrap-anywhere text-indigo underline underline-offset-4">{email}</a>
-            {" "}with your reference. You don’t need to submit the form again.
-          </p>
-          {state.requestType === "client" && portalEnabled && (
-            <p className="mt-3 leading-7">
-              For private project details, use your{" "}
-              <a href="/portal/login" className="font-semibold text-indigo underline underline-offset-4">invited client portal</a>.
-            </p>
-          )}
-        </div>
+        <h2 ref={receiptHeading} tabIndex={-1} className="scroll-mt-24 font-display text-2xl font-bold">
+          We received your message.
+        </h2>
+        <p className="mt-4">Your reference is <strong>{state.reference}</strong>. We’ll reply by email.</p>
+        <p className="mt-3 text-sm leading-6">For follow-up, email <a className="text-indigo underline" href={`mailto:${email}`}>{email}</a> with your reference. You don’t need to send the form again.</p>
+        {state.requestType === "client" && portalEnabled && (
+          <a href="/portal/login" className="mt-4 inline-block font-semibold text-indigo underline">Sign in for private project details</a>
+        )}
       </div>
     );
   }
 
   return (
-    <form ref={form} action={formAction} onFocus={({target}) => {
-      // Reverse tabbing can leave the focused control behind the sticky header.
-      const group = target.closest("label") ?? target;
-      if (group.getBoundingClientRect().top < 80) group.scrollIntoView({block: "start"});
-    }} onChange={(event) => {
-      if (trackedStart.current) return;
-      const field = event.target;
-      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
-        || field.name === "hpField" || field.type === "hidden" || !field.value.trim()) return;
-      const startingProject = field instanceof HTMLSelectElement && field.name === "requestType"
-        ? field.value === "prospect"
-        : isProspect;
-      if (startingProject) trackedStart.current = trackEvent("project_fit_start");
-    }} onSubmit={(event) => {
-      draft.current = new FormData(event.currentTarget);
-    }} className="relative rounded-xl border border-ink/15 bg-white p-4 sm:p-8">
-      <input type="hidden" name="attemptKey" value={attemptKey} />
-      {/* Anti-spam Honeypot Field */}
+    <form noValidate method="post" ref={form} onSubmit={send} className="min-w-0 rounded-xl border border-ink/15 bg-white p-4 sm:p-8"
+      onFocus={({target}) => revealControl(target)}
+      onChange={({target}) => {
+        if (trackedStart.current || !(target instanceof HTMLSelectElement || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+        if (!target.value.trim() || target.name === "hpField") return;
+        if (target.name === "need" ? !["client", "question"].includes(target.value) : project) {
+          trackedStart.current = trackEvent("project_fit_start");
+        }
+      }}>
       <input type="text" name="hpField" className="hidden" tabIndex={-1} autoComplete="off" />
-
-      {state.message && !state.success ? (
-        <div role="alert" tabIndex={-1} className="mb-8 scroll-mt-24 rounded-lg border border-red-500/20 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {state.message}
-        </div>
-      ) : null}
-
-      <fieldset disabled={isPending} className="min-w-0 space-y-6">
-          <p className="mb-4 text-sm text-ink/75">Required unless marked optional.</p>
-          <label className={labelClass}>
-            Why are you getting in touch?
-            <select
-              required
-              name="requestType"
-              value={reason}
-              onChange={(event) => setReason(intakeRequestTypes.find((type) => type === event.target.value) ?? "")}
-              {...fieldState("requestType")}
-              aria-describedby={reason === "client" ? "existing-client-guidance" : fieldState("requestType")["aria-describedby"]}
-              className={selectClass}
-            >
-              <option value="">Choose a reason</option>
-              <option value="prospect">New project</option>
-              <option value="client">Existing client</option>
-              <option value="question">General question</option>
-            </select>
-            {fieldError("requestType")}
-          </label>
-          {reason === "client" && <ExistingClientGuidance portalEnabled={portalEnabled} />}
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <label className={labelClass}>
-              Full name
-              <input
-                required
-                name="name"
-                type="text"
-                maxLength={120}
-                autoComplete="name"
-                {...fieldState("name")}
-                className={fieldClass}
-              />
-              {fieldError("name")}
-            </label>
-
-            <label className={labelClass}>
-              Reply email
-              <input
-                required
-                name="email"
-                type="email"
-                spellCheck={false}
-                maxLength={254}
-                autoComplete="email"
-                {...fieldState("email")}
-                className={fieldClass}
-              />
-              {fieldError("email")}
-            </label>
-          </div>
-
-        <fieldset disabled={!isShortMessage} hidden={!isShortMessage} className="min-w-0">
-          <label className={labelClass}>
-            Message
-            <textarea
-              required
-              name="message"
-              minLength={10}
-              maxLength={10000}
-              rows={6}
-              {...fieldState("message")}
-              className={fieldClass}
-            />
-            {fieldError("message")}
-          </label>
-        </fieldset>
-
-        <fieldset disabled={!isProspect} hidden={!isProspect} className="min-w-0 space-y-6">
-          <legend className="mb-4 font-display text-xl font-semibold text-indigo">01 / Project Fit</legend>
-        <div className="grid grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <label className={labelClass}>
-              Company or firm name
-              <input
-                required
-                name="company"
-                type="text"
-                maxLength={120}
-                autoComplete="organization"
-                {...fieldState("company")}
-                placeholder="Apex Advisory Group"
-                className={fieldClass}
-              />
-              {fieldError("company")}
-            </label>
-
-            <label className={labelClass}>
-              Current website (optional)
-              <input
-                name="website"
-              type="text"
-              inputMode="url"
-              autoComplete="url"
-              spellCheck={false}
-              maxLength={500}
-                {...fieldState("website")}
-                placeholder="https://company.com"
-                className={fieldClass}
-              />
-              {fieldError("website")}
-            </label>
-          </div>
-
-          {showShortCare ? (
-            <>
-              <p className="font-semibold text-ink">Service of interest · Website &amp; App Care</p>
-              <input type="hidden" name="serviceInterest" value="website-app-care" />
-              <label className={labelClass}>
-                What task should your website or app help someone complete?
-                <textarea required name="careTask" minLength={5} maxLength={1500} rows={4} {...fieldState("careTask")} className={fieldClass} />
-                {fieldError("careTask")}
-              </label>
-              <button type="button" className="min-h-11 justify-self-start text-left font-semibold text-indigo underline underline-offset-4"
-                onClick={() => setExpandedTask(form.current?.querySelector<HTMLTextAreaElement>('[name="careTask"]')?.value ?? "")}>
-                Choose another service or use the full form
-              </button>
-            </>
-          ) : (
-          <label className={labelClass}>
-            Industry or sector
-            <select
-              required
-              name="industry"
-              defaultValue="other"
-              {...fieldState("industry")}
-              className={selectClass}
-            >
-              <option value="accounting-advisory">Tax, Accounting & Advisory</option>
-              <option value="restaurant-qsr">Restaurant & QSR Growth Brands</option>
-              <option value="professional-services">B2B Professional Services / Consulting</option>
-              <option value="insurance">Insurance & Financial Risk</option>
-              <option value="hospitality">Multi-Location Hospitality & Venues</option>
-              <option value="contractor-trades">Contractors & Trade Services (BuiltExpert)</option>
-              <option value="nonprofit-church">Churches & Non-Profits (ServeStrategy)</option>
-              <option value="other">Other Service Business</option>
-            </select>
-            {fieldError("industry")}
-          </label>
+      {(state.message || confirmNew) && (
+        <div role="alert" tabIndex={-1} className="mb-5 scroll-mt-24 rounded-lg border border-red-500/30 bg-red-50 p-4 text-sm text-red-900">
+          {confirmNew ? "Your earlier message may already be saved. Restore the original text to retry, or start a separate request." : state.message}
+          {" "}You can also email <a className="underline" href={`mailto:${email}`}>{email}</a>.
+          {(confirmNew || state.recovery === "conflict") && (
+            <div className="mt-2 flex flex-wrap gap-3">
+              <button type="button" className="min-h-11 font-semibold underline" onClick={startNew}>Start a separate request</button>
+              {confirmNew && <button type="button" className="min-h-11 underline" onClick={() => setConfirmNew(false)}>Keep editing</button>}
+            </div>
           )}
         </div>
-
-        {!showShortCare && <>
-        {/* Section 2: Trigger & Tension */}
-        <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <legend className="mb-4 font-display text-xl font-semibold text-indigo">
-            02 / What you need
-          </legend>
-
-          <label className={labelClass}>
-            Why is this a priority now?
-            <span className="font-normal leading-5 text-ink/75">
-              For example, a new website launch, recurring bugs, or a process your team struggles with.
-            </span>
-            <textarea
-              required
-              name="trigger"
-              maxLength={1500}
-              {...fieldState("trigger")}
-              rows={3}
-              className={fieldClass}
-            />
-            {fieldError("trigger")}
-          </label>
-
-          <label className={labelClass}>
-            What should this help people do?
-            <textarea
-              required
-              name="desiredAction"
-              defaultValue={expandedTask}
-              maxLength={1500}
-              {...fieldState("desiredAction")}
-              rows={2}
-              className={fieldClass}
-            />
-            {fieldError("desiredAction")}
-          </label>
-        </fieldset>
-
-        {/* Section 3: Engagement Scope & Parameters */}
-        <fieldset className="grid min-w-0 grid-cols-1 gap-6 border-b border-ink/10 pb-8">
-          <legend className="mb-4 font-display text-xl font-semibold text-indigo">
-            03 / Project details
-          </legend>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <label className={labelClass}>
-              Service of interest
-              <select
-                required
-                name="serviceInterest"
-                defaultValue={serviceHint ?? "unsure"}
-                {...fieldState("serviceInterest")}
-                className={selectClass}
-              >
-                {serviceOffers.map(({slug, title}) => <option key={slug} value={slug}>{title}</option>)}
-                <option value="unsure">Not sure yet</option>
-              </select>
-              {fieldError("serviceInterest")}
+      )}
+      <fieldset disabled={pending} className="grid min-w-0 gap-3 sm:gap-5">
+        <legend className="sr-only">Contact details</legend>
+        <label className={labelClass}>
+          What do you need?
+          <select required name="need" value={need} onChange={(event) => {
+            setNeed(event.target.value);
+            if (state.errors) setState({...state, errors: undefined, message: undefined});
+          }}
+            className={selectClass} {...fieldState("need")}>
+            <option value="">Choose an option</option>
+            {needs.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          {fieldError("need")}
+        </label>
+        {need === "client" && <ExistingClientGuidance portalEnabled={portalEnabled} />}
+        <label className={labelClass}>
+          Reply email
+          <input name="email" required type="email" autoComplete="email" inputMode="email" spellCheck={false}
+            maxLength={254} className={fieldClass} {...fieldState("email")} />
+          {fieldError("email")}
+        </label>
+        <label className={labelClass}>
+          {selection?.prompt ?? "Tell us what you need"}
+          <textarea name="message" required minLength={10} maxLength={6000} rows={3}
+            className={fieldClass + " [@media(max-height:479px)]:h-20"} {...fieldState("message")} />
+          {fieldError("message")}
+          <span className="text-sm font-normal leading-5 text-ink/80">At least 10 characters. Please leave out passwords, payment details and confidential information.</span>
+        </label>
+        <details className="min-w-0 border-y border-ink/15">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-indigo">Add details (optional)</summary>
+          <div className="grid min-w-0 gap-4 pb-5 sm:grid-cols-2">
+            <label className={labelClass}>Name
+              <input name="name" autoComplete="name" maxLength={120} className={fieldClass} {...fieldState("name")} />
+              {fieldError("name")}
             </label>
-
-            <label className={labelClass}>
-              Budget readiness
-              <select
-                required
-                name="investmentRange"
-                defaultValue="flexible"
-                {...fieldState("investmentRange")}
-                className={selectClass}
-              >
-                <option value="flexible">Still planning</option>
-                <option value="budget-set">Budget set</option>
-              </select>
-              {fieldError("investmentRange")}
-            </label>
+            {project && <>
+              <label className={labelClass}>Company
+                <input name="company" autoComplete="organization" maxLength={120} className={fieldClass} {...fieldState("company")} />
+                {fieldError("company")}
+              </label>
+              <label className={labelClass}>Website
+                <input name="website" inputMode="url" autoComplete="url" maxLength={500} className={fieldClass} {...fieldState("website")} />
+                {fieldError("website")}
+              </label>
+              <label className={labelClass}>Timing
+                <input name="timeline" maxLength={100} className={fieldClass} {...fieldState("timeline")} />
+                {fieldError("timeline")}
+              </label>
+              <label className={labelClass}>Budget readiness
+                <select name="budget" className={selectClass} {...fieldState("budget")}>
+                  <option value="">Leave blank</option>
+                  <option value="flexible">Still planning</option>
+                  <option value="budget-set">Budget set</option>
+                </select>
+                {fieldError("budget")}
+              </label>
+            </>}
           </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <label className={labelClass}>
-              Target timeline
-              <select
-                required
-                name="timeline"
-                defaultValue="1-3-months"
-                {...fieldState("timeline")}
-                className={selectClass}
-              >
-                <option value="immediate">Immediate (Ready to begin within 2–4 weeks)</option>
-                <option value="1-3-months">1–3 Months</option>
-                <option value="3-6-months">3–6 Months</option>
-                <option value="exploratory">Exploratory / Planning Ahead</option>
-              </select>
-              {fieldError("timeline")}
-            </label>
-
-            <label className={labelClass}>
-              Decision authority
-              <select
-                required
-                name="isDecisionMaker"
-                defaultValue="evaluating"
-                {...fieldState("isDecisionMaker")}
-                className={selectClass}
-              >
-                <option value="yes">Founder / Owner / Managing Principal</option>
-                <option value="partner">Executive Partner / Leadership Committee</option>
-                <option value="marketing-lead">Marketing or Operations Director</option>
-                <option value="evaluating">Evaluating on behalf of leadership</option>
-              </select>
-              {fieldError("isDecisionMaker")}
-            </label>
-          </div>
-
-          <label className={labelClass}>
-            Additional notes (optional)
-            <textarea
-              name="notes"
-              maxLength={3000}
-              {...fieldState("notes")}
-              rows={2}
-              placeholder="Any specific integrations, team requirements, or reference websites..."
-              className={fieldClass}
-            />
-            {fieldError("notes")}
-          </label>
-        </fieldset>
-        </>}
-        </fieldset>
-
-        {isProspect && <p className="text-sm leading-6 text-ink/80">If you’d like a call, mention it in your message. Sending an inquiry doesn’t book a time.</p>}
-        <div className="flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-center">
-          <p className="text-sm leading-5 text-ink/75">
-            Leave out passwords, payment details, and confidential information. Keep your receipt for follow-up.
-          </p>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex w-full shrink-0 scroll-mt-24 items-center justify-center rounded-lg bg-teal px-6 py-3.5 text-sm font-semibold text-canvas transition-colors hover:bg-indigo disabled:opacity-50 sm:w-auto focus-visible:outline-2 focus-visible:outline-teal"
-          >
-            {isPending ? "Sending…" : "Send message"}
-          </button>
-        </div>
+        </details>
+        <button type="submit" disabled={pending || confirmNew} className="min-h-12 scroll-mt-24 rounded-lg bg-teal px-6 py-3 text-sm font-semibold text-white hover:bg-indigo disabled:opacity-60 sm:justify-self-start">
+          {pending ? "Sending…" : state.recovery === "uncertain" ? "Try again" : "Send message"}
+        </button>
       </fieldset>
     </form>
   );

@@ -2,6 +2,7 @@
 
 import {after} from "next/server";
 import {z} from "zod";
+import {needs} from "@/lib/contact-needs";
 import {canPreviewCare} from "./care-preview";
 import {recordInquiryAlert, saveIntake} from "@/lib/intake-store";
 import {scheduleTriage, triageConfig} from "@/lib/inquiry-handoff";
@@ -57,12 +58,35 @@ const contactSchema = z.discriminatedUnion("requestType", [
   }),
 ]);
 
+// Keep accepting earlier forms so an in-flight retry can match the original record.
+const journeySchema = z.object({
+  ...contactFields,
+  need: z.enum(needs.map(({value}) => value), {error: "Choose what you need help with."}),
+  name: z.string().trim().max(120).default(""),
+  message: z.string().trim().min(10, "Please write at least 10 characters.").max(6000, "Use 6,000 characters or fewer."),
+  company: z.string().trim().max(120).default(""),
+  website: z.string().trim().max(500).default(""),
+  timeline: z.string().trim().max(100).default(""),
+  budget: z.enum(["", "flexible", "budget-set"]).default(""),
+}).transform(({need, message, company, website, timeline, budget, ...common}) => {
+  if (need === "client" || need === "question") {
+    return {...common, requestType: need, message};
+  }
+  return {...common, requestType: "prospect" as const, serviceInterest: need, company,
+    budgetRange: budget, message: [
+      message,
+      website && "Current website: " + website,
+      timeline && "Timing: " + timeline,
+    ].filter(Boolean).join("\n\n")};
+});
+
 export type ProjectFitState = {
   success: boolean;
   message?: string;
   reference?: string;
   requestType?: IntakeRequestType;
   errors?: Record<string, string[]>;
+  recovery?: "uncertain" | "conflict";
 };
 
 function notifyStaff(reference: string) {
@@ -90,11 +114,15 @@ export async function submitProjectFit(
   _prevState: ProjectFitState,
   formData: FormData
 ): Promise<ProjectFitState> {
-  const schema = formData.has("careTask") && canPreviewCare() ? shortCareSchema : contactSchema;
+  const schema = formData.has("need") ? journeySchema : formData.has("careTask") && canPreviewCare() ? shortCareSchema : contactSchema;
   const parsed = schema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    const flattened = parsed.error.flatten().fieldErrors;
+    const flattened: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      const field = String(issue.path[0]);
+      (flattened[field] ??= []).push(issue.message);
+    }
     return {
       success: false,
       message: "Review the highlighted fields and try again.",
@@ -108,7 +136,14 @@ export async function submitProjectFit(
   }
 
   const inquiry = parsed.data;
-  const projectDetails = "careTask" in inquiry ? {
+  const projectDetails = inquiry.requestType !== "prospect"
+    ? {company: "", projectType: "", budgetRange: "", message: inquiry.message}
+    : "budgetRange" in inquiry ? {
+    company: inquiry.company,
+    projectType: inquiry.serviceInterest,
+    budgetRange: inquiry.budgetRange,
+    message: inquiry.message,
+  } : "careTask" in inquiry ? {
     company: inquiry.company,
     projectType: inquiry.serviceInterest,
     budgetRange: "",
@@ -117,7 +152,7 @@ export async function submitProjectFit(
       inquiry.website && `Current website: ${inquiry.website}`,
       "Not collected: industry, decision authority, budget and timeline.",
     ].filter(Boolean).join("\n\n"),
-  } : inquiry.requestType === "prospect" ? {
+  } : {
     company: inquiry.company,
     projectType: inquiry.serviceInterest,
     budgetRange: inquiry.investmentRange,
@@ -130,7 +165,7 @@ export async function submitProjectFit(
       ["Decision authority", inquiry.isDecisionMaker],
       ["Additional context", inquiry.notes],
     ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n\n"),
-  } : {company: "", projectType: "", budgetRange: "", message: inquiry.message};
+  };
   const submission = {
     requestType: inquiry.requestType,
     name: inquiry.name,
@@ -146,7 +181,13 @@ export async function submitProjectFit(
     const saved = await saveIntake(inquiry.attemptKey, submission, triage?.environment);
     if (saved.result === "saved") {
       notifyStaff(saved.reference);
-      if (triage) scheduleTriage(triage, saved.id);
+      if (triage) {
+        try {
+          scheduleTriage(triage, saved.id);
+        } catch {
+          console.error("Follow-up scheduling unavailable. Review the staff inbox.");
+        }
+      }
       const receipt = {
         prospect: "We received your project inquiry. Keep this reference for your project discussion.",
         client: "We received your support request. Keep private details out of email.",
@@ -160,7 +201,8 @@ export async function submitProjectFit(
     if (saved.result === "conflict") {
       return {
         success: false,
-        message: "This attempt is already associated with a different submission. Reload the page if you intend to start a new inquiry.",
+        recovery: "conflict",
+        message: "A different message was already saved. Send this as a new request only if you need both.",
       };
     }
   } catch {
@@ -169,6 +211,7 @@ export async function submitProjectFit(
 
   return {
     success: false,
-    message: "We couldn’t confirm receipt. Please retry the same submission.",
+    recovery: "uncertain",
+    message: "We couldn’t confirm receipt. Your message is still here. Try again.",
   };
 }

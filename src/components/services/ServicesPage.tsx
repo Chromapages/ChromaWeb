@@ -42,7 +42,7 @@ export function ServicesPage({offers, industries, caseStudies}: {
   const engagements = normalizeServicesOffers(offers);
 
   return (
-    <main className="w-full overflow-x-clip [&:has([data-quiz-open])>nav]:hidden [&_:is(a,button,input)]:scroll-mt-24 [&_:is(a,button,input)]:scroll-mb-3" id="main-content" tabIndex={-1}>
+    <main className="w-full overflow-x-clip [&_:is(a,button,input)]:scroll-mt-24 [&_:is(a,button,input)]:scroll-mb-3" id="main-content" tabIndex={-1}>
       <header className="bg-ink text-canvas">
         <div className="mx-auto grid w-full max-w-content-wide gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(23rem,5fr)] lg:items-center lg:px-12 lg:py-16 2xl:px-20">
           <div>
@@ -56,9 +56,9 @@ export function ServicesPage({offers, industries, caseStudies}: {
 
       {engagements.length ? (
         <>
-          <nav aria-label="Service shortcuts" className="mx-auto flex max-w-md flex-wrap items-center gap-3 bg-canvas px-4 py-3 lg:hidden">
+          <nav aria-label="Service shortcuts" className="mx-auto flex max-w-md flex-wrap items-center gap-3 bg-canvas px-4 py-3">
             <a className={`${linkStyle} px-3`} href="#compare-services">Compare services</a>
-            <Link className={`${contactStyle} flex-1 whitespace-nowrap`} href="/contact">Contact us</Link>
+            <Link className={`${contactStyle} flex-1 whitespace-nowrap`} href="/contact">Contact</Link>
           </nav>
           <ServicesOutcomeRail caseStudies={caseStudies} engagements={engagements} />
           <EngagementRegister engagements={engagements} />
@@ -66,7 +66,7 @@ export function ServicesPage({offers, industries, caseStudies}: {
       ) : (
         <section className="mx-auto max-w-content-wide px-5 py-12 sm:px-8">
           <h2 className="font-display text-2xl font-bold">Service details are temporarily unavailable.</h2>
-          <Link className={`${linkStyle} mt-2`} href="/contact">Ask us about your project</Link>
+          <Link className={`${linkStyle} mt-2`} href="/contact?reason=project">Ask us about your project</Link>
         </section>
       )}
 

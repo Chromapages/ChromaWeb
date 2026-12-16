@@ -5,7 +5,7 @@ import {SiteLogo} from "./SiteLogo";
 import {PrivacySettingsButton} from "@/components/analytics/PrivacySettingsButton";
 import {serviceOffers} from "@/lib/service-offers";
 
-export function SiteFooter({logoUrl, hasWork, hasInsights, home = false}: SiteNavigationProps & {home?: boolean}) {
+export function SiteFooter({logoUrl, hasWork, hasInsights, home = false, contactUrl = "/contact"}: SiteNavigationProps & {home?: boolean; contactUrl?: string}) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -21,13 +21,13 @@ export function SiteFooter({logoUrl, hasWork, hasInsights, home = false}: SiteNa
               Websites, local AI setup, and ongoing care for service businesses.
             </p>
             {home ? (
-              <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline" href="/contact">Contact</Link>
+              <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline" href={contactUrl}>Contact</Link>
             ) : <div className="mt-8">
               <Link
-                className="inline-flex items-center justify-center rounded-lg bg-teal px-5 py-2.5 text-xs font-semibold tracking-wide text-canvas uppercase transition-colors hover:bg-teal-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-teal"
-                href="/contact"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal px-5 py-2.5 text-xs font-semibold tracking-wide text-canvas uppercase transition-colors hover:bg-teal-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-teal"
+                href={contactUrl}
               >
-                Plan Your Digital Upgrade →
+                Contact <span aria-hidden="true">→</span>
               </Link>
             </div>}
           </div>

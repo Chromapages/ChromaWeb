@@ -18,6 +18,7 @@ export type IntakeRequest = {
   id: string
   reference: string
   status: IntakeStatus
+  alertState?: "claimed" | "accepted" | "failed" | null
   requestType: IntakeRequestType
   name: string
   email: string

@@ -3,6 +3,7 @@
 import type {SiteNavigationProps} from "@/sanity/lib/siteSeo";
 import {usePathname} from "next/navigation";
 
+import {contactHref} from "@/lib/contact-needs";
 import {SiteFooter} from "@/components/SiteFooter";
 
 export function SiteFooterGate(props: SiteNavigationProps) {
@@ -25,5 +26,5 @@ export function SiteFooterGate(props: SiteNavigationProps) {
     return null;
   }
 
-  return <SiteFooter {...props} home={pathname === "/"} />;
+  return <SiteFooter {...props} contactUrl={pathname === "/contact" ? "#contact-form" : contactHref(pathname)} home={pathname === "/"} />;
 }

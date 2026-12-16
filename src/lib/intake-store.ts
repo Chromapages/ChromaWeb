@@ -57,6 +57,7 @@ const intakeRequestSchema = z.object({
   reference: z.string().regex(/^REQ-\d+$/),
   status: z.enum(intakeStatuses),
   requestType: z.enum(intakeRequestTypes),
+  alertState: z.enum(["claimed", "accepted", "failed"]).nullish(),
   name: z.string(),
   email: z.string(),
   company: z.string(),

@@ -96,7 +96,16 @@ function AnalyticsConsentInner() {
     // Keep keyboard and anchor destinations above the bar as its text wraps.
     const root = document.documentElement.style;
     const previous = root.scrollPaddingBottom;
-    const reserveSpace = () => { root.scrollPaddingBottom = `${bar.offsetHeight + 8}px`; };
+    const viewport = window.visualViewport;
+    const reserveSpace = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      // A virtual keyboard or zoom can leave less space than one field and its label.
+      const inFlow = height < 480 || height - bar.offsetHeight < 320;
+      bar.parentElement?.toggleAttribute("data-in-flow", inFlow);
+      root.scrollPaddingBottom = inFlow ? "8px" : (bar.offsetHeight + 8) + "px";
+    };
+    viewport?.addEventListener("resize", reserveSpace);
+    window.addEventListener("resize", reserveSpace);
     const resize = new ResizeObserver(reserveSpace);
     resize.observe(bar);
     reserveSpace();
@@ -123,6 +132,8 @@ function AnalyticsConsentInner() {
       reduced.removeEventListener("change", reveal);
       bar.removeEventListener("focusin", reveal);
       resize.disconnect();
+      viewport?.removeEventListener("resize", reserveSpace);
+      window.removeEventListener("resize", reserveSpace);
       root.scrollPaddingBottom = previous;
     };
   }, [choice]);
@@ -236,7 +247,7 @@ function AnalyticsConsentInner() {
   return (
     <>
       {choice == null && (
-        <div className="sticky bottom-0 z-30 order-last shrink-0 overflow-clip" data-consent-banner>
+        <div className="sticky bottom-0 z-30 order-last shrink-0 overflow-clip data-in-flow:static data-in-flow:[&>section]:max-h-none" data-consent-banner>
           <section
             ref={banner}
             aria-label="Optional tracking"

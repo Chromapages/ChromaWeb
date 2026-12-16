@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IntakeRequest as ContactRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
+import { serviceOffers } from '@/lib/service-offers'
 import { StaffShell, StaffSignInForm, StaffTitle } from './StaffForms'
 import { assignFollowUp, firstReply, followUp, recordFirstReply } from './follow-up'
 
@@ -779,7 +780,7 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
                         </time>
                       </span>
                       <span className="mt-1 block font-semibold text-white">
-                        {request.name}
+                        {request.name || 'Name not provided'}
                       </span>
                       {request.company && (
                         <span className="text-muted-dark block text-sm">
@@ -877,7 +878,7 @@ function RequestDetails({
           tabIndex={-1}
           className="font-body mt-1 text-xl font-bold wrap-anywhere text-white"
         >
-          {request.name}
+          {request.name || 'Name not provided'}
         </h2>
         {request.company && (
           <p className="text-muted-dark wrap-anywhere">{request.company}</p>
@@ -885,6 +886,12 @@ function RequestDetails({
         <span className={`${badgeClass} mt-2`}>
           {requestTypeLabels[request.requestType]}
         </span>
+        {request.status !== 'done' && request.alertState !== 'accepted' && (
+          <p className="mt-3 rounded border border-amber-300/50 p-3 text-sm text-amber-100">
+            {request.alertState === 'failed' ? 'Staff alert failed.' : 'Staff alert unconfirmed.'}
+            {' '}The inquiry is saved. Check for an existing reply, then confirm the owner and review time below.
+          </p>
+        )}
         <dl className="text-muted-dark mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
             <dt className="font-semibold text-white">Submitted</dt>
@@ -947,7 +954,7 @@ function RequestDetails({
         <dl className="mt-3 space-y-2 text-sm wrap-anywhere">
           <div>
             <dt className="text-muted-dark">Name</dt>
-            <dd>{request.name}</dd>
+            <dd>{request.name || 'Name not provided'}</dd>
           </div>
           <div>
             <dt className="text-muted-dark">Email</dt>
@@ -960,8 +967,8 @@ function RequestDetails({
             </div>
           )}
           {[
-            ['Project type', request.projectType],
-            ['Budget range', request.budgetRange],
+            ['Project type', serviceOffers.find(offer => offer.slug === request.projectType)?.title ?? (request.projectType === 'unsure' ? 'Help me choose' : request.projectType)],
+            ['Budget', request.budgetRange === 'budget-set' ? 'Budget set' : request.budgetRange === 'flexible' ? 'Still planning' : request.budgetRange],
           ].map(([label, value]) => {
             const answer = value.trim()
             return answer && answer.toUpperCase() !== 'N/A' ? (
@@ -974,7 +981,7 @@ function RequestDetails({
         </dl>
         <a
           href={`mailto:${encodeURIComponent(request.email).replace('%40', '@')}`}
-          aria-label={`Email ${request.name} at ${request.email}`}
+          aria-label={`Email ${request.email}`}
           className={`${actionClass} mt-4`}
         >
           Email submitter
