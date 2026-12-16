@@ -1,8 +1,8 @@
 import type {ServiceSlug} from "@/lib/service-offers";
 
-const motion = "motion-safe:pointer-fine:transition-transform duration-[220ms] ease-[cubic-bezier(.22,.7,.26,1)]";
-const lift = `${motion} motion-safe:pointer-fine:group-hover/service:-translate-y-[6px]`;
-const slide = `${motion} motion-safe:pointer-fine:group-hover/service:translate-x-[4px] motion-safe:pointer-fine:group-hover/service:-translate-y-[3px]`;
+export const serviceMotion = "motion-safe:pointer-fine:transition-transform motion-safe:pointer-fine:duration-[360ms] ease-[cubic-bezier(.25,.1,.25,1)]";
+const lift = `${serviceMotion} motion-safe:pointer-fine:group-hover/service:-translate-y-[6px]`;
+const slide = `${serviceMotion} motion-safe:pointer-fine:group-hover/service:translate-x-[4px] motion-safe:pointer-fine:group-hover/service:-translate-y-[3px]`;
 
 const illustrations = {
   "business-website-builds": WebsiteBuild,
