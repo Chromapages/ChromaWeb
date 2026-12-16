@@ -1,0 +1,76 @@
+.scene {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  perspective: 1150px;
+}
+
+.scene::before,
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid #b1e2ff77;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #73acd539, #d0fdfd29);
+  transform: translate(4px, -4px) rotate(2deg);
+}
+
+.scene::before {
+  display: none;
+}
+
+.window {
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eef1f7;
+  outline: 1px solid #fff8;
+  box-shadow: 0 3px 1px #9db5d1, 0 12px 34px #030c2666, 0 32px 58px #030c2638;
+}
+
+@media (min-width: 60rem) and (max-height: 820px) {
+  .project {
+    justify-self: end;
+    width: min(480px, 100% - 1rem);
+  }
+}
+
+@media (min-width: 48rem) {
+  .scene::before {
+    display: block;
+    transform: translate(16px, -10px) rotate(5deg);
+    opacity: .55;
+  }
+
+  .scene::after {
+    transform: translate(9px, -6px) rotate(3deg);
+  }
+
+  .window {
+    transform: rotateX(2deg) rotateY(-6deg) rotateZ(1.5deg);
+  }
+}
+
+@media (min-width: 48rem) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .window {
+    transition: transform 360ms cubic-bezier(.25, .1, .25, 1);
+  }
+
+  .project:hover .window {
+    transform: rotateX(var(--pitch, 0deg)) rotateY(var(--turn, 0deg)) translateY(-3px);
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: exit 0% exit 100%) {
+    .scene {
+      animation: lift linear both;
+      animation-timeline: --home-hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes lift {
+  to { transform: translateY(-16px); }
+}

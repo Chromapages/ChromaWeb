@@ -11,7 +11,7 @@ const captures = [
   {language: "Spanish", file: "cfc9a2495adb64cc5a6195bf49c00a7c8506d8b3-1455x900.webp"},
 ];
 
-export function HomeProof({project, hasWork}: {project?: CaseStudyData | null; hasWork?: boolean}) {
+export function getHomeProof(project?: CaseStudyData | null) {
   const study = project?.slug === "union-national-tax" && project.classification === "real-public-client"
     && project.projectIdentity?.trim() ? project : null;
   const images = captures.flatMap(({language, file}) => {
@@ -19,6 +19,11 @@ export function HomeProof({project, hasWork}: {project?: CaseStudyData | null; h
     return image?.alt?.trim() && isPublicCaseStudyMedia(image) ? [{language, url: image.url, alt: image.alt}] : [];
   });
 
+  return {study, images};
+}
+
+export function HomeProof({proof, hasWork}: {proof: ReturnType<typeof getHomeProof>; hasWork?: boolean}) {
+  const {study, images} = proof;
   return (
     <section id="home-standards-project" className="bg-ink text-canvas">
       <div className="mx-auto max-w-main px-5 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">

@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import {PublicPageUnavailable} from "@/components/content/PagePrimitives";
 import type {CaseStudyData} from "@/components/work/CaseStudyPage";
+import {getProjectLabel} from "@/components/work/classification";
 import type {SeoData} from "@/lib/seo";
+import {HeroProject} from "./HeroProject";
 import {HomeOffers} from "./HomeOffers";
-import {HomeProof} from "./HomeProof";
+import {getHomeProof, HomeProof} from "./HomeProof";
 import {HomeProcess} from "./HomeProcess";
 
 type Card = {title?: string | null; slug?: string | null};
@@ -19,16 +21,32 @@ export type HomepageData = {
   industryCards?: Card[] | null;
 };
 
-function ContactLink({location}: {location: string}) {
+function HeroArrow({className}: {className: string}) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" className={`size-[19px] shrink-0 ${className}`}>
+      <path d="M3 12H21M14 5L21 12L14 19" />
+    </svg>
+  );
+}
+
+function ContactLink({location, hero = false}: {location: string; hero?: boolean}) {
   return (
     <Link
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal px-2 text-[13px] font-semibold text-white transition-colors hover:bg-indigo focus-visible:outline-white! min-[360px]:px-3 min-[360px]:text-sm sm:px-6"
+      className={hero
+        ? "group inline-flex min-h-12 items-center justify-center gap-2 rounded-[9px] bg-[#93f1e1] px-3 font-[660] text-[#101a2b] shadow-[0_3px_0_#429b95] transition-[background-color,translate,box-shadow] duration-150 hover:bg-[#bdfff3] focus-visible:outline-white! active:bg-[#78dacb] motion-safe:active:translate-y-0.5 motion-safe:active:shadow-[0_1px_0_#429b95] min-[960px]:min-h-[50px] min-[960px]:gap-3 min-[960px]:px-[21px]"
+        : "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal px-2 text-[13px] font-semibold text-white transition-colors hover:bg-indigo focus-visible:outline-white! min-[360px]:px-3 min-[360px]:text-sm sm:px-6"}
       data-analytics-destination="/contact"
       data-analytics-event="cta_click"
       data-analytics-location={location}
       href="/contact?reason=project"
     >
-      Discuss your project <span aria-hidden="true" className="hidden min-[360px]:inline">→</span>
+      Discuss your project
+      {hero ? (
+        <HeroArrow className="max-[359px]:size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-[3px]" />
+      ) : (
+        <span aria-hidden="true" className="hidden min-[360px]:inline">→</span>
+      )}
     </Link>
   );
 }
@@ -38,13 +56,26 @@ export function Homepage({data, project}: {data: HomepageData | null; project?: 
 
   const hasWork = data.caseStudies?.some((study) => study.slug);
   const secondaryHref = hasWork ? "/work" : "/process";
+  const proof = getHomeProof(project);
+  const capture = proof.images.find((image) => image.language === "English");
+  const featured = capture && proof.study?.projectIdentity && (
+    <HeroProject
+      src={capture.url}
+      name={proof.study.projectIdentity}
+      href={`/work/${proof.study.slug}`}
+      label={getProjectLabel(proof.study.classification)}
+    />
+  );
+  const title = data.hero?.title?.trim();
+  // Retire only the original opening line. Subsequent editorial titles take precedence.
+  const useDefaultTitle = !title || title === "Your business has evolved. Your website should show it." || title === "Websites for service businesses.";
 
   return (
     <main id="main-content" className="[&_[id]]:scroll-mt-20 [&_a]:scroll-mt-20" tabIndex={-1}>
-      <section id="desktop-mismatch-title" className="relative isolate overflow-hidden bg-ink text-center text-canvas">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_0%_0%,#293577,transparent_56%),radial-gradient(ellipse_at_100%_100%,#134765,transparent_57%)]" />
+      <section id="desktop-mismatch-title" className="relative isolate overflow-hidden bg-ink text-[#fbfcff] [view-timeline-name:--home-hero]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_53%_100%_at_95%_83%,#14577b,transparent),radial-gradient(ellipse_65%_160%_at_91%_-20%,#3444a2,transparent),linear-gradient(107deg,#0e1220,#101830_54%,#17264a)]" />
         {/* Echo the two open corners of the logo without moving the text. */}
-        {["top-0 left-0 text-indigo-300", "right-0 bottom-0 rotate-180 text-cyan-300"].map((corner) => (
+        {!featured && ["top-0 left-0 text-indigo-300", "right-0 bottom-0 rotate-180 text-cyan-300"].map((corner) => (
           <svg key={corner} aria-hidden="true" viewBox="0 0 300 240" fill="none" stroke="currentColor"
             className={`pointer-events-none absolute -z-10 w-[19%] max-w-96 opacity-30 ${corner}`}>
             {[12, 26, 40, 54].map((inset) => (
@@ -52,30 +83,34 @@ export function Homepage({data, project}: {data: HomepageData | null; project?: 
             ))}
           </svg>
         ))}
-        <div className="mx-auto max-w-content-wide px-4 py-12 min-[360px]:py-16 sm:px-8 sm:py-24 lg:py-28 xl:py-32 [@media(min-width:1024px)_and_(max-height:820px)]:py-12! max-[359px]:py-5">
-          <h1 className="mx-auto max-w-[24ch] font-display text-[1.875rem] leading-[1.08] font-bold tracking-[-0.035em] text-balance min-[360px]:text-[2.5rem] sm:text-[clamp(3rem,5.55vw,5.5rem)]">
-            {data.hero?.title ?? "Your business has evolved. Your website should show it."}
-          </h1>
-          <p className="mx-auto mt-5 max-w-[52ch] text-base leading-relaxed text-balance text-canvas/90 max-[359px]:mt-3 max-[359px]:text-sm sm:mt-7 sm:text-lg lg:text-xl">
-            We build websites for service businesses, maintain websites and apps, and set up local AI for your team.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 max-[359px]:mt-4 sm:mt-9 sm:gap-4">
-            <ContactLink location="homepage_hero_primary" />
-            <Link
-              className="inline-flex min-h-12 items-center rounded-lg border border-canvas/60 px-2 text-[13px] font-semibold transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-white! min-[360px]:px-3 min-[360px]:text-sm sm:px-6"
-              data-analytics-destination={secondaryHref}
-              data-analytics-event="cta_click"
-              data-analytics-location="homepage_hero_secondary"
-              href={secondaryHref}
-            >
-              {hasWork ? "View our work" : "How we work"}
-            </Link>
+        <div className={`mx-auto grid items-center gap-y-8 px-4 pt-9 pb-5 min-[360px]:px-5 sm:px-8 md:min-h-[400px] md:py-[42px] min-[960px]:min-h-[clamp(440px,36vw,566px)] min-[960px]:py-[54px] [@media(min-width:960px)_and_(max-height:820px)]:min-h-[430px]! [@media(min-width:960px)_and_(max-height:820px)]:py-10! ${featured ? "max-w-[1264px] md:grid-cols-[1.08fr_1fr] md:gap-x-[5.3%]" : "max-w-[54rem] text-center max-md:pb-10"}`}>
+          <div className="min-w-0 wrap-anywhere">
+            <h1 className="font-display text-[clamp(1.875rem,9.55vw,3.25rem)] leading-[1.1] font-bold tracking-[-0.035em] text-balance md:text-[clamp(2rem,4.62vw,3.9375rem)] md:leading-[1.065]">
+              {useDefaultTitle ? <>Websites for <span className="block text-[#93f1e1]">service businesses.</span></> : title}
+            </h1>
+            <p className={`mt-4 max-w-[45ch] text-base leading-[1.55] text-pretty text-[#d8e2f2] min-[960px]:mt-6 min-[960px]:text-[clamp(1.0625rem,1.4vw,1.25rem)] ${featured ? "" : "mx-auto"}`}>
+              We build and redesign websites, maintain sites and apps, and set up local AI on your team’s computers.
+            </p>
+            <div className={`mt-[21px] flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] min-[381px]:gap-x-4 min-[381px]:text-sm min-[960px]:mt-[31px] min-[960px]:gap-x-[26px] min-[960px]:text-[15px] ${featured ? "" : "justify-center"}`}>
+              <ContactLink location="homepage_hero_primary" hero />
+              <Link
+                className="inline-flex min-h-12 items-center gap-2 rounded-sm font-[660] transition-colors hover:text-[#93f1e1] focus-visible:outline-white!"
+                data-analytics-destination={secondaryHref}
+                data-analytics-event="cta_click"
+                data-analytics-location="homepage_hero_secondary"
+                href={secondaryHref}
+              >
+                <span className="underline decoration-[#9aa9c2] underline-offset-[6px]">{hasWork ? "View our work" : "How we work"}</span>
+                <HeroArrow className="hidden -rotate-45 min-[360px]:block" />
+              </Link>
+            </div>
           </div>
+          {featured}
         </div>
       </section>
 
       <HomeOffers offers={data.offerCards} industries={data.industryCards} />
-      <HomeProof project={project} hasWork={hasWork} />
+      <HomeProof proof={proof} hasWork={hasWork} />
       <HomeProcess />
 
       <section className="bg-ink bg-linear-to-br from-indigo/45 via-ink to-teal/30 text-canvas">
