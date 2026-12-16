@@ -1,171 +1,58 @@
+import Image from "next/image";
 import Link from "next/link";
-import {ChromaEdge} from "@/components/ui/ChromaEdge";
-import {getClassificationLabel} from "@/components/work/classification";
 
-type CaseStudyCard = {
-  title?: string | null;
-  slug?: string | null;
-  classification?: string | null;
-  projectIdentity?: string | null;
-  description?: string | null;
-};
+import type {CaseStudyData} from "@/components/work/CaseStudyPage";
+import {getProjectLabel} from "@/components/work/classification";
+import {isPublicCaseStudyMedia} from "@/lib/caseStudyMedia";
 
-type HomeProofProps = {
-  section?: {
-    eyebrow?: string | null;
-    title?: string | null;
-    body?: string | null;
-  } | null;
-  caseStudies?: CaseStudyCard[] | null;
-};
-
-const launchChecks = [
-  {
-    title: "Performance",
-    detail: "Check how key pages load and respond on mobile devices.",
-    icon: "⚡",
-  },
-  {
-    title: "Accessibility",
-    detail: "Review keyboard navigation, visible focus, and color contrast.",
-    icon: "✓",
-  },
-  {
-    title: "Customer actions",
-    detail: "Test the key links, forms, and agreed integrations before launch.",
-    icon: "◈",
-  },
+// Select the two reviewed captures by asset, never by position in the gallery.
+const captures = [
+  {language: "English", file: "400920f152dd9e8a7048dd1df1c2f7b4218a2342-1455x900.webp"},
+  {language: "Spanish", file: "cfc9a2495adb64cc5a6195bf49c00a7c8506d8b3-1455x900.webp"},
 ];
 
-const classificationTiers = [
-  "Real Public Client",
-  "Confidential Client",
-  "White-Label Work",
-  "Concept Study",
-  "Internal Prototype",
-  "Owned-Brand Work",
-];
-
-export function HomeProof({section, caseStudies}: HomeProofProps) {
-  const headline =
-    section?.title ?? "Evidence before adjectives.";
-  const bodyText =
-    section?.body ??
-    "Every project states what it is and the limits of the evidence presented. We do not disguise concept work as client outcomes, publish fabricated metrics, or add unverified placeholder logos.";
-
-  const featuredCaseStudy = caseStudies?.length ? caseStudies[0] : null;
+export function HomeProof({project, hasWork}: {project?: CaseStudyData | null; hasWork?: boolean}) {
+  const study = project?.slug === "union-national-tax" && project.classification === "real-public-client"
+    && project.projectIdentity?.trim() ? project : null;
+  const images = captures.flatMap(({language, file}) => {
+    const image = study?.images?.find((media) => media?.url?.endsWith(`/${file}`));
+    return image?.alt?.trim() && isPublicCaseStudyMedia(image) ? [{language, url: image.url, alt: image.alt}] : [];
+  });
 
   return (
-    <section className="border-t border-white/10 bg-ink text-canvas py-20 lg:py-28 relative overflow-hidden">
-      <div className="mx-auto w-full max-w-content-wide px-6 lg:px-10">
-        {/* Section Header */}
-        <div className="max-w-4xl">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-xs font-semibold tracking-[0.2em] text-teal-300 uppercase">
-              04 / {featuredCaseStudy?.slug ? "Selected work" : "Launch checks"}
-            </span>
-            <span className="h-px w-8 bg-teal/40" />
-          </div>
-          <h2 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl lg:text-5xl text-canvas">
-            {headline}
-          </h2>
-          <p className="mt-6 max-w-3xl text-base leading-8 text-canvas/75 sm:text-lg">
-            {bodyText}
-          </p>
+    <section id="home-standards-project" className="bg-ink text-canvas">
+      <div className="mx-auto max-w-main px-5 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
+        <div className="flex flex-wrap items-center gap-4 text-xs font-semibold tracking-[0.16em] uppercase">
+          <h2 className="text-teal-300">Selected work</h2>
+          {study && <span className="border-l border-white/35 pl-4">{getProjectLabel(study.classification)}</span>}
         </div>
-
-        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {launchChecks.map((check) => (
-            <div
-              key={check.title}
-              className="rounded-xl border border-white/10 bg-white/[0.03] p-6 sm:p-8 flex flex-col justify-between transition-colors hover:border-teal/50"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <span className="rounded bg-teal/15 px-2.5 py-1 text-[11px] font-semibold text-teal-300 tracking-wide uppercase">
-                    {check.title}
-                  </span>
-                  <span aria-hidden="true" className="text-xs text-canvas/40">{check.icon}</span>
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-canvas/75">
-                  {check.detail}
-                </p>
+        {study ? (
+          <>
+            <h3 className="mt-4 font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl lg:text-5xl">{study.projectIdentity}</h3>
+            <p className="mt-4 text-pretty text-canvas/85 sm:text-lg">Customers can find the right tax service in English or Spanish.</p>
+            {images.length > 0 && (
+              <div className="mt-8 grid gap-5 md:grid-cols-2 lg:gap-8">
+                {images.map(({language, url, alt}) => (
+                  <a key={language} className="group block rounded-lg focus-visible:outline-white!" href={url}>
+                    <Image src={url} alt={alt} width={1455} height={900} sizes="(min-width: 1280px) 584px, (min-width: 768px) 46vw, 94vw"
+                      className="h-auto w-full rounded-lg bg-white/10 ring-1 ring-white/20 group-hover:ring-teal-300" />
+                    <span className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-canvas/90">
+                      {language}
+                      <span className="text-teal-300 group-hover:underline">Full size <span aria-hidden="true">↗</span></span>
+                    </span>
+                  </a>
+                ))}
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Bottom: Featured Classified Case Study Showcase or Proof Architecture Panel */}
-        {featuredCaseStudy?.slug ? (
-          <div className="mt-10 relative rounded-2xl border border-teal/40 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-8 sm:p-12 shadow-[0_12px_32px_rgba(35,105,140,0.12)]">
-            <ChromaEdge dark />
-
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-teal/30 pb-6">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-teal/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-teal-300 uppercase">
-                  {featuredCaseStudy.classification
-                    ? getClassificationLabel(featuredCaseStudy.classification)
-                    : "Classified Engagement"}
-                </span>
-                {featuredCaseStudy.projectIdentity && (
-                  <span className="text-xs text-canvas/60">
-                    {featuredCaseStudy.projectIdentity}
-                  </span>
-                )}
-              </div>
-              <span className="text-xs text-teal-300 font-medium">
-                Verified Case Study
-              </span>
-            </div>
-
-            <div className="mt-8 max-w-3xl">
-              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-canvas tracking-tight">
-                {featuredCaseStudy.title}
-              </h3>
-              {featuredCaseStudy.description && (
-                <p className="mt-4 text-sm leading-relaxed text-canvas/75">
-                  {featuredCaseStudy.description}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-8 border-t border-white/10 pt-6 flex flex-wrap items-center justify-between gap-4">
-              <p className="text-xs text-canvas/65">
-                See the project scope, evidence, and what the results can tell you.
-              </p>
-              <Link
-                href={`/work/${featuredCaseStudy.slug}`}
-                className="inline-flex items-center gap-2 font-display text-xs font-semibold text-teal-300 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-white!"
-              >
-                Read Full Case Study →
-              </Link>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 6-Tier Classification Key */}
-        {featuredCaseStudy?.slug ? <div className="mt-10 rounded-xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="font-display text-xs font-semibold tracking-[0.18em] text-canvas/80 uppercase">
-                The 6 Mandatory Proof Classifications
-              </p>
-              <p className="text-[11px] text-canvas/65">
-                Chromapages never renders an unclassified case study.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {classificationTiers.map((tier) => (
-                <span
-                  key={tier}
-                  className="rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-canvas/70"
-                >
-                  {tier}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div> : null}
+            )}
+            <Link className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-lg border border-canvas/60 px-5 text-sm font-semibold hover:bg-white/10 focus-visible:outline-white!" href={`/work/${study.slug}`}>
+              View the case study <span aria-hidden="true">→</span>
+            </Link>
+          </>
+        ) : (
+          <Link href={hasWork ? "/work" : "/process"} className="mt-4 inline-flex min-h-11 items-center underline hover:text-teal-300 focus-visible:outline-white!">
+            {hasWork ? "View our work" : "See how we work"}
+          </Link>
+        )}
       </div>
     </section>
   );

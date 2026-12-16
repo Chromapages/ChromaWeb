@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 
 import {Homepage} from "@/components/home/Homepage";
 import {buildMetadata} from "@/lib/seo";
+import {getCaseStudy} from "@/sanity/lib/caseStudy";
 import {getHomepage} from "@/sanity/lib/homePage";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const {data} = await getHomepage();
+  const [{data}, project] = await Promise.all([getHomepage(), getCaseStudy("union-national-tax")]);
 
-  return <Homepage data={data} />;
+  return <Homepage data={data} project={project.data} />;
 }

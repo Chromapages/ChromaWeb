@@ -1,41 +1,56 @@
 import Link from "next/link";
 
-import {ChromaEdge} from "@/components/ui/ChromaEdge";
+import type {ServiceSlug} from "@/lib/service-offers";
+import type {HomepageData} from "./Homepage";
 
-type HomeOffersProps = {
-  section?: {eyebrow?: string | null; title?: string | null; body?: string | null} | null;
-  offers?: Array<{title?: string | null; slug?: string | null; summary?: string | null}> | null;
-};
+const descriptions = {
+  "business-website-builds": "Build a new site or redesign one that no longer fits your business.",
+  "website-app-care": "Get help with updates, fixes and ongoing support.",
+  "local-ai-setup-care": "Help your team find answers in approved material on your own equipment.",
+} satisfies Record<ServiceSlug, string>;
 
-export function HomeOffers({section, offers}: HomeOffersProps) {
-  const cards = offers?.flatMap(({slug, title, summary}) => slug && title ? [{slug, title, summary}] : []) ?? [];
+export function HomeOffers({offers, industries}: {
+  offers: HomepageData["offerCards"];
+  industries: HomepageData["industryCards"];
+}) {
+  const services = Object.entries(descriptions).flatMap(([slug, description]) => {
+    const title = offers?.find((item) => item.slug === slug)?.title;
+    return title ? [{slug, title, description}] : [];
+  });
+  const sectors = industries?.filter(({slug, title}) => slug && title);
 
   return (
-    <section aria-labelledby="home-offers-title" className="border-t border-ink/10 bg-canvas py-12 text-ink lg:py-16">
-      <div className="mx-auto w-full max-w-content-wide px-6 lg:px-10">
-        <p className="font-display text-xs font-semibold tracking-[0.2em] text-teal uppercase">05 / {section?.eyebrow ?? "Services"}</p>
-        <h2 id="home-offers-title" className="mt-4 max-w-3xl text-balance font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-          {section?.title ?? "Choose the right starting point"}
-        </h2>
-        {section?.body ? <p className="mt-5 max-w-2xl leading-7 text-ink/75">{section.body}</p> : null}
-        {cards.length ? (
-          <ul className="mt-8 grid gap-4 md:grid-cols-3">
-            {cards.map(({slug, title, summary}, index) => (
-              <li key={slug} className="relative flex min-w-0 flex-col rounded-xl border border-ink/15 bg-paper p-6 lg:p-8">
-                <ChromaEdge />
-                <span aria-hidden="true" className="text-xs font-semibold tracking-wider text-teal">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 text-balance font-display text-2xl font-bold tracking-tight">{title}</h3>
-                {summary ? <p className="mt-3 flex-1 text-sm leading-6 text-ink/75">{summary}</p> : null}
-                <Link className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-teal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={`/services/${slug}`}>
-                  Explore {title} <span aria-hidden="true" className="ml-1">→</span>
-                </Link>
+    <section id="services" aria-labelledby="home-offers-title" className="bg-canvas text-ink">
+      <div className="mx-auto max-w-main px-5 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20">
+        <h2 id="home-offers-title" className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">Services</h2>
+        {services.length ? (
+          <ul className="mt-5 grid md:mt-9 md:grid-cols-3 md:gap-7 lg:gap-10">
+            {services.map(({slug, title, description}) => (
+              <li key={slug} className="border-t border-ink/20 py-3 md:border-t-2 md:border-teal md:py-5">
+                <h3 className="font-display text-lg leading-tight tracking-tight text-balance lg:text-2xl">
+                  <Link href={`/services/${slug}`} className="group flex min-h-11 items-center justify-between gap-2 hover:text-teal hover:underline hover:underline-offset-4">
+                    {title}
+                    <span aria-hidden="true" className="text-xl text-teal motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
+                  </Link>
+                </h3>
+                <p className="mt-1 max-w-[38ch] pb-2 leading-6 text-pretty text-ink/80 md:mt-3">{description}</p>
               </li>
             ))}
           </ul>
+        ) : (
+          <Link className="inline-flex min-h-11 items-center text-teal underline hover:text-indigo" href="/services">View services</Link>
+        )}
+        {sectors?.length ? (
+          <div id="industry-panel" className="mt-3 flex flex-wrap items-center gap-x-6 border-t border-ink/15 pt-4 text-sm font-semibold">
+            <span className="w-full text-xs tracking-[0.14em] uppercase sm:w-auto">Industries</span>
+            {sectors.map(({slug, title}) => (
+              <Link key={slug} id={slug === "accounting-advisory" ? "industry-tab-accounting" : slug === "restaurant-qsr" ? "industry-tab-hospitality" : undefined}
+                href={`/industries/${slug}`} className="inline-flex min-h-11 items-center text-teal underline underline-offset-4 hover:text-indigo">
+                {title}
+              </Link>
+            ))}
+          </div>
         ) : null}
-        <Link className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal underline underline-offset-4 hover:text-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href="/services">
-          Compare services
-        </Link>
       </div>
     </section>
   );

@@ -25,5 +25,5 @@ export function SiteFooterGate(props: SiteNavigationProps) {
     return null;
   }
 
-  return <SiteFooter {...props} />;
+  return <SiteFooter {...props} home={pathname === "/"} />;
 }

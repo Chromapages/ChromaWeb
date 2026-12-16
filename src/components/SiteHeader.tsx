@@ -72,8 +72,12 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
         <div className="col-start-2 flex items-center justify-end gap-3 lg:col-start-3">
           <Link aria-current={pathname === "/contact" ? "page" : undefined}
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href="/contact" prefetch={pathname === "/contact" ? false : null} onClick={closeMenu}>
-            <span className="hidden sm:inline">Plan Your Digital Upgrade →</span>
-            <span className="sm:hidden">Project Fit →</span>
+            {pathname === "/" ? <>Contact <span aria-hidden="true">→</span></> : (
+              <>
+                <span className="hidden sm:inline">Plan Your Digital Upgrade →</span>
+                <span className="sm:hidden">Project Fit →</span>
+              </>
+            )}
           </Link>
         </div>
 
