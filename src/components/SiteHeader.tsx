@@ -5,7 +5,8 @@ import {contactHref} from "@/lib/contact-needs";
 import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 import {usePathname} from "next/navigation";
-import {useEffect, useRef, useState} from "react";
+import {Suspense, useEffect, useRef, useState} from "react";
+import {NavigationStatus} from "./NavigationStatus";
 
 export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
   const navigation = [
@@ -107,6 +108,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
           </div>
         ) : null}
       </nav>
+      <Suspense fallback={null}><NavigationStatus /></Suspense>
     </header>
   );
 }

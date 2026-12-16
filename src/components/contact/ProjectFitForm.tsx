@@ -54,9 +54,10 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
   const selection = needs.find((item) => item.value === need);
   const project = Boolean(selection && need !== "client" && need !== "question");
   const [state, setState] = useState<ProjectFitState>(initialState);
-  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState("");
+  const pending = Boolean(status);
   const key = useRef(attemptKey);
-  const sending = useRef(false);
+  const sending = useRef<(() => void) | null>(null);
   const uncertain = useRef<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
@@ -72,6 +73,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
     };
     viewport?.addEventListener("resize", reveal);
     return () => {
+      sending.current?.();
       viewport?.removeEventListener("resize", reveal);
     };
   }, []);
@@ -85,7 +87,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
       }
       return;
     }
-    if ((!state.message && !confirmNew) || pending) return;
+    if (pending) {
+      // Enter can submit from an input while the feedback is below the fold.
+      const button = form.current?.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (button) revealControl(button);
+      return;
+    }
+    if (!state.message && !confirmNew) return;
     const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
     const details = invalid?.closest("details");
     if (details) details.open = true;
@@ -94,7 +102,7 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
+    if (sending.current || confirmNew) return;
     const data = new FormData(event.currentTarget);
     const errors: Record<string, string[]> = {};
     if (!selection) errors.need = ["Choose what you need help with."];
@@ -117,20 +125,33 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
       return;
     }
     setConfirmNew(false);
-    sending.current = true;
-    setPending(true);
+    setStatus(uncertain.current ? "Retrying your message…" : "Sending your message…");
+    setState(initialState);
     data.set("attemptKey", key.current);
-    try {
-      const result = await submitProjectFit(initialState, data);
+    const unconfirmed: ProjectFitState = {
+      success: false, recovery: "uncertain",
+      message: "We couldn’t confirm receipt. Your answers are still here. Try again to check or finish sending.",
+    };
+    // Time out our wait only. The original save may still complete on the server.
+    const slow = window.setTimeout(() => setStatus("Still waiting for confirmation."), 5000);
+    const expire = () => finish(unconfirmed);
+    sending.current = expire;
+    const deadline = window.setTimeout(expire, 15000);
+
+    function finish(result: ProjectFitState) {
+      if (sending.current !== expire) return;
+      window.clearTimeout(slow);
+      window.clearTimeout(deadline);
+      sending.current = null;
       if (result.recovery === "uncertain") uncertain.current = snapshot;
       setState(result);
+      setStatus("");
+    }
+
+    try {
+      finish(await submitProjectFit(initialState, data));
     } catch {
-      uncertain.current = snapshot;
-      setState({success: false, recovery: "uncertain",
-        message: "We couldn’t confirm receipt. Your message is still here. Try again."});
-    } finally {
-      sending.current = false;
-      setPending(false);
+      finish(unconfirmed);
     }
   }
 
@@ -248,10 +269,13 @@ export function ProjectFitForm({attemptKey, serviceHint, existingClient, portalE
             </>}
           </div>
         </details>
-        <button type="submit" disabled={pending || confirmNew} className="min-h-12 scroll-mt-24 rounded-lg bg-teal px-6 py-3 text-sm font-semibold text-white hover:bg-indigo disabled:opacity-60 sm:justify-self-start">
-          {pending ? "Sending…" : state.recovery === "uncertain" ? "Try again" : "Send message"}
-        </button>
       </fieldset>
+      <div className="relative mt-3 grid sm:mt-5 sm:max-w-72">
+        <button type="submit" disabled={pending || confirmNew} className="min-h-14 scroll-mt-24 rounded-lg bg-teal px-2 py-1 text-sm font-semibold text-white hover:bg-indigo disabled:cursor-default">
+          <span className={pending ? "sr-only" : undefined}>{state.recovery === "uncertain" ? "Try again" : "Send message"}</span>
+        </button>
+        <span role="status" aria-atomic="true" className="pointer-events-none absolute inset-0 grid place-items-center px-2 text-center text-sm font-semibold text-white">{status}</span>
+      </div>
     </form>
   );
 }

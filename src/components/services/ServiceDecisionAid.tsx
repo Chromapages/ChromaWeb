@@ -51,6 +51,19 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
     window.history.replaceState({...window.history.state, serviceFit: value}, "");
   }
 
+  function revealChoice(input: HTMLInputElement) {
+    const link = discuss.current;
+    const label = input.labels?.[0];
+    if (!link || !label || !input.checked) return;
+    const view = window.visualViewport;
+    const top = (view?.offsetTop ?? 0) + (document.querySelector("header")?.offsetHeight ?? 0) + 8;
+    const bottom = (view?.offsetTop ?? 0) + (view?.height ?? window.innerHeight)
+      - (parseFloat(document.documentElement.style.scrollPaddingBottom) || 8);
+    // Reveal the action with minimal movement. At high zoom the focused choice takes priority.
+    const offset = Math.min(label.getBoundingClientRect().top - top, Math.max(0, link.getBoundingClientRect().bottom - bottom));
+    if (offset) window.scrollBy({top: offset, behavior: "instant"});
+  }
+
   return (
     <div className="relative rounded-xl border border-white/15 bg-white/[0.04] p-5 text-canvas sm:p-7">
       <ChromaEdge dark />
@@ -69,24 +82,27 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
             <legend ref={legend} tabIndex={-1} className="scroll-mt-24 font-semibold">What do you need help with?</legend>
             <div className="mt-3 grid gap-2">
               {options.filter(({value}) => value === "unsure" || engagements.some((item) => item.slug === value)).map(({value, label}) => (
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-white/30 px-3 py-2 text-sm hover:border-teal-300 has-checked:border-teal-300 has-checked:bg-teal/30 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-300" key={value}>
-                  <input checked={answer === value} name="service-fit" onChange={() => choose(value)}
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-white/30 px-3 py-1 text-sm hover:border-teal-300 has-checked:border-teal-300 has-checked:bg-teal/30 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-300 sm:py-2" key={value}>
+                  <input checked={answer === value} name="service-fit" onChange={({currentTarget}) => {
+                    choose(value);
+                    requestAnimationFrame(() => revealChoice(currentTarget));
+                  }}
                     className="size-4 shrink-0 accent-teal-300" type="radio" value={value} />
                   {label}
                 </label>
               ))}
             </div>
           </fieldset>
-          <div role="status" className="mt-4">
-            {answer && <>
-              <h3 className="text-lg font-semibold">{recommendation ? recommendation.name : "Help me choose"}</h3>
-              <p className="mt-1 text-sm leading-6 text-canvas/85">{recommendation?.shortDescription ?? "Tell us what you want to solve and we’ll help you choose."}</p>
-            </>}
+          <div role="status" aria-atomic="true" className="mt-3">
+            {answer && <h3 className="text-lg font-semibold leading-6"><span className="sr-only">Recommended next step: </span>{recommendation ? recommendation.name : "Help me choose"}</h3>}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {answer && <Link ref={discuss} className={actionClass} data-analytics-event="cta_click" data-analytics-location="quiz_result" data-analytics-destination="/contact" href={`/contact?service=${answer}`}>
+          {answer && <>
+            <Link ref={discuss} className={`${actionClass} mt-2`} data-analytics-event="cta_click" data-analytics-location="quiz_result" data-analytics-destination="/contact" href={`/contact?service=${answer}`}>
               {recommendation ? `Discuss ${recommendation.name}` : "Ask for help choosing"}
-            </Link>}
+            </Link>
+            <p className="mt-3 text-sm leading-6 text-canvas/85">{recommendation?.shortDescription ?? "Tell us what you want to solve and we’ll help you choose."}</p>
+          </>}
+          <div className="mt-3 flex flex-wrap gap-2">
             {recommendation && <Link className={quietActionClass} href={recommendation.detailHref}>Explore {recommendation.name}</Link>}
             <button className={quietActionClass} type="button" onClick={() => {
               choose();

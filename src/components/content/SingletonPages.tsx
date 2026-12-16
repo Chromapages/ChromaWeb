@@ -214,7 +214,8 @@ export function AboutPage({data}: {data: AboutPageData}) {
   );
 }
 
-export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, existingClient, portalEnabled}: {
+export function ContactPage(props: {checking: true} | {
+  checking?: false;
   data: Partial<ContactPageData>;
   intakeAvailable: boolean;
   attemptKey: string;
@@ -222,13 +223,13 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
   existingClient: boolean;
   portalEnabled: boolean;
 }) {
-  const formNotice = data.formNotice?.trim();
-  const formAvailable = intakeAvailable && !formNotice;
-  const email = data.cta?.href?.match(/^mailto:([^?]+)/)?.[1] ?? "support@chromapages.com";
+  const data = props.checking ? null : props.data;
+  const formNotice = data?.formNotice?.trim();
+  const formAvailable = !props.checking && props.intakeAvailable && !formNotice;
+  const email = data?.cta?.href?.match(/^mailto:([^?]+)/)?.[1] ?? "support@chromapages.com";
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <section className="bg-canvas py-6 sm:py-10 lg:py-16">
+      <section className="bg-canvas py-6 sm:py-10 lg:py-16 lg:[@media(max-height:800px)]:pt-8">
         <div className="mx-auto grid w-full max-w-main gap-3 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12 lg:px-10">
           <div className="lg:pt-6">
             <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
@@ -249,20 +250,24 @@ export function ContactPage({data, intakeAvailable, attemptKey, serviceHint, exi
           </div>
 
           <div id="contact-form" tabIndex={-1} className="min-w-0 scroll-mt-24">
-            {formAvailable ? (
-              <ProjectFitForm key={attemptKey} attemptKey={attemptKey} email={email}
-                serviceHint={serviceHint} existingClient={existingClient} portalEnabled={portalEnabled} />
+            {props.checking ? (
+              <div className="availability-hint min-h-[26rem] rounded-xl border border-ink/15 bg-white p-4 sm:p-8">
+                <p role="status" className="text-sm font-medium text-teal">Checking availability…</p>
+              </div>
+            ) : formAvailable ? (
+              <ProjectFitForm key={props.attemptKey} attemptKey={props.attemptKey} email={email}
+                serviceHint={props.serviceHint} existingClient={props.existingClient} portalEnabled={props.portalEnabled} />
             ) : (
               <>
-                {existingClient && portalEnabled && <ExistingClientGuidance portalEnabled={portalEnabled} formAvailable={false} />}
+                {props.existingClient && props.portalEnabled && <ExistingClientGuidance portalEnabled={props.portalEnabled} formAvailable={false} />}
                 <p role="status" className="rounded-xl border border-ink/15 bg-white p-6 text-base leading-6 text-ink/80 not-first:mt-4">
-                  {formNotice ?? "The form is temporarily unavailable. You can still email the studio."}
+                  {formNotice || "The form is temporarily unavailable. You can still email the studio."}
+                  {!formNotice && <a href="" className="mt-2 flex min-h-11 items-center font-semibold text-indigo underline">Check again</a>}
                 </p>
               </>
             )}
           </div>
         </div>
       </section>
-    </main>
   );
 }

@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import {connection} from "next/server";
 import {randomUUID} from "node:crypto";
+import {Suspense} from "react";
 import {ContactPage} from "@/components/content/SingletonPages";
 import {clientPortalEnabled} from "@/lib/client-portal-path";
 import {isIntakeReady} from "@/lib/intake-store";
@@ -13,9 +14,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({title: "Contact", description: contactPage.data?.introduction, path: "/contact", seo: {...contactPage.data?.seo, metaTitle: "Contact"}, robots: contactPage.status === "empty" ? {index: false, follow: true} : undefined});
 }
 
-export default async function ContactRoute({searchParams}: {
+type ContactProps = {
   searchParams: Promise<{service?: string | string[]; reason?: string | string[]}>;
-}) {
+};
+
+export default function ContactRoute(props: ContactProps) {
+  return (
+    <main id="main-content" tabIndex={-1}>
+      <Suspense fallback={<ContactPage checking />}>
+        <AvailableContact {...props} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AvailableContact({searchParams}: ContactProps) {
   await connection();
   const [contactPage, {service, reason}] = await Promise.all([getContactPage(), searchParams]);
   const existingClient = reason === "client";

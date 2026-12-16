@@ -212,6 +212,6 @@ export async function submitProjectFit(
   return {
     success: false,
     recovery: "uncertain",
-    message: "We couldn’t confirm receipt. Your message is still here. Try again.",
+    message: "We couldn’t confirm receipt. Your answers are still here. Try again to check or finish sending.",
   };
 }

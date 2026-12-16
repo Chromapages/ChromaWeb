@@ -1,4 +1,4 @@
-import Image from "next/image";
+import {PreviewImage} from "@/components/ui/PreviewImage";
 import {getCaseStudyMediaRole, type PublicCaseStudyMedia} from "@/lib/caseStudyMedia";
 
 export function ProjectMediaFrame({media, featured = false, compact = false, wide = false}: {
@@ -9,7 +9,7 @@ export function ProjectMediaFrame({media, featured = false, compact = false, wid
 }) {
   const label = media.caption || getCaseStudyMediaRole(media.mediaRole)?.label;
   const image = (
-    <Image alt={media.alt ?? ""} className="h-auto w-full" width={1600} height={1000}
+    <PreviewImage alt={media.alt ?? ""} className="h-auto w-full" width={1600} height={1000}
       loading={featured ? "eager" : "lazy"} sizes={wide ? "(min-width: 1280px) 1200px, 100vw" : "(min-width: 1280px) 720px, (min-width: 1024px) 55vw, 100vw"} src={media.url} />
   );
 
@@ -17,7 +17,6 @@ export function ProjectMediaFrame({media, featured = false, compact = false, wid
     <figure className="min-w-0">
       {compact ? <div className="overflow-hidden rounded-xl ring-1 ring-ink/10 group-hover:ring-2 group-hover:ring-indigo">{image}</div> : (
         <a href={media.url} target="_blank" rel="noopener noreferrer"
-          aria-label={`Full size (new tab): ${media.alt}`}
           className="group block scroll-mt-24 rounded-xl text-indigo focus-visible:outline-2 focus-visible:outline-offset-4">
           <div className="overflow-hidden rounded-xl shadow-md shadow-ink/10 ring-1 ring-ink/10">{image}</div>
           <span className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">

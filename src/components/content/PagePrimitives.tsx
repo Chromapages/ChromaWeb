@@ -23,11 +23,9 @@ export function PublicPageUnavailable({title = "This page is unavailable right n
         <h1 id="page-title" className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">{title}</h1>
         <p className="mt-6 text-base leading-8 text-ink/70">{body}</p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <form method="get">
-            <button type="submit" className="min-h-11 rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo">
+            <a href="" className="inline-flex min-h-11 items-center rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo">
               Try again
-            </button>
-          </form>
+            </a>
           <Link className={linkStyle} href="/contact">Contact us</Link>
           <Link className={linkStyle} href="/">Return home</Link>
         </div>

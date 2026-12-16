@@ -1,4 +1,4 @@
-import Image from "next/image";
+import {PreviewImage} from "@/components/ui/PreviewImage";
 import Link from "next/link";
 
 import type {InsightListItem} from "./InsightPages";
@@ -55,7 +55,7 @@ export function InsightCard({insight, featured = false}: {insight: InsightListIt
     <article className="group relative flex h-full min-w-0 flex-col rounded-xl border border-ink/15 bg-canvas text-ink transition-[transform,border-color] duration-150 hover:border-teal focus-within:ring-2 focus-within:ring-indigo focus-within:ring-offset-4 focus-within:ring-offset-canvas motion-safe:hover:-translate-y-0.5 dark:border-canvas/25 dark:bg-ink dark:text-canvas dark:hover:border-canvas dark:focus-within:ring-canvas dark:focus-within:ring-offset-ink">
       <div className="relative aspect-[21/9] shrink-0 overflow-hidden rounded-t-xl border-b border-ink/15 dark:border-canvas/25">
         {imageUrl ? (
-          <Image
+          <PreviewImage
             src={imageUrl}
             alt={insight.featuredImage?.alt ?? ""}
             fill

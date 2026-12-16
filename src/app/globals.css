@@ -28,6 +28,20 @@ body {
   font-family: var(--font-inter), sans-serif;
 }
 
+:where(body:has(nav[aria-label="Primary navigation"])) :is(a[href], button:enabled):active {
+  filter: brightness(0.85);
+  text-decoration: underline;
+}
+
+.availability-hint {
+  animation: show-availability 1ms 300ms backwards;
+}
+
+@keyframes show-availability {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
 h2 {
   font-weight: 800 !important;
 }

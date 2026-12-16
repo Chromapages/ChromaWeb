@@ -1,4 +1,4 @@
-import Image from "next/image";
+import {PreviewImage} from "@/components/ui/PreviewImage";
 import Link from "next/link";
 import type {ReactNode} from "react";
 
@@ -64,7 +64,7 @@ export function InsightsIndex({insights, page, filters}: {filters?: LibraryFilte
   return (
     <main id="main-content" tabIndex={-1}>
       <section className="relative isolate overflow-hidden bg-ink text-canvas" aria-labelledby="insights-hero-title">
-        <Image alt={page?.heroImage?.alt ?? ""} aria-hidden={page?.heroImage?.url ? undefined : true} className="pointer-events-none absolute inset-0 -z-10 size-full object-cover object-center" fill priority sizes="100vw" src={page?.heroImage?.url ?? "/insights-editorial-hero.png"} />
+        <PreviewImage background alt={page?.heroImage?.alt ?? ""} className="pointer-events-none absolute inset-0 -z-10 size-full object-cover object-center" fill priority sizes="100vw" src={page?.heroImage?.url ?? "/insights-editorial-hero.png"} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/95 via-ink/80 to-ink/60" aria-hidden="true" />
         <div className="mx-auto w-full max-w-main px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
           <div className="max-w-3xl">
@@ -176,8 +176,8 @@ export function InsightPage({data}: {data: InsightDetailData}) {
             </div>
           </div>
           {data.featuredImage?.url ? (
-            <figure>
-              <Image alt={data.featuredImage.alt ?? ""} className="w-full rounded-xl object-cover" height={1080} sizes="(min-width:1024px) 45vw, 100vw" src={data.featuredImage.url} width={1920} />
+            <figure className="rounded-xl">
+              <PreviewImage alt={data.featuredImage.alt ?? ""} className="w-full rounded-xl object-cover" height={1080} sizes="(min-width:1024px) 45vw, 100vw" src={data.featuredImage.url} width={1920} />
               {data.featuredImage.caption && <figcaption className="mt-3 text-sm text-ink/75">{data.featuredImage.caption}</figcaption>}
             </figure>
           ) : <div className="aspect-video overflow-hidden rounded-xl"><InsightArt format={kind.value} /></div>}
