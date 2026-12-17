@@ -1,42 +1,83 @@
 "use client";
 
-import Link from "next/link";
-import type {PointerEvent} from "react";
-
-import {PreviewImage} from "@/components/ui/PreviewImage";
+import Image from "next/image";
+import {useEffect, useRef, type ReactNode} from "react";
 import styles from "./HeroProject.module.css";
 
-function tilt(event: PointerEvent<HTMLAnchorElement>) {
-  if (event.pointerType !== "mouse" || !window.matchMedia("(min-width: 48rem) and (hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
-  const link = event.currentTarget;
-  const box = link.getBoundingClientRect();
-  link.style.setProperty("--turn", `${5 * ((event.clientX - box.left) / box.width - 0.5)}deg`);
-  link.style.setProperty("--pitch", `${-4 * ((event.clientY - box.top) / box.height - 0.5)}deg`);
-}
+const colors = ["Ocean", "Sunset", "Lagoon"] as const;
 
-export function HeroProject({src, name, href, label}: {src: string; name: string; href: string; label: string}) {
+export function HeroProject({children, featured}: {children: ReactNode; featured: ReactNode}) {
+  const scene = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = scene.current;
+    const hero = element?.closest("section");
+    if (!element || !hero) return;
+    const motion = matchMedia("(min-width: 841px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+
+    const update = () => {
+      if (frame || !motion.matches) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const bounds = element.getBoundingClientRect();
+        if (bounds.bottom < 0 || bounds.height === 0) return;
+        const lift = Math.min(1, Math.max(0, -bounds.top / bounds.height * 1.6));
+        const angle = x * 1.25 + lift * 2.25;
+        const scale = 1.015 + Math.abs(angle) * .023 + lift * .03;
+        element.style.setProperty("--pose", `scale(${scale}) translate(${x * .9}%, ${y * .65 - lift * 1.5}%) rotate(${angle}deg)`);
+      });
+    };
+    const move = (event: PointerEvent) => {
+      if (!motion.matches || event.pointerType === "touch") return;
+      const bounds = hero.getBoundingClientRect();
+      x = 2 * (event.clientX - bounds.left) / bounds.width - 1;
+      y = 1 - 2 * (event.clientY - bounds.top) / bounds.height;
+      update();
+    };
+    const reset = () => {
+      x = y = 0;
+      update();
+    };
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerleave", reset);
+    motion.addEventListener("change", reset);
+    window.addEventListener("scroll", update, {passive: true});
+    update();
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", reset);
+      motion.removeEventListener("change", reset);
+      window.removeEventListener("scroll", update);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
-    <Link
-      href={href}
-      onPointerMove={tilt}
-      className={`${styles.project} group block min-w-0 rounded-xl focus-visible:outline-white! md:mx-2`}
-    >
-      <span className={styles.scene} aria-hidden="true">
-        <span className={styles.window}>
-          <span className="flex h-[clamp(23px,2.2vw,32px)] items-center justify-between bg-linear-to-br from-white to-[#d6e3f6] px-[3.4%] text-[11px] font-medium text-[#354962]">
-            <span className="ml-2.5 size-1.5 rounded-full bg-[#859cb3] shadow-[-10px_0_#859cb3,10px_0_#859cb3]" />
-            Tax planning · English
-            <span className="h-px w-5 bg-[#859cb3] shadow-[0_4px_#859cb3]" />
-          </span>
-          <PreviewImage src={src} alt="" width={1455} height={900} loading="eager"
-            sizes="(min-width: 1280px) 532px, (min-width: 768px) 45vw, 94vw" className="h-auto w-full" />
-        </span>
-      </span>
-      <span className="relative mt-3 flex min-h-7 flex-wrap items-center gap-2 text-sm font-semibold wrap-anywhere transition-colors group-hover:text-[#93f1e1] md:mt-5">
-        <span className="sr-only">View case study for </span>{name}
-        <span className="ml-auto text-xs font-medium text-[#cadcf7]">{label}</span>
-        <span aria-hidden="true" className="text-base">↗</span>
-      </span>
-    </Link>
+    <section id="desktop-mismatch-title" aria-labelledby="hero-title" className={styles.hero}>
+      <div className={styles.wrap}>
+        <div className={styles.opening}>
+          <div ref={scene} className={styles.scene} aria-hidden="true">
+            <picture>
+              <source media="(max-width: 599px)" srcSet="/media/tunnel-phone.webp" />
+              <Image src="/media/tunnel.webp" alt="" fill unoptimized loading="eager" />
+            </picture>
+          </div>
+          <div className={styles.copy}>{children}</div>
+        </div>
+        <div className={styles.end}>
+          {featured}
+          <div role="radiogroup" aria-label="Tunnel color" className={styles.palette}>
+            <span className={styles.label}>Try a color</span>
+            {colors.map((color) => (
+              <input key={color} type="radio" name="tunnel-color" value={color} title={color}
+                aria-label={color} defaultChecked={color === "Ocean"} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
