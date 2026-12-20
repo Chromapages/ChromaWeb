@@ -1,4 +1,5 @@
 import {PreviewImage} from "@/components/ui/PreviewImage";
+import styles from "./HeroProject.module.css";
 import Link from "next/link";
 
 import type {CaseStudyData} from "@/components/work/CaseStudyPage";
@@ -12,8 +13,12 @@ const captures = [
 ];
 
 export function getHomeProof(project?: CaseStudyData | null) {
-  const study = project?.slug === "union-national-tax" && project.classification === "real-public-client"
-    && project.projectIdentity?.trim() ? project : null;
+  const study =
+    project?.slug === "union-national-tax" &&
+    project.classification === "real-public-client" &&
+    project.projectIdentity?.trim()
+      ? project
+      : null;
   const images = captures.flatMap(({language, file}) => {
     const image = study?.images?.find((media) => media?.url?.endsWith(`/${file}`));
     return image?.alt?.trim() && isPublicCaseStudyMedia(image) ? [{language, url: image.url, alt: image.alt}] : [];
@@ -24,40 +29,66 @@ export function getHomeProof(project?: CaseStudyData | null) {
 
 export function HomeProof({proof, hasWork}: {proof: ReturnType<typeof getHomeProof>; hasWork?: boolean}) {
   const {study, images} = proof;
+  const href = study ? `/work/${study.slug}` : hasWork ? "/work" : "/process";
   return (
-    <section id="home-standards-project" className="bg-ink text-canvas">
-      <div className="mx-auto max-w-main px-5 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
-        <div className="flex flex-wrap items-center gap-4 text-xs font-semibold tracking-[0.16em] uppercase">
-          <h2 className="text-teal-300">Selected work</h2>
-          {study && <span className="border-l border-white/35 pl-4">{getProjectLabel(study.classification)}</span>}
-        </div>
-        {study ? (
-          <>
-            <h3 className="mt-4 font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl lg:text-5xl">{study.projectIdentity}</h3>
-            <p className="mt-4 text-pretty text-canvas/85 sm:text-lg">Customers can find the right tax service in English or Spanish.</p>
-            {images.length > 0 && (
-              <div className="mt-8 grid gap-5 md:grid-cols-2 lg:gap-8">
-                {images.map(({language, url, alt}) => (
-                  <a key={language} className="group block rounded-lg focus-visible:outline-white!" href={url} target="_blank" rel="noopener noreferrer">
-                    <PreviewImage src={url} alt={alt} width={1455} height={900} sizes="(min-width: 1280px) 584px, (min-width: 768px) 46vw, 94vw"
-                      className="h-auto w-full rounded-lg bg-white/10 ring-1 ring-white/20 group-hover:ring-teal-300" />
-                    <span className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-canvas/90">
-                      {language}
-                      <span className="text-teal-300 group-hover:underline">Full size (new tab) <span aria-hidden="true">↗</span></span>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            )}
-            <Link className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-lg border border-canvas/60 px-5 text-sm font-semibold hover:bg-white/10 focus-visible:outline-white!" href={`/work/${study.slug}`}>
-              View the case study <span aria-hidden="true">→</span>
-            </Link>
-          </>
-        ) : (
-          <Link href={hasWork ? "/work" : "/process"} className="mt-4 inline-flex min-h-11 items-center underline hover:text-teal-300 focus-visible:outline-white!">
-            {hasWork ? "View our work" : "See how we work"}
-          </Link>
-        )}
+    <section id="home-standards-project" tabIndex={-1} aria-labelledby="project-heading" className={styles.case}>
+      {study ? (
+        <>
+          <h2 id="project-heading">
+            One website. <i>Two languages.</i>
+          </h2>
+          <p>
+            <span className="sr-only">{getProjectLabel(study.classification)}. </span>We built the{" "}
+            <strong>{study.projectIdentity}</strong> website so customers can stay in English or Spanish from the
+            first service page to the contact form.
+          </p>
+          {images.length > 0 && (
+            <div className={styles.gallery} data-gallery="">
+              {images.map(({language, url, alt}) => (
+                <figure key={language}>
+                  <Link
+                    href={href}
+                    aria-label={`Read the ${study.projectIdentity} case study, ${language} example`}
+                  >
+                    <PreviewImage
+                      src={url}
+                      alt={alt}
+                      width={1455}
+                      height={900}
+                      sizes="(max-width: 680px) 90vw, (min-width: 1467px) 640px, 44vw"
+                      className="h-auto w-full"
+                    />
+                  </Link>
+                  <figcaption>
+                    {language === "Spanish" ? <b lang="es">Elija su industria</b> : <b>Tax planning</b>}
+                    <span>{language}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <h2 id="project-heading">Selected work</h2>
+      )}
+      <div className={styles.actions}>
+        <Link className={styles.cta} href={href}>
+          {study ? "Read the case study" : hasWork ? "View our work" : "How we work"}
+          <svg
+            aria-hidden="true"
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.65"
+          >
+            <path d="M2 12h19m-8-8 8 8-8 8" />
+          </svg>
+        </Link>
+        <Link className={styles.link} href="/services">
+          Explore services
+        </Link>
       </div>
     </section>
   );

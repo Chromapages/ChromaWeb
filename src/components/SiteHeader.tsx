@@ -6,6 +6,7 @@ import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 import {usePathname} from "next/navigation";
 import {Suspense, useEffect, useRef, useState} from "react";
+import styles from "./SiteHeader.module.css";
 import {NavigationStatus} from "./NavigationStatus";
 
 export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
@@ -18,6 +19,18 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
   ];
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [atTop, setAtTop] = useState(true);
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const sync = () => setAtTop(window.scrollY <= 8);
+    sync();
+    window.addEventListener("scroll", sync, {passive: true});
+    window.addEventListener("pageshow", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("pageshow", sync);
+    };
+  }, [pathname]);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -55,7 +68,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-ink/15 bg-canvas lg:h-[72px]" ref={headerRef}>
+    <header data-overlay={pathname === "/" && atTop && !isMenuOpen ? "" : undefined} className={`${styles.header} sticky top-0 z-40 h-14 border-b border-ink/15 bg-canvas lg:h-[72px]`} ref={headerRef}>
       <nav aria-label="Primary navigation" className="relative mx-auto grid h-full w-full max-w-content-wide grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 sm:px-6 lg:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,1fr)] lg:px-10">
         <Link aria-label="Chromapages home" className="flex min-h-11 w-24 max-w-full items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal sm:w-28 lg:w-40" href="/" prefetch={pathname === "/" ? false : null}>
           <SiteLogo logoUrl={logoUrl} />
