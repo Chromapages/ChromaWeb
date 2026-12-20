@@ -67,9 +67,13 @@ export function HeroProject({
     if (!enabled || !host || !canvas || !opening) return;
     const gallery = host.querySelector<HTMLElement>("[data-gallery]");
     const photos = Array.from(host.querySelectorAll("figure"));
+    const previousPhotoTravel = photos.map(() => -1);
     const narrow = matchMedia("(max-width:680px)");
     let frame = 0,
-      previous = -1,
+      lastFrame = 0,
+      displayedTravel: number | undefined,
+      previousLift = -1,
+      previousWash = -1,
       disposed = false;
     let renderer: ReturnType<typeof createTunnel> = null;
     function fallback() {
@@ -77,12 +81,24 @@ export function HeroProject({
       renderer?.dispose();
       renderer = null;
     }
-    const render = () => {
+    const render = (time: number) => {
       frame = 0;
+      const scene = host.getBoundingClientRect();
+      if (scene.bottom <= 0 || scene.top >= window.innerHeight) {
+        displayedTravel = undefined;
+        return;
+      }
       const bounds = opening.getBoundingClientRect();
       const travel = clamp(-bounds.top / (bounds.height || 1));
       const small = narrow.matches;
-      const lift = (small ? 0.54 : 1) * travel;
+      // Ease the artwork over a few frames. The page and project still follow scroll directly.
+      const elapsed = Math.min(time - lastFrame, 1000 / 30);
+      lastFrame = time;
+      const remaining = travel - (displayedTravel ?? travel);
+      const lag = Math.max(-0.08, Math.min(0.08, remaining * Math.exp(-elapsed / 42)));
+      displayedTravel = Math.abs(lag) < 0.0015 ? travel : travel - lag;
+      const lift = (small ? 0.54 : 1) * displayedTravel;
+      const wash = smooth((travel - 0.13) / 0.82);
       const top = gallery?.getBoundingClientRect().top ?? 0;
       const height = window.innerHeight;
       const amounts = photos.map((f) =>
@@ -90,26 +106,48 @@ export function HeroProject({
           ? 0
           : smooth((top + (small ? f.offsetTop : 0) - height * (small ? 0.44 : 0.39)) / (height * 0.73)),
       );
-      if (lift !== previous) {
-        previous = lift;
-        host.style.setProperty("--wash", String(smooth((travel - 0.13) / 0.82)));
+      if (wash !== previousWash) {
+        previousWash = wash;
+        host.style.setProperty("--wash", String(wash));
+      }
+      if (lift !== previousLift) {
+        previousLift = lift;
         host.style.setProperty("--pose", `scale(${1 + lift * 0.75}) rotate(${lift * 14}deg)`);
-        if (renderer?.draw(lift, shade.current)) canvas.dataset.ready = "";
+        if (renderer?.draw(lift, shade.current) && !canvas.hasAttribute("data-ready")) canvas.dataset.ready = "";
       }
       photos.forEach((f, i) => {
-        const q = amounts[i],
-          side = i ? 1 : -1;
+        const q = amounts[i];
+        if (previousPhotoTravel[i] === q) return;
+        previousPhotoTravel[i] = q;
+        const side = i ? 1 : -1;
         f.style.transform = q
           ? `perspective(1200px) translate3d(${-side * q * (small ? 2 : 33)}%,${-q * (i ? 8 : 18)}%,0) rotateY(${-side * q * 27}deg) rotateZ(${side * q * 13}deg) scale(${1 - q * (small ? 0.23 : 0.47)})`
           : "none";
       });
+      if (displayedTravel !== travel) request();
     };
     const request = () => {
       if (!frame && !document.hidden) frame = requestAnimationFrame(render);
     };
     const redraw = () => {
-      previous = -1;
+      previousLift = -1;
       request();
+    };
+    const syncRenderer = () => {
+      // Narrow screens keep the artwork moving with a transform on the still image.
+      if (narrow.matches) {
+        fallback();
+        return;
+      }
+      import("./tunnel")
+        .then(({createTunnel}) => {
+          if (disposed || narrow.matches || renderer) return;
+          renderer = createTunnel(canvas);
+          redraw();
+        })
+        .catch(() => {
+          if (!disposed) fallback();
+        });
     };
     paint.current = redraw;
     const events = new AbortController();
@@ -121,17 +159,9 @@ export function HeroProject({
     gallery?.addEventListener("focusin", request, options);
     gallery?.addEventListener("focusout", request, options);
     canvas.addEventListener("webglcontextlost", fallback, options);
+    narrow.addEventListener("change", syncRenderer, options);
     request();
-    // Keep the still artwork usable while graphics initialize or if WebGL is unavailable.
-    import("./tunnel")
-      .then(({createTunnel}) => {
-        if (disposed) return;
-        renderer = createTunnel(canvas);
-        redraw();
-      })
-      .catch(() => {
-        if (!disposed) fallback();
-      });
+    syncRenderer();
     return () => {
       disposed = true;
       events.abort();

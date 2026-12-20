@@ -141,14 +141,18 @@ float id=27.-float(gl_InstanceID), t=id/27., f=t-.5;
       gl.deleteProgram(p);
     },
     draw(lift: number, shade: number) {
-      const aspect = canvas.clientWidth / canvas.clientHeight;
-      if (!isFinite(aspect) || !aspect) return;
-      const w = Math.min(1650, Math.round(canvas.clientWidth * Math.min(Math.max(1, devicePixelRatio), 1.35))),
-        hh = Math.round(w / aspect);
-      if (canvas.width !== w || canvas.height !== hh) {
-        canvas.width = w;
-        canvas.height = hh;
-        gl.viewport(0, 0, w, hh);
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return false;
+      const aspect = width / height;
+      // Limit the decorative layer to CSS resolution and cap large viewports at one megapixel.
+      const scale = Math.min(1, Math.sqrt(1_000_000 / (width * height)));
+      const renderWidth = Math.round(width * scale);
+      const renderHeight = Math.round(height * scale);
+      if (canvas.width !== renderWidth || canvas.height !== renderHeight) {
+        canvas.width = renderWidth;
+        canvas.height = renderHeight;
+        gl.viewport(0, 0, renderWidth, renderHeight);
       }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform4f(pose, 0, 0, lift, aspect);
