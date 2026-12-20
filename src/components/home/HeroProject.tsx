@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useRef, useState, type ReactNode} from "react";
+import {useContext, useEffect, useRef, useState, type ReactNode} from "react";
 import styles from "./HeroProject.module.css";
+import {TunnelMotionContext, tunnelDesktopQuery} from "./TunnelMotion";
 import type {createTunnel} from "./tunnel";
 
 const hues = {Ocean: 0, Sunset: 0.364, Lagoon: -0.19};
@@ -23,11 +24,16 @@ export function HeroProject({
   proof: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [color, setColor] = useState<Color>("Ocean");
-  const [paused, setPaused] = useState(false);
-  const [reduced, setReduced] = useState(true);
-  const [ready, setReady] = useState(false);
-  const enabled = !paused && !reduced;
+  const desktopTools = useRef<HTMLDivElement>(null);
+  const desktopJump = useRef<HTMLAnchorElement>(null);
+  const compactJump = useRef<HTMLAnchorElement>(null);
+  const arrowCueUsed = useRef(false);
+  const [desktopColor, setColor] = useState<Color>("Ocean");
+  const [compact, setCompact] = useState(false);
+  const motion = useContext(TunnelMotionContext);
+  const {enabled = false, reduced = null, setReduced, setPaused} = motion ?? {};
+  const ready = reduced !== null;
+  const color = compact ? "Ocean" : desktopColor;
   const paint = useRef<(() => void) | null>(null);
   const shade = useRef(0);
 
@@ -46,14 +52,80 @@ export function HeroProject({
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setReduced(media.matches);
-      setReady(true);
-    };
+    const sync = () => setReduced?.(media.matches);
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      setReduced?.(null);
+      setPaused?.(false);
+    };
+  }, [setPaused, setReduced]);
+
+  useEffect(() => {
+    const desktop = matchMedia(tunnelDesktopQuery);
+    let lastFocused = document.activeElement;
+    const rememberFocus = (event: FocusEvent) => {
+      lastFocused = event.target as Element;
+    };
+    const sync = () => {
+      setCompact(!desktop.matches);
+      const focused = document.activeElement === document.body ? lastFocused : document.activeElement;
+      if (desktop.matches && focused === compactJump.current) {
+        desktopJump.current?.focus({preventScroll: true});
+      } else if (!desktop.matches && desktopTools.current?.contains(focused)) {
+        compactJump.current?.focus({preventScroll: true});
+      }
+    };
+    sync();
+    document.addEventListener("focusin", rememberFocus);
+    desktop.addEventListener("change", sync);
+    return () => {
+      document.removeEventListener("focusin", rememberFocus);
+      desktop.removeEventListener("change", sync);
+    };
   }, []);
+
+  useEffect(() => {
+    const link = compactJump.current;
+    const glyph = link?.querySelector("svg");
+    if (!compact || !ready || arrowCueUsed.current || !link || !glyph) return;
+    arrowCueUsed.current = true;
+    if (!enabled || window.scrollY > 0 || document.hidden || link.matches(":focus")) return;
+
+    const events = new AbortController();
+    let animation: Animation | undefined;
+    const cancel = () => {
+      window.clearTimeout(timer);
+      animation?.cancel();
+      observer.disconnect();
+      events.abort();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) cancel();
+    }, {rootMargin: "0px"});
+    const timer = window.setTimeout(() => {
+      const bounds = link.getBoundingClientRect();
+      const menuOpen = document.querySelector('[aria-controls="compact-navigation"][aria-expanded="true"]');
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight || menuOpen) {
+        cancel();
+        return;
+      }
+      animation = glyph.animate([
+        {transform: "translateY(0)", easing: "ease-out"},
+        {transform: "translateY(4px)", easing: "ease-out"},
+        {transform: "translateY(0)"},
+      ], 320);
+      animation.addEventListener("finish", cancel, {once: true});
+    }, 800);
+    observer.observe(link);
+    const options = {signal: events.signal, passive: true};
+    window.addEventListener("scroll", cancel, options);
+    document.addEventListener("focusin", cancel, options);
+    document.addEventListener("pointerdown", cancel, options);
+    document.addEventListener("visibilitychange", cancel, options);
+    return cancel;
+  }, [compact, enabled, ready]);
 
   useEffect(() => {
     shade.current = hues[color];
@@ -186,15 +258,25 @@ export function HeroProject({
       </div>
       <section id="desktop-mismatch-title" aria-labelledby="hero-title" className={styles.opening}>
         <div className={styles.pitch}>{children}</div>
-        <div className={styles.tools}>
+        <a
+          className={styles.compactJump}
+          ref={compactJump}
+          href="#home-standards-project"
+          aria-label={projectName ? `View the ${projectName} project` : "View selected work"}
+        >
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+            <path d="M2 12h19m-8-8 8 8-8 8" transform="rotate(90 12 12)" />
+          </svg>
+        </a>
+        <div className={styles.tools} ref={desktopTools}>
           {ready && (
             <button
               className={styles.motion}
               type="button"
               aria-label="Tunnel motion"
               aria-pressed={enabled}
-              disabled={reduced}
-              onClick={() => setPaused(!paused)}
+              disabled={reduced === true}
+              onClick={() => setPaused?.((paused) => !paused)}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
@@ -203,7 +285,7 @@ export function HeroProject({
               <span>Motion {enabled ? "on" : "off"}</span>
             </button>
           )}
-          <a className={styles.jump} href="#home-standards-project">
+          <a className={styles.jump} href="#home-standards-project" ref={desktopJump}>
             {projectName ? `Scroll to see ${projectName}` : "Selected work"}
             <svg
               aria-hidden="true"

@@ -5,9 +5,10 @@ import {contactHref} from "@/lib/contact-needs";
 import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 import {usePathname} from "next/navigation";
-import {Suspense, useEffect, useRef, useState} from "react";
+import {Suspense, useContext, useEffect, useRef, useState} from "react";
 import styles from "./SiteHeader.module.css";
 import {NavigationStatus} from "./NavigationStatus";
+import {TunnelMotionContext, tunnelDesktopQuery} from "./home/TunnelMotion";
 
 export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
   const navigation = [
@@ -18,6 +19,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
     ...(hasInsights ? [{href: "/insights", label: "Insights"}] : []),
   ];
   const pathname = usePathname();
+  const motion = useContext(TunnelMotionContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [atTop, setAtTop] = useState(true);
   useEffect(() => {
@@ -33,6 +35,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
   }, [pathname]);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const contactRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -53,15 +56,32 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
         setIsMenuOpen(false);
       }
     };
+    let lastFocused = document.activeElement;
+    const handleFocus = (event: FocusEvent) => {
+      lastFocused = event.target as Element;
+      handleOutside(event);
+    };
+    const desktop = matchMedia(tunnelDesktopQuery);
+    const closeOnDesktop = () => {
+      if (!desktop.matches) return;
+      const focused = document.activeElement === document.body ? lastFocused : document.activeElement;
+      if (menuButtonRef.current === focused ||
+          document.getElementById("compact-navigation")?.contains(focused)) {
+        contactRef.current?.focus();
+      }
+      setIsMenuOpen(false);
+    };
 
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("pointerdown", handleOutside);
-    document.addEventListener("focusin", handleOutside);
+    document.addEventListener("focusin", handleFocus);
+    desktop.addEventListener("change", closeOnDesktop);
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", handleOutside);
-      document.removeEventListener("focusin", handleOutside);
+      document.removeEventListener("focusin", handleFocus);
+      desktop.removeEventListener("change", closeOnDesktop);
     };
   }, [isMenuOpen]);
 
@@ -86,7 +106,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
 
         <div className="col-start-2 flex items-center justify-end gap-3 lg:col-start-3">
           <Link aria-current={pathname === "/contact" ? "page" : undefined}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href={pathname === "/contact" ? "#contact-form" : contactHref(pathname)} prefetch={pathname === "/contact" ? false : null} onClick={closeMenu}>
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href={pathname === "/contact" ? "#contact-form" : contactHref(pathname)} prefetch={pathname === "/contact" ? false : null} onClick={closeMenu} ref={contactRef}>
             Contact <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -117,6 +137,27 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
                   </Link>
                 </li>
               ))}
+              {pathname === "/" && motion && motion.reduced !== null && (
+                <li className="mt-2 border-t border-ink/15 pt-2">
+                  <button
+                    type="button"
+                    aria-label="Tunnel motion"
+                    aria-pressed={motion.enabled}
+                    aria-describedby={motion.reduced ? "tunnel-reduced-motion-note" : undefined}
+                    disabled={motion.reduced}
+                    className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-4 rounded-lg px-3 py-2 text-left font-medium text-ink enabled:hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                    onClick={() => motion.setPaused((paused) => !paused)}
+                  >
+                    <span>Tunnel motion</span>
+                    <span aria-hidden="true">{motion.enabled ? "On" : "Off"}</span>
+                  </button>
+                  {motion.reduced && (
+                    <p id="tunnel-reduced-motion-note" className="px-3 pb-2 text-sm text-ink">
+                      Reduced motion is enabled on your device.
+                    </p>
+                  )}
+                </li>
+              )}
             </ul>
           </div>
         ) : null}

@@ -5,6 +5,7 @@ import {AnalyticsConsent} from "@/components/analytics/AnalyticsConsent";
 import {SkipLink} from "@/components/SkipLink";
 import {SiteHeaderGate} from "@/components/SiteHeaderGate";
 import {SiteFooterGate} from "@/components/SiteFooterGate";
+import {TunnelMotionProvider} from "@/components/home/TunnelMotion";
 import {ApertureIntro} from "@/components/ui/ApertureIntro";
 import {JsonLd, buildOrganizationSchema} from "@/components/seo/JsonLd";
 import {siteUrl} from "@/lib/seo";
@@ -81,10 +82,12 @@ export default async function RootLayout({children}: Readonly<{children: React.R
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <SkipLink />
-        <SiteHeaderGate {...navigation} />
-        <ApertureIntro />
-        <AnalyticsConsent />
-        <div className="flex-1">{children}</div>
+        <TunnelMotionProvider>
+          <SiteHeaderGate {...navigation} />
+          <ApertureIntro />
+          <AnalyticsConsent />
+          <div className="flex-1">{children}</div>
+        </TunnelMotionProvider>
         <SiteFooterGate {...navigation} />
       </body>
     </html>
