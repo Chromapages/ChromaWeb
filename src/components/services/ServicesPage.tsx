@@ -4,6 +4,7 @@ import {IndustryDirectory} from "@/components/content/IndustryDirectory";
 import type {IndustryDirectoryRecord} from "@/components/content/industryVerticals";
 import type {OfferPageData} from "@/components/offer/OfferPage";
 import type {WorkCard} from "@/components/work/WorkIndex";
+import {ServicesDetailLink, ServicesReturnFocus} from "./ServicesDetailLink";
 import {ServiceDecisionAid} from "./ServiceDecisionAid";
 import {ServicesOutcomeRail} from "./ServicesOutcomeRail";
 import {normalizeServicesOffers, type ServicesEngagement} from "./servicesData";
@@ -25,7 +26,7 @@ function EngagementRegister({engagements}: {engagements: ServicesEngagement[]}) 
                 {bestFor ? <div><dt className="font-semibold text-ink">Best for</dt><dd>{bestFor}</dd></div> : null}
                 {timeline ? <div><dt className="font-semibold text-ink">Timeline</dt><dd>{timeline}</dd></div> : null}
               </dl>
-              <Link className={`${linkStyle} mt-4`} href={detailHref}>Explore {name}<span aria-hidden="true" className="ml-1">→</span></Link>
+              <ServicesDetailLink className={`${linkStyle} mt-4`} href={detailHref} id={`explore-${slug}`}>Explore {name}<span aria-hidden="true" className="ml-1">→</span></ServicesDetailLink>
             </li>
           ))}
         </ul>
@@ -43,6 +44,7 @@ export function ServicesPage({offers, industries, caseStudies}: {
 
   return (
     <main className="w-full overflow-x-clip [&_:is(a,button,input)]:scroll-mt-24 [&_:is(a,button,input)]:scroll-mb-3" id="main-content" tabIndex={-1}>
+      <ServicesReturnFocus />
       <header className="bg-ink text-canvas">
         <div className="mx-auto grid w-full max-w-content-wide gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(23rem,5fr)] lg:items-center lg:px-12 lg:py-16 2xl:px-20">
           <div>

@@ -3,14 +3,14 @@ import {getProofClassificationLabel, isProofClassification} from "@/lib/proofCla
 
 type Resource = {slug: string; title: string};
 export type BuildResourcesData = {
-  example?: (Resource & {classification: string}) | null;
+  example?: (Resource & {classification: string; image?: {url?: string | null; alt?: string | null} | null}) | null;
   guide?: Resource | null;
 };
 
-export function BuildResources({data}: {data?: BuildResourcesData | null}) {
+export function BuildResources({data, showExampleLink = true}: {data?: BuildResourcesData | null; showExampleLink?: boolean}) {
   const example = data?.example;
   const guide = data?.guide;
-  const showExample = example?.slug && example.title && isProofClassification(example.classification);
+  const showExample = showExampleLink && example?.slug && example.title && isProofClassification(example.classification);
   const showGuide = guide?.slug && guide.title;
   if (!showExample && !showGuide) return null;
   const style = "inline-flex min-h-11 items-center font-semibold text-indigo underline underline-offset-4 hover:text-teal focus-visible:outline-indigo";

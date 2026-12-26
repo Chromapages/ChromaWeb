@@ -1,9 +1,13 @@
 import Link from "next/link";
-import {BuildResources, type BuildResourcesData} from "@/components/content/BuildResources";
-import {CarePreview} from "./CarePreview";
 
-import {EditorialSection, PageHero} from "@/components/content/PagePrimitives";
+import {BuildResources, type BuildResourcesData} from "@/components/content/BuildResources";
+import {ChromaEdge} from "@/components/ui/ChromaEdge";
+import {PreviewImage} from "@/components/ui/PreviewImage";
+import {isProofClassification} from "@/lib/proofClassification";
 import type {SeoData} from "@/lib/seo";
+
+import {CarePreview} from "./CarePreview";
+import styles from "./OfferPage.module.css";
 
 export type OfferPageData = {
   buildResources?: BuildResourcesData | null;
@@ -33,137 +37,217 @@ type OfferPageProps = {
   fallbackTitle: string;
 };
 
-const OfferCta = ({cta, analyticsLocation, inverse = false}: {cta?: OfferPageData["cta"]; analyticsLocation: string; inverse?: boolean}) => {
-  if (!cta?.label || !cta.href) {
+const detailCopy = {
+  "business-website-builds": {
+    accent: "Builds",
+    inquiry: "Discuss your website build",
+    process: "How we build your site",
+    next: "What should your new site do?",
+    prompt: "Tell us what you offer and what you want visitors to do next.",
+  },
+  "website-app-care": {
+    accent: "Care",
+    inquiry: "Discuss ongoing care",
+    process: "How ongoing care works",
+    next: "What needs attention?",
+    prompt: "Tell us what’s broken or what you need to keep working.",
+  },
+  "local-ai-setup-care": {
+    accent: "+ Care",
+    inquiry: "Discuss your first AI workflow",
+    process: "How setup works",
+    next: "What do staff ask most often?",
+    prompt: "Describe one repeated question and where the answer lives. Leave sensitive details out.",
+  },
+} as const;
+
+const textLink = "inline-flex min-h-11 items-center gap-2 font-semibold text-teal underline underline-offset-4 hover:text-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo";
+
+function OfferCta({cta, location, inverse = false}: {
+  cta: OfferPageData["cta"];
+  location: "offer_hero" | "offer_closing";
+  inverse?: boolean;
+}) {
+  if (!cta?.label || !cta.href) return null;
+
+  return (
+    <Link
+      className={`${styles.action} group ${inverse ? styles.inverse : ""}`}
+      data-analytics-destination={cta.href.split("?")[0]}
+      data-analytics-event="cta_click"
+      data-analytics-location={location}
+      href={cta.href}
+    >
+      {cta.label}
+      <span aria-hidden="true" className="motion-safe:transition-transform motion-safe:duration-[160ms] motion-safe:group-hover:translate-x-[3px]">→</span>
+    </Link>
+  );
+}
+
+function OfferExample({slug, example}: {slug?: string | null; example?: BuildResourcesData["example"]}) {
+  let artwork;
+  let caption;
+
+  if (slug === "business-website-builds" && example?.slug && example.title && isProofClassification(example.classification)) {
+    const image = example.image;
+    artwork = (
+      <div className="overflow-hidden rounded-lg bg-white">
+        <div aria-hidden="true" className="bg-indigo/10 px-3 py-1 text-sm leading-4 tracking-wider text-ink/65">•••</div>
+        {image?.url ? (
+          <div className="relative aspect-[8/5]">
+            <PreviewImage
+              alt={image.alt ?? ""}
+              className="object-cover object-top"
+              fill
+              sizes="(max-width: 850px) calc(100vw - 88px), (max-width: 1300px) 40vw, 490px"
+              src={image.url}
+            />
+          </div>
+        ) : (
+          <p className="grid aspect-[8/5] place-items-center p-5 text-center font-semibold">{example.title}</p>
+        )}
+      </div>
+    );
+    caption = (
+      <>
+        <span>{example.title}</span>
+        <Link className={textLink} href={`/work/${encodeURIComponent(example.slug)}`}>View project <span aria-hidden="true">↗</span></Link>
+      </>
+    );
+  } else if (slug === "website-app-care") {
+    artwork = (
+      <div className={styles.sample}>
+        <p className={styles.sampleLabel}>Example care plan</p>
+        <p className={styles.sampleTitle}>Website updates</p>
+        <dl className={styles.workList}>
+          <div><dt>Fix first</dt><dd>Broken contact link</dd></div>
+          <div><dt>Check</dt><dd>Contact page on mobile</dd></div>
+          <div><dt>Next</dt><dd>Update opening hours</dd></div>
+        </dl>
+      </div>
+    );
+    caption = "Illustrative example of how to prioritize updates";
+  } else if (slug === "local-ai-setup-care") {
+    artwork = (
+      <div className={styles.sample}>
+        <p className={styles.sampleLabel}>Example staff question</p>
+        <p className={styles.sampleTitle}>What goes in a shift handoff?</p>
+        <p className="mt-4 rounded-lg border border-indigo/15 bg-indigo/5 p-4">List open tasks and who will take each one.</p>
+        <p className="mt-4 text-sm font-semibold text-indigo">Source · Shift guide, “Handoff”</p>
+      </div>
+    );
+    caption = "Illustrative answer and source. Staff check the original before acting.";
+  } else {
     return null;
   }
 
   return (
-    <Link
-      className={inverse ? "inline-flex rounded-lg border border-canvas px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:border-teal hover:bg-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" : "inline-flex rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"}
-      data-analytics-destination={cta.href.split("?")[0]}
-      data-analytics-event="cta_click"
-      data-analytics-location={analyticsLocation}
-      href={cta.href}
-    >
-      {cta.label}
-    </Link>
+    <figure className="min-w-0">
+      <div className={`${styles.stage} ${slug === "website-app-care" ? styles.careStage : ""}`}>
+        <div className={styles.artwork}>
+          <ChromaEdge className={styles.corner} dark />
+          {artwork}
+        </div>
+      </div>
+      <figcaption className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm text-ink/80">{caption}</figcaption>
+    </figure>
   );
-};
+}
 
-export const OfferPage = ({data, fallbackTitle}: OfferPageProps) => {
+export function OfferPage({data, fallbackTitle}: OfferPageProps) {
   const title = data?.title ?? fallbackTitle;
-  const summary = data?.summary;
-  const positioning = data?.positioningStatement;
-  const problem = data?.problem;
-  const solution = data?.solution;
-
-  const metadataItems = [
-    ...(data?.timeline ? [{label: "Timeline", value: data.timeline}] : []),
-    ...(data?.deliverables?.length ? [{label: "Core Systems", value: `${data.deliverables.length} Deliverables`}] : []),
-  ];
+  const slug = data?.slug;
+  const detail = slug && Object.hasOwn(detailCopy, slug) ? detailCopy[slug as keyof typeof detailCopy] : undefined;
+  const accent = detail && title.endsWith(` ${detail.accent}`) ? detail.accent : "";
+  const cta = data?.cta;
+  const inquiry = detail && cta?.label && cta.href?.split("?")[0] === "/contact" ? {...cta, label: detail.inquiry} : cta;
+  const example = data?.buildResources?.example;
+  const steps = data?.deliverySteps?.filter((step) => step?.title || step?.description);
+  const industries = data?.relatedIndustries?.flatMap((industry) =>
+    industry?.title && industry.slug ? [{title: industry.title, slug: industry.slug}] : [],
+  );
+  const hasExample = slug === "website-app-care" || slug === "local-ai-setup-care" ||
+    (slug === "business-website-builds" && example?.slug && example.title && isProofClassification(example.classification));
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <PageHero
-        analyticsLocation="offer_hero"
-        asideCard={{
-          eyebrow: "Engagement Overview",
-          title: positioning ?? undefined,
-          items: metadataItems.length ? metadataItems : undefined,
-        }}
-        backLink={{
-          href: "/services",
-          label: "Back to Solutions",
-        }}
-        body={summary}
-        cta={data?.cta}
-        eyebrow="Defined Offer"
-        title={title}
-      />
-
-      {problem || solution ? (
-        <section className="bg-canvas">
-          <div className="mx-auto grid w-full max-w-main gap-px px-6 py-20 md:grid-cols-2 lg:px-10 lg:py-28">
-            {problem ? (
-              <article className="border-t border-ink/15 pt-6 md:pr-10">
-                <p className="text-xs font-semibold tracking-[0.18em] text-teal uppercase">Buyer problem</p>
-                <p className="mt-6 font-display text-2xl font-semibold leading-tight tracking-[-0.02em]">{problem}</p>
-              </article>
-            ) : null}
-            {solution ? (
-              <article className="border-t border-ink/15 pt-6 md:pl-10">
-                <p className="text-xs font-semibold tracking-[0.18em] text-teal uppercase">Solution</p>
-                <p className="mt-6 font-display text-2xl font-semibold leading-tight tracking-[-0.02em]">{solution}</p>
-              </article>
-            ) : null}
+    <main className={styles.page} id="main-content" tabIndex={-1}>
+      <div className={styles.wrap}>
+        <Link className={`${textLink} ${styles.back}`} href="/services">
+          <span aria-hidden="true">←</span> All services
+        </Link>
+        <header className={hasExample ? styles.hero : styles.plainHero}>
+          <div className="min-w-0">
+            <h1 className={styles.title}>
+              {accent ? <>{title.slice(0, -(accent.length + 1))} <span>{accent}</span></> : title}
+            </h1>
+            {data?.summary && <p className={styles.lede}>{data.summary}</p>}
+            <OfferCta cta={inquiry} location="offer_hero" />
           </div>
-        </section>
-      ) : null}
+          <OfferExample example={example} slug={slug} />
+        </header>
+      </div>
 
       {data?.deliverables?.length ? (
-        <EditorialSection number="01 / Deliverables" title="What the engagement includes">
-          <ul className="grid gap-0 border-t border-ink/15 sm:grid-cols-2">
-            {data.deliverables.map((deliverable) => (
-              <li key={deliverable} className="border-b border-ink/15 py-4 pr-5 text-base text-ink/80">{deliverable}</li>
-            ))}
-          </ul>
-        </EditorialSection>
-      ) : null}
-
-      {data?.slug === "website-app-care" && <CarePreview />}
-      {data?.slug === "business-website-builds" && <BuildResources data={data.buildResources} />}
-
-      {data?.timeline ? (
-        <section className="bg-indigo text-canvas">
-          <div className="mx-auto w-full max-w-main px-6 py-14 lg:px-10 lg:py-20">
-            <h2 className="border-t border-canvas/25 pt-6 text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Timeline</h2>
-            <p className="mt-4 max-w-prose text-lg leading-8 text-canvas/75">{data.timeline}</p>
-          </div>
-        </section>
-      ) : null}
-
-      {data?.deliverySteps?.length ? (
-        <EditorialSection number="02 / Delivery" title={data.slug === "website-app-care" ? "How ongoing care works" : "A controlled path to launch"} dark>
-          <ol className="grid gap-px border border-canvas/20 sm:grid-cols-2 lg:grid-cols-3">
-            {data.deliverySteps.map((step, index) => (
-              <li key={`${step?.title ?? "step"}-${index}`} className="min-h-40 p-6">
-                <p className="text-xs font-semibold tracking-[0.18em] text-canvas/85">{String(index + 1).padStart(2, "0")}</p>
-                {step?.title ? <h3 className="mt-6 font-display text-xl font-semibold">{step.title}</h3> : null}
-                {step?.description ? <p className="mt-3 text-sm leading-6 text-canvas/65">{step.description}</p> : null}
-              </li>
-            ))}
-          </ol>
-        </EditorialSection>
-      ) : null}
-
-      {data?.relatedIndustries?.length ? (
-        <EditorialSection number="03 / Relevance" title="Related industries">
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {data.relatedIndustries.map((industry) => (
-              <li key={industry?.slug ?? industry?.title}>
-                {industry?.slug ? (
-                  <Link className="block border-b border-ink/15 py-4 font-display text-xl font-semibold hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal" href={`/industries/${industry.slug}`}>{industry.title}</Link>
-                ) : (
-                  <span className="block border-b border-ink/15 py-4 font-display text-xl font-semibold">{industry?.title}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </EditorialSection>
-      ) : null}
-
-      {data?.cta ? (
-        <section className="bg-ink text-canvas">
-          <div className="mx-auto flex w-full max-w-main flex-col items-start justify-between gap-10 px-6 py-20 lg:flex-row lg:items-end lg:px-10 lg:py-24">
-            <div className="max-w-3xl">
-              <p className="text-xs font-semibold tracking-[0.18em] text-canvas/85 uppercase">Next step</p>
-              <h2 className="mt-5 font-display text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">Ready to discuss the next stage of your digital experience?</h2>
+        <section aria-labelledby="offer-scope" className="bg-paper">
+          <div className={`${styles.wrap} ${styles.section}`}>
+            <div>
+              <h2 id="offer-scope">What’s included</h2>
+              {data.solution && <p className={styles.body}>{data.solution}</p>}
             </div>
-            <OfferCta cta={data?.cta} analyticsLocation="offer_closing" inverse />
+            <ul className={styles.inclusions}>
+              {data.deliverables.map((deliverable) => (
+                <li key={deliverable}><span aria-hidden="true">✓</span><span>{deliverable}</span></li>
+              ))}
+            </ul>
           </div>
         </section>
       ) : null}
+
+      {slug === "website-app-care" && <CarePreview />}
+      {slug === "business-website-builds" && <BuildResources data={data?.buildResources} showExampleLink={!hasExample} />}
+
+      {(steps?.length || data?.timeline || industries?.length) ? (
+        <section aria-labelledby="offer-process" className={`${styles.wrap} ${styles.section}`}>
+          <div>
+            <h2 id="offer-process">{detail?.process ?? "How the engagement works"}</h2>
+            {data?.timeline && <p className={styles.body}><strong className="mb-1 block text-ink">Timing</strong>{data.timeline}</p>}
+            {industries?.length ? (
+              <ul aria-label="Related industries" className="mt-4 flex flex-wrap gap-x-5">
+                {industries.map((industry) => (
+                  <li key={industry.slug}>
+                    <Link className={textLink} href={`/industries/${encodeURIComponent(industry.slug)}`}>
+                      {industry.title} <span aria-hidden="true">↗</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          {steps?.length ? (
+            <ol className={styles.steps}>
+              {steps.map((step, index) => (
+                <li key={`${step?.title}-${index}`}>
+                  <span aria-hidden="true" className={styles.stepNumber}>{index + 1}</span>
+                  {step?.title && <h3>{step.title}</h3>}
+                  {step?.description && <p>{step.description}</p>}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </section>
+      ) : null}
+
+      {inquiry?.href && inquiry.label && (
+        <section aria-labelledby="offer-next" className={styles.closing}>
+          <div className={styles.wrap}>
+            <div>
+              <h2 id="offer-next">{detail?.next ?? "Discuss your project"}</h2>
+              {detail && <p>{detail.prompt}</p>}
+            </div>
+            <OfferCta cta={inquiry} inverse location="offer_closing" />
+          </div>
+        </section>
+      )}
     </main>
   );
-};
+}

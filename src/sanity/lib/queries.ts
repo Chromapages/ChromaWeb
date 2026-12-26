@@ -81,7 +81,12 @@ export const homePageQuery = defineQuery(`
 
 const buildResources = `{
   "example": *[${completeCaseStudyFilter} && "business-website-builds" in relatedServices[]->slug.current]
-    | order(workIndexRank asc, _id asc)[0]{"title": publicTitle, "slug": slug.current, classification},
+    | order(workIndexRank asc, _id asc)[0]{
+      "title": publicTitle,
+      "slug": slug.current,
+      classification,
+      "image": images[${publicCaseStudyMediaFilter}][0]{"url": asset->url, alt}
+    },
   "guide": *[${publicInsightFilter} && "business-website-builds" in relatedOffers[]->slug.current]
     | order(publishedAt desc, _id asc)[0]{title, "slug": slug.current}
 }`;

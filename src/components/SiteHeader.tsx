@@ -128,7 +128,7 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
         </button>
 
         {isMenuOpen ? (
-          <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-ink/15 bg-canvas shadow-[0_12px_24px_rgba(15,17,21,0.08)] lg:hidden" id="compact-navigation">
+          <div className={`absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-ink/15 bg-canvas shadow-[0_12px_24px_rgba(15,17,21,0.08)] lg:hidden ${(pathname === "/services" || pathname.startsWith("/services/")) ? styles.servicesMenu : ""}`} id="compact-navigation">
             <ul className="mx-auto grid max-w-main gap-1 px-3 py-4 sm:px-6">
               {navigation.map((item) => (
                 <li key={item.href}>

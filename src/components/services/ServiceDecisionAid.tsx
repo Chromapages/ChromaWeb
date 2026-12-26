@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
 import type {ServiceSlug} from "@/lib/service-offers";
+import {ServicesDetailLink} from "./ServicesDetailLink";
 import type {ServicesEngagement} from "./servicesData";
 
 type Answer = ServiceSlug | "unsure";
@@ -34,6 +35,7 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
       setOpen(true);
       setAnswer(saved);
       requestAnimationFrame(() => {
+        if (window.history.state?.servicesReturnLink?.id === "explore-recommendation") return;
         const link = discuss.current;
         if (!link) return;
         link.focus({preventScroll: true});
@@ -103,7 +105,7 @@ export function ServiceDecisionAid({engagements}: {engagements: ServicesEngageme
             <p className="mt-3 text-sm leading-6 text-canvas/85">{recommendation?.shortDescription ?? "Tell us what you want to solve and we’ll help you choose."}</p>
           </>}
           <div className="mt-3 flex flex-wrap gap-2">
-            {recommendation && <Link className={quietActionClass} href={recommendation.detailHref}>Explore {recommendation.name}</Link>}
+            {recommendation && <ServicesDetailLink className={quietActionClass} href={recommendation.detailHref} id="explore-recommendation">Explore {recommendation.name}</ServicesDetailLink>}
             <button className={quietActionClass} type="button" onClick={() => {
               choose();
               setOpen(false);

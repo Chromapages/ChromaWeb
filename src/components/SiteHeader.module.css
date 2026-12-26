@@ -24,3 +24,14 @@
     filter: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .servicesMenu {
+    animation: services-menu-open 140ms ease-out both;
+  }
+
+  @keyframes services-menu-open {
+    from { transform: translateY(-0.25rem); }
+    to { transform: translateY(0); }
+  }
+}
