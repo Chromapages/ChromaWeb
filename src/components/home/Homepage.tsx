@@ -59,7 +59,7 @@ export function Homepage({data, project}: {data: HomepageData | null; project?: 
           {useDefaultTitle || title === "Websites in full color." ? <>Websites in <i>full color.</i></> : title}
         </h1>
         <p>
-          We design websites for service businesses. Give your customers a clear path from “What do you offer?” to “Let’s talk.”
+          {data.hero?.body?.trim() || 'We design websites for service businesses. Give your customers a clear path from “What do you offer?” to “Let’s talk.”'}
         </p>
         <div className={styles.actions}>
           <ContactLink location="homepage_hero_primary" hero />
