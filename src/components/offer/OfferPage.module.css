@@ -96,6 +96,7 @@
 }
 
 .careStage {
+  padding: clamp(0.875rem, 2.6vw, 2rem);
   background: radial-gradient(ellipse at 90% 10%, #24667a, transparent 76%), #102e39;
 }
 
@@ -127,7 +128,8 @@
   font-weight: 650;
 }
 
-.sampleTitle {
+.sampleTitle,
+.careStage .sampleTitle {
   margin-block: 0.5rem 1rem;
   font-family: var(--font-heading);
   font-size: clamp(1.35rem, 2.5vw, 2.15rem);
@@ -137,16 +139,146 @@
   text-wrap: balance;
 }
 
-.workList > div {
+.bookingComparison {
   display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
+  min-inline-size: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.bookingChoice {
+  display: grid;
+  min-height: 2.875rem;
+  place-items: center;
+  border: 1px solid #768095;
+  border-radius: 0.5rem;
+  padding: 0.375rem 1rem;
+  color: #313c53;
+  cursor: pointer;
+  font-weight: 650;
+  text-align: center;
+}
+
+.bookingChoice span {
+  position: relative;
+}
+
+.bookingChoice:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.bookingComparison input:checked + .bookingChoice {
+  border-color: var(--indigo);
+  background: var(--indigo);
+  color: white;
+}
+
+.bookingComparison input:checked + .bookingChoice span::before {
+  position: absolute;
+  inset-inline-end: calc(100% + 0.5rem);
+  top: calc(50% - 0.4rem);
+  width: 0.35rem;
+  height: 0.625rem;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  content: "";
+}
+
+.bookingComparison input:focus-visible + .bookingChoice {
+  outline: 3px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.bookingOutput {
+  grid-column: 1 / -1;
+  margin-block: 0.375rem 1rem;
+  border: 1px solid #d2d8e3;
+  border-radius: 0.5rem;
+  background: #fafbfc;
+}
+
+.bookingBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid #d2d8e3;
+  border-radius: 0.5rem 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  background: #eff3f7;
+  color: #35455a;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bookingBar svg {
+  flex: none;
+}
+
+.bookingViews {
+  display: grid;
+}
+
+.bookingView {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 0.75rem;
+  visibility: hidden;
+}
+
+.bookingBefore:checked ~ .bookingOutput .bookingProblem,
+.bookingAfter:checked ~ .bookingOutput .bookingFixed {
+  visibility: visible;
+}
+
+.bookingView svg {
+  flex: none;
+  width: clamp(2.25rem, 5vw, 4rem);
+}
+
+.bookingProblem {
+  color: #9a3d25;
+}
+
+.bookingFixed {
+  color: #086354;
+}
+
+.bookingStatus {
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.bookingDetail {
+  margin-block-start: 0.25rem;
+  color: #343b45;
+  font-size: 0.9375rem;
+}
+
+@media (forced-colors: active) {
+  .bookingComparison input:checked + .bookingChoice {
+    border: 2px solid Highlight;
+  }
+
+  .bookingComparison input:focus-visible + .bookingChoice {
+    outline-color: CanvasText;
+  }
+}
+
+.careNotes > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
   gap: 0.75rem;
   align-items: baseline;
   border-top: 1px solid #d2d8e3;
   padding-block: 0.5rem;
 }
 
-.workList dt {
+.careNotes dt {
   color: var(--teal);
   font-size: 0.875rem;
   font-weight: 650;
@@ -310,8 +442,10 @@
   .title {
     font-size: 2.25rem;
   }
+}
 
-  .workList > div {
+@media (max-width: 500px), (min-width: 851px) and (max-width: 1040px) {
+  .careNotes > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;
   }

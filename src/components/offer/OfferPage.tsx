@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {useId} from "react";
 
 import {BuildResources, type BuildResourcesData} from "@/components/content/BuildResources";
 import {ChromaEdge} from "@/components/ui/ChromaEdge";
@@ -84,6 +85,64 @@ function OfferCta({cta, location, inverse = false}: {
   );
 }
 
+function CareBookingExample() {
+  const id = useId();
+  const beforeOption = `${id}-before`;
+  const afterOption = `${id}-after`;
+  const beforeResult = `${id}-before-result`;
+  const afterResult = `${id}-after-result`;
+
+  return (
+    <div className={styles.sample}>
+      <p className={styles.sampleLabel}>Fictional example</p>
+      <h2 className={styles.sampleTitle}>Mobile booking link</h2>
+      <fieldset className={styles.bookingComparison}>
+        <legend className="sr-only">Compare the booking link before and after the fix</legend>
+        <input className={`sr-only ${styles.bookingBefore}`} type="radio" name={id} id={beforeOption} aria-describedby={beforeResult} defaultChecked />
+        <label className={styles.bookingChoice} htmlFor={beforeOption}><span>Before</span></label>
+        <input className={`sr-only ${styles.bookingAfter}`} type="radio" name={id} id={afterOption} aria-describedby={afterResult} />
+        <label className={styles.bookingChoice} htmlFor={afterOption}><span>After</span></label>
+        <div className={styles.bookingOutput}>
+          <p className={styles.bookingBar}>
+            <svg aria-hidden="true" width="14" height="20" viewBox="0 0 16 22" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <rect x="2" y="1" width="12" height="20" rx="2.5" />
+              <path d="M6 17.5h4" />
+            </svg>
+            “Book now” on mobile
+          </p>
+          <div className={styles.bookingViews}>
+            <div className={`${styles.bookingView} ${styles.bookingProblem}`}>
+              <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                <circle cx="32" cy="32" r="31" fill="#fae6dc" stroke="none" />
+                <path d="M36 17l2-2a8 8 0 0 1 12 12l-7 7a8 8 0 0 1-10 1M28 47l-2 2a8 8 0 0 1-12-12l7-7a8 8 0 0 1 10-1M17 19l5 4m3-12 1 7m-16 5 7 1m24 17 5 4m-8 1 1 7m8-13 7 1" />
+              </svg>
+              <div id={beforeResult}>
+                <p className={styles.bookingStatus}>Page not found</p>
+                <p className={styles.bookingDetail}>The old link no longer works.</p>
+              </div>
+            </div>
+            <div className={`${styles.bookingView} ${styles.bookingFixed}`}>
+              <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="32" cy="32" r="31" fill="#d5f2eb" stroke="none" />
+                <rect x="15" y="17" width="34" height="32" rx="5" />
+                <path d="M15 26h34M24 13v8m16-8v8M25 37l5 5 10-11" />
+              </svg>
+              <div id={afterResult}>
+                <p className={styles.bookingStatus}>Available times</p>
+                <p className={styles.bookingDetail}>Tuesday · 10&nbsp;am or 3&nbsp;pm</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      <dl className={styles.careNotes}>
+        <div><dt>Fix</dt><dd>The button now opens the new calendar.</dd></div>
+        <div><dt>Phone check</dt><dd>Tapping “Book now” on a phone showed Tuesday’s open times.</dd></div>
+      </dl>
+    </div>
+  );
+}
+
 function OfferExample({slug, example}: {slug?: string | null; example?: BuildResourcesData["example"]}) {
   let artwork;
   let caption;
@@ -115,18 +174,8 @@ function OfferExample({slug, example}: {slug?: string | null; example?: BuildRes
       </>
     );
   } else if (slug === "website-app-care") {
-    artwork = (
-      <div className={styles.sample}>
-        <p className={styles.sampleLabel}>Example care plan</p>
-        <p className={styles.sampleTitle}>Website updates</p>
-        <dl className={styles.workList}>
-          <div><dt>Fix first</dt><dd>Broken contact link</dd></div>
-          <div><dt>Check</dt><dd>Contact page on mobile</dd></div>
-          <div><dt>Next</dt><dd>Update opening hours</dd></div>
-        </dl>
-      </div>
-    );
-    caption = "Illustrative example of how to prioritize updates";
+    artwork = <CareBookingExample />;
+    caption = "Next, share the new link with the owner.";
   } else if (slug === "local-ai-setup-care") {
     artwork = (
       <div className={styles.sample}>
