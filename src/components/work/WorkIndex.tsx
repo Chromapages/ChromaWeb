@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import {ProjectMediaFrame} from "./CaseStudyMedia";
+import {WorkProjectLink} from "./WorkProjectLink";
 import {getProjectLabel} from "./classification";
 import type {CmsFetchResult} from "@/sanity/lib/fetchPage";
 import {isPublicCaseStudyMedia, type CaseStudyMedia} from "@/lib/caseStudyMedia";
@@ -87,7 +86,7 @@ function ProjectCard({study, layout}: {study: WorkCard & {slug: string}; layout:
   const identity = study.projectIdentity || study.title;
   return (
     <article className={wide ? "lg:col-span-2" : "h-full"}>
-      <Link href={`/work/${study.slug}`}
+      <WorkProjectLink href={`/work/${study.slug}`}
         aria-label={`Project details for ${identity}${study.projectIdentity && study.title ? " · " + study.title : ""}`}
         data-analytics-case-study-slug={study.slug} data-analytics-event="case_study_open"
         data-proof-classification={study.classification ?? undefined}
@@ -104,7 +103,7 @@ function ProjectCard({study, layout}: {study: WorkCard & {slug: string}; layout:
             Project details <span aria-hidden="true">→</span>
           </span>
         </div>
-      </Link>
+      </WorkProjectLink>
     </article>
   );
 }
