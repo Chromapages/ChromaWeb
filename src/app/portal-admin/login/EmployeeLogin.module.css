@@ -1,0 +1,230 @@
+.frame {
+  display: grid;
+  grid-template-columns: 43% minmax(0, 1fr);
+  min-height: 100svh;
+  background: #fff;
+  color: #0f1115;
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  background: #2c3892 url("/brand/staff-sign-in-envelope.svg") center / cover no-repeat;
+}
+
+.main {
+  display: grid;
+  align-items: center;
+  padding: 40px 7%;
+}
+
+.content {
+  width: min(100%, 412px);
+  margin-inline: auto;
+}
+
+.content :is(a, button, input):focus-visible {
+  outline: 3px solid #6673e8;
+  outline-offset: 3px;
+}
+
+.wordmark {
+  display: block;
+  width: 158px;
+  height: auto;
+  margin-bottom: 39px;
+}
+
+.content h1 {
+  margin-bottom: 12px;
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.13;
+  letter-spacing: -0.048em;
+}
+
+.intro,
+.codeHelp {
+  color: #465268;
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  margin-bottom: 26px;
+}
+
+.content label {
+  color: #0f1115;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.content input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid #737e8f;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  color: #0f1115;
+  font-size: 1rem;
+}
+
+.content input[name="code"] {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.25em;
+}
+
+.password {
+  display: grid;
+  gap: 7px;
+}
+
+.passwordHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.passwordField {
+  display: flex;
+  position: relative;
+}
+
+.passwordField input {
+  padding-inline-end: 76px;
+}
+
+.passwordField button {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-end: 4px;
+  min-width: 64px;
+  border-radius: 6px;
+  color: #2c3892;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.passwordField button:hover {
+  background: #eff1fb;
+}
+
+.content :is(a, .secondary) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #2c3892;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.content :is(a, .secondary):hover {
+  color: #172464;
+}
+
+.content .submit {
+  min-height: 52px;
+  width: 100%;
+  background: #23698c;
+  color: #fff;
+}
+
+.content .submit:hover {
+  background: #195674;
+}
+
+.content .submit:disabled {
+  background: #425d6b;
+  opacity: 1;
+}
+
+.content button[name="intent"] {
+  color: #2c3892;
+}
+
+.content button[name="intent"]:disabled {
+  color: #545f6d;
+}
+
+.content p[id="staff-code-wait"] {
+  color: #465268;
+}
+
+.content .secondary {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.content .recovery {
+  justify-content: center;
+  gap: 0 20px;
+  margin-top: 12px;
+}
+
+.content .error {
+  color: #912528;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 930px) {
+  .frame {
+    grid-template-columns: 38% minmax(0, 1fr);
+  }
+}
+
+@media (width <= 760px) {
+  .frame {
+    display: block;
+  }
+
+  .art {
+    height: 92px;
+    background: repeating-radial-gradient(ellipse 65% 158% at 4% 160%, transparent 0 11px, #ffffff25 12px 13px), #2c3892;
+  }
+
+  .art::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 208px;
+    background: url("/brand/staff-sign-in-envelope.svg") right center / 208px auto no-repeat;
+    mask-image: linear-gradient(to right, transparent, #000 20%);
+    content: "";
+  }
+
+  .main {
+    padding: 30px 24px 24px;
+  }
+
+  .wordmark {
+    width: 142px;
+    margin-bottom: 29px;
+  }
+}
+
+@media (width <= 370px), (height <= 690px) and (width <= 760px) {
+  .art {
+    height: 58px;
+  }
+
+  .main {
+    padding: 22px 18px;
+  }
+
+  .wordmark {
+    margin-bottom: 22px;
+  }
+
+  .content h1 {
+    font-size: 1.85rem;
+  }
+
+  .intro {
+    margin-bottom: 16px;
+  }
+}

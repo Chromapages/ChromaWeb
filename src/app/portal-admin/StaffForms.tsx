@@ -1,11 +1,13 @@
 "use client";
 
-import {useActionState, useEffect, useRef, useState, type ComponentProps} from "react";
+import Image from "next/image";
+import {useActionState, useEffect, useId, useRef, useState, type ComponentProps} from "react";
 import {useFormStatus} from "react-dom";
 import {
   cancelStaffSignIn, requestStaffReset, setStaffPassword, staffSignIn, submitStaffEmailCode,
 } from "./form-actions";
 import type {AuthState} from "./auth-state";
+import login from "./login/EmployeeLogin.module.css";
 
 const linkClass = "text-indigo-300 underline underline-offset-4 hover:text-white";
 type StaffAction = (state: AuthState, data: FormData) => Promise<AuthState>;
@@ -40,8 +42,9 @@ function StaffField({label, ...props}: ComponentProps<"input"> & {label: string}
   );
 }
 
-function EmailField() {
-  return <StaffField label="Staff email" name="email" type="email" autoComplete="username" spellCheck={false} autoCapitalize="none" maxLength={254} />;
+function EmailField({value, onChange}: Pick<ComponentProps<"input">, "value" | "onChange"> = {}) {
+  return <StaffField label="Staff email" name="email" type="email" autoComplete="username" spellCheck={false}
+    autoCapitalize="none" maxLength={254} value={value} onChange={onChange} />;
 }
 
 function CodeField({label, recovery = false}: {label: string; recovery?: boolean}) {
@@ -49,12 +52,17 @@ function CodeField({label, recovery = false}: {label: string; recovery?: boolean
     maxLength={recovery ? 10 : 6} pattern={recovery ? "[0-9]{6,10}" : "[0-9]{6}"} />;
 }
 
-function Submit({children}: {children: string}) {
-  const {pending} = useFormStatus();
+function Submit({children, pendingLabel, secondary = false}: {children: string; pendingLabel?: string; secondary?: boolean}) {
+  const {pending, data} = useFormStatus();
+  const label = pending && (!pendingLabel || data?.get("intent") !== "resend") ? pendingLabel ?? "Please wait…" : children;
   return (
-    <button disabled={pending} type="submit" className="min-h-11 justify-self-start rounded-lg bg-teal px-5 py-2.5 font-semibold text-white hover:bg-teal/80 disabled:opacity-60">
-      {pending ? "Please wait…" : children}
-    </button>
+    <>
+      <button disabled={pending} type="submit" className={secondary ? login.secondary :
+        `${login.submit} min-h-11 justify-self-start rounded-lg bg-teal px-5 py-2.5 font-semibold text-white hover:bg-teal/80 disabled:opacity-60`}>
+        {label}
+      </button>
+      {pendingLabel && <span role="status" className="sr-only">{label === pendingLabel ? pendingLabel : ""}</span>}
+    </>
   );
 }
 
@@ -64,10 +72,25 @@ function Notice({message, error = true}: {message?: string; error?: boolean}) {
     if (message) text.current?.focus();
   }, [message]);
   if (!message) return null;
-  return <p ref={text} tabIndex={-1} role={error ? "alert" : "status"} className={error ? "text-red-300" : "text-slate-200"}>{message}</p>;
+  return <p ref={text} tabIndex={-1} role={error ? "alert" : "status"}
+    className={error ? `${login.error} text-red-300` : "text-slate-200"}>{message}</p>;
 }
 
-export function StaffShell({children}: {children: React.ReactNode}) {
+export function StaffShell({children, employee = false}: {children: React.ReactNode; employee?: boolean}) {
+  if (employee) {
+    return (
+      <div className={login.frame}>
+        <div className={login.art} aria-hidden="true" />
+        <main id="main-content" tabIndex={-1} className={login.main}>
+          <div className={login.content}>
+            <Image className={login.wordmark} src="/brand/staff-sign-in-wordmark.webp" alt="ChromaPages"
+              width={486} height={98} unoptimized />
+            {children}
+          </div>
+        </main>
+      </div>
+    );
+  }
   return <main id="main-content" tabIndex={-1} className="mx-auto grid w-full max-w-md gap-5 px-6 py-12 sm:py-20">{children}</main>;
 }
 
@@ -79,16 +102,17 @@ export function StaffTitle({children, focus = false}: {children: string; focus?:
   return <h1 ref={heading} tabIndex={-1} className="font-display text-3xl font-semibold text-balance">{children}</h1>;
 }
 
-export function StaffSignInForm({initial, lockedMessage, onComplete, onCancel}: {
+export function StaffSignInForm({initial, lockedMessage, onComplete, onCancel, employee = false}: {
   initial: AuthState;
   lockedMessage?: string;
   onComplete?: () => void;
   onCancel?: () => void;
+  employee?: boolean;
 }) {
   const [restart, setRestart] = useState(0);
   return (
     <SignInStep key={String(restart)} initial={restart ? {kind: "sign-in"} : initial}
-      lockedMessage={lockedMessage} onComplete={onComplete}
+      lockedMessage={lockedMessage} onComplete={onComplete} employee={employee} returning={restart > 0}
       onCancel={() => {
         onCancel?.();
         setRestart((value) => value + 1);
@@ -97,33 +121,70 @@ export function StaffSignInForm({initial, lockedMessage, onComplete, onCancel}: 
   );
 }
 
-function SignInStep({initial, lockedMessage, onComplete, onCancel}: {
+function EmployeePassword() {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className={login.password}>
+      <div className={login.passwordHeading}>
+        <label htmlFor={id}>Password</label>
+        <a href="/portal-admin/reset-password">Reset password</a>
+      </div>
+      <div className={login.passwordField}>
+        <input id={id} name="password" type={visible ? "text" : "password"} autoComplete="current-password"
+          spellCheck={false} autoCapitalize="none" maxLength={256} required />
+        <button type="button" aria-controls={id} aria-label={visible ? "Hide password" : "Show password"}
+          onClick={() => setVisible((value) => !value)}>{visible ? "Hide" : "Show"}</button>
+      </div>
+    </div>
+  );
+}
+
+function SignInStep({initial, lockedMessage, onComplete, onCancel, employee, returning}: {
   initial: AuthState; lockedMessage?: string; onComplete?: () => void; onCancel: () => void;
+  employee: boolean; returning: boolean;
 }) {
   const [state, signIn] = useActionState(onComplete ? inlineSignIn : staffSignIn, initial);
+  const [email, setEmail] = useState("");
 
   if (state.kind === "challenge" || state.kind === "denied") {
     return (
-      <VerifyEmail initial={state} onComplete={onComplete} onCancel={onCancel} />
+      <VerifyEmail initial={state} onComplete={onComplete} onCancel={onCancel} employee={employee} />
     );
   }
   return (
-    <StaffShell>
-      <StaffTitle focus={Boolean(lockedMessage)}>Contact inbox</StaffTitle>
-      <p className="text-slate-300">{lockedMessage ?? "Sign in with your ChromaPages staff account."}</p>
+    <StaffShell employee={employee}>
+      <StaffTitle focus={Boolean(lockedMessage) || (employee && returning)}>
+        {employee ? "Staff sign-in" : "Contact inbox"}
+      </StaffTitle>
+      <p className={employee ? login.intro : "text-slate-300"}>
+        {employee ? "We’ll email you a code to finish signing in to the Contact inbox." :
+          lockedMessage ?? "Sign in with your ChromaPages staff account."}
+      </p>
       <form action={signIn} className="grid gap-5">
         <Notice message={state.message} />
-        <EmailField />
-        <StaffField label="Password" name="password" type="password" autoComplete="current-password" maxLength={256} />
-        <Submit>Sign in</Submit>
+        {employee ? (
+          <>
+            <EmailField value={email} onChange={(event) => setEmail(event.target.value)} />
+            <EmployeePassword />
+          </>
+        ) : (
+          <>
+            <EmailField />
+            <StaffField label="Password" name="password" type="password" autoComplete="current-password" maxLength={256} />
+          </>
+        )}
+        <Submit pendingLabel={employee ? "Checking your sign-in…" : undefined}>
+          {employee ? "Continue to email code" : "Sign in"}
+        </Submit>
       </form>
-      <RecoveryLinks />
+      <RecoveryLinks hideReset={employee} />
     </StaffShell>
   );
 }
 
-function Resend({retryAt, sent}: {retryAt?: string | null; sent?: boolean}) {
-  const {pending} = useFormStatus();
+function Resend({retryAt, sent, employee}: {retryAt?: string | null; sent?: boolean; employee: boolean}) {
+  const {pending, data} = useFormStatus();
   const [seconds, setSeconds] = useState<number | null>(null);
   useEffect(() => {
     if (!retryAt) return;
@@ -138,13 +199,15 @@ function Resend({retryAt, sent}: {retryAt?: string | null; sent?: boolean}) {
     return () => clearTimeout(timer);
   }, [retryAt]);
   const waiting = Boolean(retryAt && (seconds === null || seconds > 0));
+  const requesting = employee && pending && data?.get("intent") === "resend";
   return (
     <div className="grid gap-2">
       <button type="submit" name="intent" value="resend" formNoValidate disabled={pending || waiting}
         aria-describedby={waiting ? "staff-code-wait" : undefined}
         className={`${linkClass} min-h-11 justify-self-start font-semibold disabled:text-slate-400`}>
-        {sent ? "Resend code" : "Send a new code"}
+        {requesting ? "Requesting a code…" : sent ? "Resend code" : "Send a new code"}
       </button>
+      {employee && <span role="status" className="sr-only">{requesting ? "Requesting a code…" : ""}</span>}
       {waiting && (
         <p className="text-sm text-slate-300" id="staff-code-wait">
           {seconds === null ? "Wait before requesting another code." :
@@ -155,8 +218,8 @@ function Resend({retryAt, sent}: {retryAt?: string | null; sent?: boolean}) {
   );
 }
 
-function VerifyEmail({initial, onComplete, onCancel}: {
-  initial: AuthState; onComplete?: () => void; onCancel: () => void;
+function VerifyEmail({initial, onComplete, onCancel, employee}: {
+  initial: AuthState; onComplete?: () => void; onCancel: () => void; employee: boolean;
 }) {
   const [status, submit] = useActionState(onComplete ? inlineEmailCode : submitStaffEmailCode, initial);
   const [cancelled, cancel] = useActionState(onComplete ? inlineCancel : cancelStaffSignIn, initial);
@@ -173,26 +236,27 @@ function VerifyEmail({initial, onComplete, onCancel}: {
   const sent = status.sent ?? initial.sent;
 
   return (
-    <StaffShell>
+    <StaffShell employee={employee}>
       <StaffTitle focus>{status.kind === "denied" ? "Staff access required" : "Check your email"}</StaffTitle>
       {complete ? <p role="status">Opening the inbox…</p> : status.kind !== "challenge" ? <Notice message={status.message} /> : (
         <form action={submit} className="grid gap-4">
-          <p className="wrap-anywhere text-slate-300" role="status">
+          <p className={employee ? login.codeHelp : "wrap-anywhere text-slate-300"} role="status">
             {sent ? <>We sent a six-digit sign-in code to {status.destination ?? initial.destination}.</> :
-              <>Your sign-in code goes to {status.destination ?? initial.destination}.</>}
+              employee ? <>If no code arrived, request a new one below.</> :
+                <>Your sign-in code goes to {status.destination ?? initial.destination}.</>}
             {" "}Use the latest code. It expires after 10 minutes.
           </p>
           <Notice message={status.message} />
           <CodeField label="Sign-in code from your email" />
-          <Submit>Verify code</Submit>
-          <Resend key={retryAt ?? "ready"} retryAt={retryAt} sent={sent} />
+          <Submit pendingLabel={employee ? "Verifying code…" : undefined}>Verify code</Submit>
+          <Resend key={retryAt ?? "ready"} retryAt={retryAt} sent={sent} employee={employee} />
         </form>
       )}
       {!complete && (
         <>
           <form action={cancel} className="grid gap-3">
             <Notice message={cancelled.message !== initial.message ? cancelled.message : undefined} />
-            <Submit>Back to sign-in</Submit>
+            <Submit secondary={employee}>Back to sign-in</Submit>
           </form>
           <RecoveryLinks />
         </>
@@ -201,11 +265,11 @@ function VerifyEmail({initial, onComplete, onCancel}: {
   );
 }
 
-function RecoveryLinks() {
+function RecoveryLinks({hideReset = false}: {hideReset?: boolean}) {
   // A full navigation keeps this private workflow separate from pages with tracking scripts.
   return (
-    <nav aria-label="Staff account recovery" className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
-      <a className={linkClass} href="/portal-admin/reset-password">Reset password</a>
+    <nav aria-label="Staff account recovery" className={`${login.recovery} flex flex-wrap gap-x-5 gap-y-3 text-sm`}>
+      {!hideReset && <a className={linkClass} href="/portal-admin/reset-password">Reset password</a>}
       <a className={linkClass} href="/portal-admin/mailbox-recovery">Lost access to your email?</a>
     </nav>
   );
