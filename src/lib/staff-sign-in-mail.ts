@@ -6,8 +6,15 @@ import {z} from "zod";
 const address = z.email().max(254);
 
 export async function sendStaffSignInCode(recipient: string, code: string) {
-  return sendStaffMail(recipient, "Your ChromaPages staff sign-in code",
-    `Your staff sign-in code is ${code}. It expires 10 minutes after you requested it.\n\nIf you did not try to sign in, ignore this message. Do not share this code.`);
+  const text = `Your staff sign-in code is ${code}. It expires 10 minutes after you requested it.\n\nIf you did not try to sign in, ignore this message. Do not share this code.`;
+  let html: string | undefined;
+  try {
+    const {renderStaffSignInCodeEmail} = await import("../emails/staff-sign-in-code");
+    html = await renderStaffSignInCodeEmail(code);
+  } catch {
+    // A render failure should still deliver the original plain-text code.
+  }
+  return sendStaffMail(recipient, "Your ChromaPages staff sign-in code", text, html);
 }
 
 export function sendInquiryAlert(recipient: string) {
@@ -15,7 +22,7 @@ export function sendInquiryAlert(recipient: string) {
     "A new inquiry is ready. Sign in to the staff inbox to review it and assign follow-up.\n\nhttps://chromapages.com/portal-admin");
 }
 
-async function sendStaffMail(recipient: string, subject: string, text: string) {
+async function sendStaffMail(recipient: string, subject: string, text: string, html?: string) {
   const from = address.safeParse(process.env.STAFF_SIGNIN_MAIL_FROM);
   const to = address.safeParse(recipient);
   const host = process.env.STAFF_SIGNIN_SMTP_HOST;
@@ -44,6 +51,7 @@ async function sendStaffMail(recipient: string, subject: string, text: string) {
       to: [{name: "", address: to.data}],
       subject,
       text,
+      html,
     });
     return sent.accepted.length === 1 && sent.rejected.length === 0;
   } catch {
