@@ -46,11 +46,16 @@ const nextConfig: NextConfig = {
             value: `${documentPolicy}; connect-src 'self'; frame-src 'none'`,
           },
           {key: "Cache-Control", value: "private, no-store"},
-          {key: "Referrer-Policy", value: "no-referrer"},
+          // Native staff form posts still need an Origin before React hydrates.
+          {key: "Referrer-Policy", value: source.startsWith("/portal-admin") ? "same-origin" : "no-referrer"},
           {key: "X-Robots-Tag", value: "noindex, nofollow"},
           scriptReportOnly(),
         ],
       })),
+      {
+        source: "/portal-admin/service-worker.js",
+        headers: [{key: "Service-Worker-Allowed", value: "/portal-admin"}],
+      },
       {
         source: "/studio/:path*",
         headers: [scriptReportOnly("https://core.sanity-cdn.com")],

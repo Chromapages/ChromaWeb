@@ -281,3 +281,12 @@
 @container request-sheet (min-width: 32rem) {
   .requestHead { grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+@media (width < 941px) {
+  .inbox { min-height: calc(100dvh - var(--staff-top-inset, 0px)); }
+  .inbox .masthead { min-height: 3.375rem; flex-wrap: nowrap; justify-content: space-between; }
+  .mastheadActions { display: none; }
+  .workspace { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 650; }
+  .masthead img { max-width: 48%; }
+  .tools { padding-block-start: 0.875rem; }
+}

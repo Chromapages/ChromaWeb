@@ -179,9 +179,19 @@ export async function setStaffPassword(fields: FormData): Promise<AuthState> {
   }
 }
 
-export async function cancelStaffSignIn(): Promise<AuthState> {
+export function cancelStaffSignIn(): Promise<AuthState> {
+  return signOutStaff();
+}
+
+export async function signOutStaff(expectedAccount?: string): Promise<AuthState> {
   const auth = await intakeStaffAuth(true);
   try {
+    if (auth && expectedAccount) {
+      const {data, error} = await auth.auth.getClaims();
+      if (error || data?.claims.sub !== expectedAccount) {
+        return {kind: "sign-in", message: "This staff session changed. Reload the page and try again."};
+      }
+    }
     if (auth && !(await auth.auth.signOut({scope: "local"})).error) return {kind: "sign-in"};
   } catch {
     // Keep the cancellation state visible if the provider cannot confirm it.

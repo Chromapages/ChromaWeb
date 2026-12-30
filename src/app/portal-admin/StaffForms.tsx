@@ -8,6 +8,7 @@ import {
 } from "./form-actions";
 import type {AuthState} from "./auth-state";
 import login from "./login/EmployeeLogin.module.css";
+import {StaffInstall} from "./StaffPwa";
 
 const linkClass = "text-indigo-300 underline underline-offset-4 hover:text-white";
 type StaffAction = (state: AuthState, data: FormData) => Promise<AuthState>;
@@ -91,7 +92,11 @@ export function StaffShell({children, employee = false}: {children: React.ReactN
       </div>
     );
   }
-  return <main id="main-content" tabIndex={-1} className="mx-auto grid w-full max-w-md gap-5 px-6 py-12 sm:py-20">{children}</main>;
+  return <main id="main-content" tabIndex={-1} className={`${login.compact} mx-auto grid w-full max-w-md gap-5 px-6 py-12 sm:py-20`}>
+    <Image className="staff-mobile-only" src="/brand/staff-sign-in-wordmark.webp" alt="ChromaPages"
+      width={142} height={29} unoptimized />
+    {children}
+  </main>;
 }
 
 export function StaffTitle({children, focus = false}: {children: string; focus?: boolean}) {
@@ -179,6 +184,7 @@ function SignInStep({initial, lockedMessage, onComplete, onCancel, employee, ret
         </Submit>
       </form>
       <RecoveryLinks hideReset={employee} />
+      {employee && <StaffInstall />}
     </StaffShell>
   );
 }

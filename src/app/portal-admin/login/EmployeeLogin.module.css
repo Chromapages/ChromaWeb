@@ -1,7 +1,8 @@
 .frame {
   display: grid;
   grid-template-columns: 43% minmax(0, 1fr);
-  min-height: 100svh;
+  min-height: 100vh;
+  min-height: 100dvh;
   background: #fff;
   color: #0f1115;
 }
@@ -181,24 +182,16 @@
 @media (width <= 760px) {
   .frame {
     display: block;
+    min-height: calc(100dvh - var(--staff-top-inset, 0px));
+    border-block-start: 3px solid #2c3892;
   }
 
   .art {
-    height: 92px;
-    background: repeating-radial-gradient(ellipse 65% 158% at 4% 160%, transparent 0 11px, #ffffff25 12px 13px), #2c3892;
-  }
-
-  .art::after {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 208px;
-    background: url("/brand/staff-sign-in-envelope.svg") right center / 208px auto no-repeat;
-    mask-image: linear-gradient(to right, transparent, #000 20%);
-    content: "";
+    display: none;
   }
 
   .main {
-    padding: 30px 24px 24px;
+    padding: 32px 24px max(24px, env(safe-area-inset-bottom));
   }
 
   .wordmark {
@@ -208,12 +201,8 @@
 }
 
 @media (width <= 370px), (height <= 690px) and (width <= 760px) {
-  .art {
-    height: 58px;
-  }
-
   .main {
-    padding: 22px 18px;
+    padding: 22px 18px max(22px, env(safe-area-inset-bottom));
   }
 
   .wordmark {
@@ -227,4 +216,19 @@
   .intro {
     margin-bottom: 16px;
   }
+}
+
+@media (width < 941px) {
+  .compact {
+    padding-block-end: max(2rem, env(safe-area-inset-bottom));
+    color: #12192a;
+    overflow-wrap: anywhere;
+  }
+
+  .compact :is(a, .secondary, button[name="intent"]) { color: #2c3892; }
+  .compact a { display: inline-flex; align-items: center; min-height: 44px; }
+  .compact p:not([role="alert"]) { color: #465268; }
+  .compact [role="alert"] { color: #912528; }
+  .compact input { background: #fff; color: #12192a; }
+  .compact .submit { width: 100%; min-height: 52px; background: #23698c; }
 }

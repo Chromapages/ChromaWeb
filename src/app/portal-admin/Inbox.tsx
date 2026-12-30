@@ -6,6 +6,7 @@ import Image from 'next/image'
 import type { IntakeRequest as ContactRequest, IntakeRequestType, IntakeStatus } from '@/types/intake'
 import { serviceOffers } from '@/lib/service-offers'
 import { StaffShell, StaffSignInForm, StaffTitle } from './StaffForms'
+import { StaffNavigation } from './StaffNavigation'
 import { firstReply, followUp, followUpFields, followUpNotes } from './follow-up'
 import type { FollowUpFields } from './follow-up'
 import styles from './Inbox.module.css'
@@ -908,6 +909,8 @@ export default function AdminDashboardPage({accountId, expiresAt, showClientProj
           )}
         </div>
       </main>
+      <StaffNavigation section="inbox" showClientProjects={showClientProjects}
+        onInbox={detailOpen ? returnToQueue : undefined} />
     </div>
   )
 }

@@ -18,6 +18,12 @@ export async function cancelStaffSignIn() {
   return flow.cancelStaffSignIn();
 }
 
+export async function signOutStaffAccount(accountId: string): Promise<AuthState> {
+  const result = await flow.signOutStaff(accountId);
+  if (!result.message) redirect("/portal-admin/login");
+  return result;
+}
+
 export async function requestStaffReset(_state: AuthState, fields: FormData) {
   return flow.requestStaffReset(fields);
 }

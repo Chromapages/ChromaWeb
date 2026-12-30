@@ -25,7 +25,7 @@ export default async function StaffClientProjects({searchParams}: {searchParams:
   return (
     <>
       <nav aria-label="Staff" className="flex flex-wrap gap-x-5">
-        <Link className={workspaceLink} href="/portal-admin">Contact inbox</Link>
+        <Link className={`${workspaceLink} staff-desktop-only`} href="/portal-admin">Contact inbox</Link>
         {current ? <Link className={workspaceLink} href={root}>All client projects</Link> : null}
       </nav>
       <h1 className={workspaceHeading}>{current?.name ?? "Client projects"}</h1>

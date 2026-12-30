@@ -31,7 +31,7 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   if (pathname === "/portal-admin" || pathname.startsWith("/portal-admin/")) {
     let response = NextResponse.next({request});
-    if (pathname === "/portal-admin" || pathname === "/portal-admin/login" || pathname.startsWith("/portal-admin/clients")) {
+    if (pathname === "/portal-admin" || pathname === "/portal-admin/login" || pathname === "/portal-admin/account" || pathname.startsWith("/portal-admin/clients")) {
       const auth = createIntakeStaffAuth({
         getAll: () => request.cookies.getAll(),
         setAll: (entries) => {
