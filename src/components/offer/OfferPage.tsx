@@ -98,9 +98,9 @@ function CareBookingExample() {
       <h2 className={styles.sampleTitle}>Mobile booking link</h2>
       <fieldset className={styles.bookingComparison}>
         <legend className="sr-only">Compare the booking link before and after the fix</legend>
-        <input className={`sr-only ${styles.bookingBefore}`} type="radio" name={id} id={beforeOption} aria-describedby={beforeResult} defaultChecked />
+        <input className={`sr-only ${styles.bookingBefore}`} type="radio" name={id} id={beforeOption} aria-describedby={beforeResult} />
         <label className={styles.bookingChoice} htmlFor={beforeOption}><span>Before</span></label>
-        <input className={`sr-only ${styles.bookingAfter}`} type="radio" name={id} id={afterOption} aria-describedby={afterResult} />
+        <input className={`sr-only ${styles.bookingAfter}`} type="radio" name={id} id={afterOption} aria-describedby={afterResult} defaultChecked />
         <label className={styles.bookingChoice} htmlFor={afterOption}><span>After</span></label>
         <div className={styles.bookingOutput}>
           <p className={styles.bookingBar}>
@@ -136,8 +136,8 @@ function CareBookingExample() {
         </div>
       </fieldset>
       <dl className={styles.careNotes}>
-        <div><dt>Fix</dt><dd>The button now opens the new calendar.</dd></div>
         <div><dt>Phone check</dt><dd>Tapping “Book now” on a phone showed Tuesday’s open times.</dd></div>
+        <div><dt>Fix</dt><dd>The button now opens the new calendar.</dd></div>
       </dl>
     </div>
   );
@@ -206,6 +206,7 @@ function OfferExample({slug, example}: {slug?: string | null; example?: BuildRes
 export function OfferPage({data, fallbackTitle}: OfferPageProps) {
   const title = data?.title ?? fallbackTitle;
   const slug = data?.slug;
+  const isCare = slug === "website-app-care";
   const detail = slug && Object.hasOwn(detailCopy, slug) ? detailCopy[slug as keyof typeof detailCopy] : undefined;
   const accent = detail && title.endsWith(` ${detail.accent}`) ? detail.accent : "";
   const cta = data?.cta;
@@ -215,12 +216,12 @@ export function OfferPage({data, fallbackTitle}: OfferPageProps) {
   const industries = data?.relatedIndustries?.flatMap((industry) =>
     industry?.title && industry.slug ? [{title: industry.title, slug: industry.slug}] : [],
   );
-  const hasExample = slug === "website-app-care" || slug === "local-ai-setup-care" ||
+  const hasExample = isCare || slug === "local-ai-setup-care" ||
     (slug === "business-website-builds" && example?.slug && example.title && isProofClassification(example.classification));
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <div className={styles.wrap}>
+      <div className={isCare ? `${styles.wrap} ${styles.careIntro}` : styles.wrap}>
         <Link className={`${textLink} ${styles.back}`} href="/services">
           <span aria-hidden="true">←</span> All services
         </Link>
@@ -252,7 +253,7 @@ export function OfferPage({data, fallbackTitle}: OfferPageProps) {
         </section>
       ) : null}
 
-      {slug === "website-app-care" && <CarePreview />}
+      {isCare && <CarePreview />}
       {slug === "business-website-builds" && <BuildResources data={data?.buildResources} showExampleLink={!hasExample} />}
 
       {(steps?.length || data?.timeline || industries?.length) ? (
