@@ -5,7 +5,7 @@ import "./intake.css";
 export const metadata: Metadata = {
   title: "Contact inbox",
   robots: {index: false, follow: false},
-  manifest: "/portal-admin/manifest.webmanifest",
+  manifest: "/portal-admin/install-manifest",
   appleWebApp: {capable: true, title: "Chroma Staff", statusBarStyle: "default"},
 };
 

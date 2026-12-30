@@ -53,10 +53,6 @@ const nextConfig: NextConfig = {
         ],
       })),
       {
-        source: "/portal-admin/service-worker.js",
-        headers: [{key: "Service-Worker-Allowed", value: "/portal-admin"}],
-      },
-      {
         source: "/studio/:path*",
         headers: [scriptReportOnly("https://core.sanity-cdn.com")],
       },

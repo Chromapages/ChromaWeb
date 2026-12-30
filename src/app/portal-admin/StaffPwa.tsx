@@ -5,7 +5,7 @@ import {useEffect} from "react";
 export function StaffPwa() {
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/portal-admin/service-worker.js", {scope: "/portal-admin"}).catch(() => {
+      void navigator.serviceWorker.register("/portal-admin/worker", {scope: "/portal-admin"}).catch(() => {
         // Staff can use the portal when a browser blocks service workers.
       });
     }

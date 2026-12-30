@@ -1,4 +1,5 @@
-const offlinePage = `<!doctype html>
+// Serve through Next.js so the host forwards the scope header on the worker response.
+const worker = `const offlinePage = \`<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +13,7 @@ const offlinePage = `<!doctype html>
   <p>Connect to the internet to open ChromaPages Staff.</p>
   <a href="/portal-admin">Try again</a>
 </main>
-</html>`;
+</html>\`;
 
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -29,3 +30,16 @@ self.addEventListener("fetch", (event) => {
     headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
   })));
 });
+`;
+
+export const dynamic = "force-dynamic";
+
+export function GET() {
+  return new Response(worker, {
+    headers: {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "Service-Worker-Allowed": "/portal-admin",
+    },
+  });
+}
