@@ -9,7 +9,8 @@ export default async function PortalLayout({children}: {children: React.ReactNod
   await connection();
   if (!clientPortalEnabled()) notFound();
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto grid w-full max-w-5xl gap-7 px-5 py-10 sm:px-8 sm:py-14">
+    <main id="main-content" tabIndex={-1}
+      className="mx-auto grid w-full max-w-5xl gap-7 px-5 py-10 has-[>[data-portal-login]]:max-w-none has-[>[data-portal-login]]:p-0 sm:px-8 sm:py-14">
       {children}
     </main>
   );

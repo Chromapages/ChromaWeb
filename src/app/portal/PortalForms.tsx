@@ -1,7 +1,7 @@
 "use client";
 
 import {useActionState, useEffect, useRef, useState, type ReactNode} from "react";
-import {confirmClientCode, requestClientCode, signOutClient, type PortalActionState} from "./actions";
+import {signOutClient, type PortalActionState} from "./actions";
 
 type FormAction = (state: PortalActionState, fields: FormData) => Promise<PortalActionState>;
 export const portalInput = "min-h-11 w-full rounded-lg border border-current/40 bg-transparent px-3 py-2 text-base";
@@ -39,47 +39,6 @@ export function PortalForm({action, label, children, quiet = false}: {
 
 export function ClientSignOut() {
   return <PortalForm action={signOutClient} label="Sign out" quiet />;
-}
-
-export function ClientCodeForms({next}: {next: string}) {
-  const [sent, send, sending] = useActionState(requestClientCode, {});
-  const [verification, verify, verifying] = useActionState(confirmClientCode, {});
-  const [email, setEmail] = useState("");
-  const [codeEmail, setCodeEmail] = useState<string | null>(null);
-  const destination = codeEmail ?? sent.email ?? email;
-  return (
-    <div className="grid gap-6">
-      <form action={send} className="grid gap-3">
-        <label className="grid gap-1.5 font-medium">
-          Invited email address
-          <input autoComplete="email" autoCapitalize="none" className={portalInput} maxLength={254} name="email"
-            onChange={(event) => setEmail(event.target.value)} required spellCheck={false} type="email" value={email} />
-        </label>
-        <Feedback state={sent} />
-        <button className={`${primary} justify-self-start`} disabled={sending || verifying} type="submit">
-          {sending ? "Requesting code…" : sent.notice ? "Send a new code" : "Email me a code"}
-        </button>
-      </form>
-      <form action={verify} className="grid gap-3 border-t border-ink/20 pt-5">
-        <h2 className="font-display text-lg font-semibold">Already have a code?</h2>
-        <input name="next" type="hidden" value={next} />
-        <label className="grid gap-1.5 font-medium">
-          Email address
-          <input autoComplete="email" autoCapitalize="none" className={portalInput} maxLength={254} name="email"
-            onChange={(event) => setCodeEmail(event.target.value)} required spellCheck={false} type="email" value={destination} />
-        </label>
-        <label className="grid gap-1.5 font-medium">
-          Code from your email
-          <input autoComplete="one-time-code" className={`${portalInput} max-w-[14rem]`} inputMode="numeric" maxLength={10}
-            name="code" pattern="[0-9]{6,10}" required spellCheck={false} />
-        </label>
-        <Feedback state={verification} />
-        <button className={`${primary} justify-self-start`} disabled={verifying || sending} type="submit">
-          {verifying ? "Checking code…" : "Sign in"}
-        </button>
-      </form>
-    </div>
-  );
 }
 
 export function MessageForm({action, draftId, request = false, label}: {
