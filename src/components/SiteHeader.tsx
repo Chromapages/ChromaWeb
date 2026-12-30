@@ -34,62 +34,37 @@ export function SiteHeader({logoUrl, hasWork, hasInsights, portalEnabled}: SiteH
       window.removeEventListener("pageshow", sync);
     };
   }, [pathname]);
-  const headerRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const firstCloseRef = useRef<HTMLButtonElement>(null);
+  const lastCloseRef = useRef<HTMLButtonElement>(null);
   const contactRef = useRef<HTMLAnchorElement>(null);
+  const contactTarget = pathname === "/contact" ? "#contact-form" : contactHref(pathname);
+
+  function closeMenu() {
+    menuRef.current?.close();
+    setIsMenuOpen(false);
+  }
 
   useEffect(() => {
-    if (!isMenuOpen) {
-      return;
-    }
-
-    const closeMenu = () => {
-      setIsMenuOpen(false);
-      menuButtonRef.current?.focus();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeMenu();
-      }
-    };
-    const handleOutside = (event: Event) => {
-      if (!headerRef.current?.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    };
-    let lastFocused = document.activeElement;
-    const handleFocus = (event: FocusEvent) => {
-      lastFocused = event.target as Element;
-      handleOutside(event);
-    };
+    if (!isMenuOpen) return;
     const desktop = matchMedia(tunnelDesktopQuery);
-    const closeOnDesktop = () => {
+    function closeOnDesktop() {
       if (!desktop.matches) return;
-      const focused = document.activeElement === document.body ? lastFocused : document.activeElement;
-      if (menuButtonRef.current === focused ||
-          document.getElementById("compact-navigation")?.contains(focused)) {
-        contactRef.current?.focus();
-      }
-      setIsMenuOpen(false);
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handleOutside);
-    document.addEventListener("focusin", handleFocus);
+      closeMenu();
+      contactRef.current?.focus({preventScroll: true});
+    }
     desktop.addEventListener("change", closeOnDesktop);
-
+    window.addEventListener("popstate", closeMenu);
+    window.addEventListener("pagehide", closeMenu);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handleOutside);
-      document.removeEventListener("focusin", handleFocus);
       desktop.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("popstate", closeMenu);
+      window.removeEventListener("pagehide", closeMenu);
     };
   }, [isMenuOpen]);
 
-  const closeMenu = () => setIsMenuOpen(false);
-
   return (
-    <header data-overlay={pathname === "/" && atTop && !isMenuOpen ? "" : undefined} className={`${styles.header} sticky top-0 z-40 h-14 border-b border-ink/15 bg-canvas lg:h-[72px]`} ref={headerRef}>
+    <header data-overlay={pathname === "/" && atTop ? "" : undefined} className={`${styles.header} sticky top-0 z-40 h-14 border-b border-ink/15 bg-canvas lg:h-[72px]`}>
       <nav aria-label="Primary navigation" className="relative mx-auto grid h-full w-full max-w-content-wide grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 sm:px-6 lg:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,1fr)] lg:px-10">
         <Link aria-label="Chromapages home" className="flex min-h-11 w-24 max-w-full items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal sm:w-28 lg:w-40" href="/" prefetch={pathname === "/" ? false : null}>
           <SiteLogo logoUrl={logoUrl} />
@@ -107,53 +82,102 @@ export function SiteHeader({logoUrl, hasWork, hasInsights, portalEnabled}: SiteH
 
         <div className="col-start-2 flex items-center justify-end gap-3 lg:col-start-3">
           <Link aria-current={pathname === "/contact" ? "page" : undefined}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href={pathname === "/contact" ? "#contact-form" : contactHref(pathname)} prefetch={pathname === "/contact" ? false : null} onClick={closeMenu} ref={contactRef}>
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal max-lg:gap-1 px-3 text-sm font-semibold text-canvas transition-colors hover:bg-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo lg:px-5" href={contactTarget} prefetch={pathname === "/contact" ? false : null} ref={contactRef}>
             Contact <span aria-hidden="true">→</span>
           </Link>
         </div>
 
         <button
-          aria-controls={isMenuOpen ? "compact-navigation" : undefined}
+          aria-controls="compact-navigation"
           aria-expanded={isMenuOpen}
-          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="col-start-3 inline-grid size-11 place-items-center rounded-lg border border-ink/50 text-ink hover:bg-ink/5 aria-expanded:border-indigo aria-expanded:bg-indigo aria-expanded:text-canvas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal lg:hidden"
-          onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
-          ref={menuButtonRef}
+          aria-haspopup="dialog"
+          aria-label="Open navigation menu"
+          className={`${styles.trigger} col-start-3 inline-flex items-center justify-center gap-2 rounded-lg border border-ink/50 text-sm font-semibold text-ink hover:bg-ink/5 lg:hidden`}
+          onClick={(event) => {
+            // Give touch browsers a return target for the native dialog.
+            event.currentTarget.focus({preventScroll: true});
+            menuRef.current?.showModal();
+            menuRef.current?.scrollTo(0, 0);
+            setIsMenuOpen(true);
+          }}
           type="button"
         >
-          <span aria-hidden="true" className="grid gap-1.5">
-            <span className="block h-px w-4 bg-current" />
-            <span className="block h-px w-4 bg-current" />
-            <span className="block h-px w-4 bg-current" />
-          </span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M2 4h16M2 10h16M2 16h16" />
+          </svg>
+          <span>Menu</span>
         </button>
+      </nav>
 
-        {isMenuOpen ? (
-          <div className={`absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-ink/15 bg-canvas shadow-[0_12px_24px_rgba(15,17,21,0.08)] lg:hidden ${(pathname === "/services" || pathname.startsWith("/services/")) ? styles.servicesMenu : ""}`} id="compact-navigation">
-            <ul className="mx-auto grid max-w-main gap-1 px-3 py-4 sm:px-6">
+      <dialog
+        aria-label="Site menu"
+        className={styles.drawer}
+        id="compact-navigation"
+        ref={menuRef}
+        onClose={(event) => setIsMenuOpen(event.currentTarget.open)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMenu();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          // Wrap at the ends instead of moving into browser chrome.
+          const first = firstCloseRef.current;
+          const last = lastCloseRef.current;
+          if (event.target === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+          }
+        }}
+      >
+        <div className={styles.panel}>
+          <div className={styles.top}>
+            <div className="w-36 max-w-[65%]"><SiteLogo logoUrl={logoUrl} /></div>
+            <button type="button" aria-label="Close navigation menu" ref={firstCloseRef} onClick={closeMenu}
+              className="grid size-[48px] shrink-0 place-items-center rounded-lg border border-ink/50 hover:bg-ink/5">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="m4 4 12 12M4 16 16 4" />
+              </svg>
+            </button>
+          </div>
+          <nav aria-label="Main" className={styles.links}>
+            <ul className="my-auto grid gap-1">
               {navigation.map((item) => (
                 <li key={item.href}>
-                  <Link aria-current={pathname === item.href ? "page" : undefined} className="block rounded-lg px-3 py-3 text-base font-medium text-ink aria-[current=page]:bg-indigo/10 aria-[current=page]:text-indigo aria-[current=page]:underline aria-[current=page]:underline-offset-4 hover:bg-ink/5 hover:text-teal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal" href={item.href} prefetch={pathname === item.href ? false : null} onClick={closeMenu}>
+                  <Link
+                    aria-current={pathname === item.href ? "page" : pathname.startsWith(item.href + "/") ? "location" : undefined}
+                    className={styles.destination}
+                    href={item.href}
+                    prefetch={pathname === item.href ? false : null}
+                    onClick={closeMenu}
+                  >
                     {item.label}
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m7 4 6 6-6 6" />
+                    </svg>
                   </Link>
                 </li>
               ))}
-              {portalEnabled && (
-                <li className="mt-2 border-t border-ink/15 pt-2">
-                  <Link
-                    className="flex min-h-11 items-center justify-center rounded-lg border border-indigo bg-indigo/5 px-3 py-2 text-center text-sm font-semibold text-indigo hover:bg-indigo/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-                    href="/portal/login"
-                    onNavigate={closeMenu}
-                    prefetch={false}
-                  >
-                    Client portal login
-                  </Link>
-                </li>
-              )}
             </ul>
-          </div>
-        ) : null}
-      </nav>
+            <div className="grid gap-3 border-t border-ink/20 pt-4 text-center font-semibold">
+              <Link aria-current={pathname === "/contact" ? "page" : undefined} href={contactTarget}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-lg bg-teal px-3 py-3 text-canvas hover:bg-indigo aria-[current=page]:underline"
+                prefetch={pathname === "/contact" ? false : null} onClick={closeMenu}>
+                Contact <span aria-hidden="true">→</span>
+              </Link>
+              {portalEnabled && (
+                <Link href="/portal/login" prefetch={false} onClick={closeMenu}
+                  className="grid min-h-[52px] place-items-center rounded-lg border border-indigo px-3 py-3 text-indigo hover:bg-indigo/10">
+                  Client portal login
+                </Link>
+              )}
+            </div>
+          </nav>
+          <button type="button" ref={lastCloseRef} onClick={closeMenu}
+            className="mt-2 min-h-[48px] rounded-lg px-2 py-2 text-sm font-semibold hover:bg-ink/5">
+            Close menu
+          </button>
+        </div>
+      </dialog>
       <Suspense fallback={null}><NavigationStatus /></Suspense>
     </header>
   );
