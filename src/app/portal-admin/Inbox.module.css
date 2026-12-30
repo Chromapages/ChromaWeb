@@ -1,3 +1,8 @@
+:global(body):has(.inbox),
+:global(.staff-intake):has(> .inbox) {
+  min-height: 100dvh;
+}
+
 .inbox {
   --ink: #12192a;
   --muted: #505d73;
@@ -7,7 +12,10 @@
   --canvas: #f5f6f9;
   --warning: #922b22;
   --gutter: 1.25rem;
-  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   color: var(--ink);
   background: var(--canvas);
   color-scheme: light;
@@ -42,7 +50,7 @@
 .masthead img { width: 8.25rem; height: auto; }
 .mastheadActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-inline-start: auto; }
 .workspace { display: none; }
-.split { max-width: 90rem; min-height: calc(100svh - 3.8125rem); margin-inline: auto; }
+.split { flex: 1; width: 100%; max-width: 90rem; margin-inline: auto; }
 .queue { min-width: 0; background: white; }
 .tools { padding: 0.625rem var(--gutter) 0; }
 .between,
