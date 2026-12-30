@@ -5,12 +5,14 @@ import {contactHref} from "@/lib/contact-needs";
 import Link from "next/link";
 import {SiteLogo} from "./SiteLogo";
 import {usePathname} from "next/navigation";
-import {Suspense, useContext, useEffect, useRef, useState} from "react";
+import {Suspense, useEffect, useRef, useState} from "react";
 import styles from "./SiteHeader.module.css";
 import {NavigationStatus} from "./NavigationStatus";
-import {TunnelMotionContext, tunnelDesktopQuery} from "./home/TunnelMotion";
+import {tunnelDesktopQuery} from "./home/TunnelMotion";
 
-export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps) {
+export type SiteHeaderProps = SiteNavigationProps & {portalEnabled?: boolean};
+
+export function SiteHeader({logoUrl, hasWork, hasInsights, portalEnabled}: SiteHeaderProps) {
   const navigation = [
     {href: "/", label: "Home"},
     ...(hasWork ? [{href: "/work", label: "Work"}] : []),
@@ -19,7 +21,6 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
     ...(hasInsights ? [{href: "/insights", label: "Insights"}] : []),
   ];
   const pathname = usePathname();
-  const motion = useContext(TunnelMotionContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [atTop, setAtTop] = useState(true);
   useEffect(() => {
@@ -137,25 +138,16 @@ export function SiteHeader({logoUrl, hasWork, hasInsights}: SiteNavigationProps)
                   </Link>
                 </li>
               ))}
-              {pathname === "/" && motion && motion.reduced !== null && (
+              {portalEnabled && (
                 <li className="mt-2 border-t border-ink/15 pt-2">
-                  <button
-                    type="button"
-                    aria-label="Tunnel motion"
-                    aria-pressed={motion.enabled}
-                    aria-describedby={motion.reduced ? "tunnel-reduced-motion-note" : undefined}
-                    disabled={motion.reduced}
-                    className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-4 rounded-lg px-3 py-2 text-left font-medium text-ink enabled:hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-                    onClick={() => motion.setPaused((paused) => !paused)}
+                  <Link
+                    className="flex min-h-11 items-center justify-center rounded-lg border border-indigo bg-indigo/5 px-3 py-2 text-center text-sm font-semibold text-indigo hover:bg-indigo/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                    href="/portal/login"
+                    onNavigate={closeMenu}
+                    prefetch={false}
                   >
-                    <span>Tunnel motion</span>
-                    <span aria-hidden="true">{motion.enabled ? "On" : "Off"}</span>
-                  </button>
-                  {motion.reduced && (
-                    <p id="tunnel-reduced-motion-note" className="px-3 pb-2 text-sm text-ink">
-                      Reduced motion is enabled on your device.
-                    </p>
-                  )}
+                    Client portal login
+                  </Link>
                 </li>
               )}
             </ul>

@@ -8,6 +8,7 @@ import {SiteFooterGate} from "@/components/SiteFooterGate";
 import {TunnelMotionProvider} from "@/components/home/TunnelMotion";
 import {ApertureIntro} from "@/components/ui/ApertureIntro";
 import {JsonLd, buildOrganizationSchema} from "@/components/seo/JsonLd";
+import {clientPortalEnabled} from "@/lib/client-portal-path";
 import {siteUrl} from "@/lib/seo";
 import {getSiteSeo} from "@/sanity/lib/siteSeo";
 
@@ -83,7 +84,7 @@ export default async function RootLayout({children}: Readonly<{children: React.R
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <SkipLink />
         <TunnelMotionProvider>
-          <SiteHeaderGate {...navigation} />
+          <SiteHeaderGate {...navigation} portalEnabled={clientPortalEnabled()} />
           <ApertureIntro />
           <AnalyticsConsent />
           <div className="flex-1">{children}</div>
